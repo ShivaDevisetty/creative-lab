@@ -1,0 +1,865 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "comfyui",
+      "name": "ComfyUI",
+      "category": "image-generation",
+      "upstream": "https://github.com/Comfy-Org/ComfyUI",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "diffusers",
+      "name": "Diffusers",
+      "category": "image-generation",
+      "upstream": "https://github.com/huggingface/diffusers",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "flux",
+      "name": "FLUX",
+      "category": "image-generation",
+      "upstream": "https://github.com/black-forest-labs/flux",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "stable-diffusion-webui",
+      "name": "Stable Diffusion WebUI",
+      "category": "image-generation",
+      "upstream": "https://github.com/AUTOMATIC1111/stable-diffusion-webui",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "invokeai",
+      "name": "InvokeAI",
+      "category": "image-generation",
+      "upstream": "https://github.com/invoke-ai/InvokeAI",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "qwen-image",
+      "name": "Qwen-Image",
+      "category": "image-generation",
+      "upstream": "https://github.com/QwenLM/Qwen-Image",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "controlnet",
+      "name": "ControlNet",
+      "category": "image-generation",
+      "upstream": "https://github.com/lllyasviel/ControlNet",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "ip-adapter",
+      "name": "IP-Adapter",
+      "category": "image-generation",
+      "upstream": "https://github.com/tencent-ailab/IP-Adapter",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "kohya-ss",
+      "name": "Kohya SS",
+      "category": "image-generation",
+      "upstream": "https://github.com/bmaltais/kohya_ss",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "wan-2-2",
+      "name": "Wan 2.2",
+      "category": "video-generation",
+      "upstream": "https://github.com/Wan-Video/Wan2.2",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "ltx-video",
+      "name": "LTX-Video",
+      "category": "video-generation",
+      "upstream": "https://github.com/Lightricks/LTX-Video",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "ltx-2",
+      "name": "LTX-2",
+      "category": "video-generation",
+      "upstream": "https://github.com/Lightricks/LTX-2",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "hunyuanvideo",
+      "name": "HunyuanVideo",
+      "category": "video-generation",
+      "upstream": "https://github.com/Tencent-Hunyuan/HunyuanVideo",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "cogvideox",
+      "name": "CogVideoX",
+      "category": "video-generation",
+      "upstream": "https://github.com/THUDM/CogVideo",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "mochi",
+      "name": "Mochi",
+      "category": "video-generation",
+      "upstream": "https://github.com/genmoai/models",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "animatediff",
+      "name": "AnimateDiff",
+      "category": "video-generation",
+      "upstream": "https://github.com/guoyww/AnimateDiff",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "wan2gp",
+      "name": "Wan2GP",
+      "category": "video-generation",
+      "upstream": "https://github.com/deepbeepmeep/Wan2GP",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "motion-canvas",
+      "name": "Motion Canvas",
+      "category": "motion-graphics",
+      "upstream": "https://github.com/motion-canvas/motion-canvas",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "remotion",
+      "name": "Remotion",
+      "category": "motion-graphics",
+      "upstream": "https://github.com/remotion-dev/remotion",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "revideo",
+      "name": "Revideo",
+      "category": "motion-graphics",
+      "upstream": "https://github.com/redotvideo/revideo",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "manim",
+      "name": "Manim",
+      "category": "motion-graphics",
+      "upstream": "https://github.com/ManimCommunity/manim",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "moviepy",
+      "name": "MoviePy",
+      "category": "motion-graphics",
+      "upstream": "https://github.com/Zulko/moviepy",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "three-js",
+      "name": "Three.js",
+      "category": "motion-graphics",
+      "upstream": "https://github.com/mrdoob/three.js",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "anime-js",
+      "name": "Anime.js",
+      "category": "motion-graphics",
+      "upstream": "https://github.com/juliangarnier/anime",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "theatre-js",
+      "name": "Theatre.js",
+      "category": "motion-graphics",
+      "upstream": "https://github.com/theatre-js/theatre",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "lottie",
+      "name": "Lottie",
+      "category": "motion-graphics",
+      "upstream": "https://github.com/airbnb/lottie-web",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "givemotion",
+      "name": "Givemotion",
+      "category": "motion-graphics",
+      "upstream": "https://github.com/givemotion/givemotion",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "opencut",
+      "name": "OpenCut",
+      "category": "video-editing",
+      "upstream": "https://github.com/OpenCut-app/OpenCut",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "kdenlive",
+      "name": "Kdenlive",
+      "category": "video-editing",
+      "upstream": "https://github.com/KDE/kdenlive",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "shotcut",
+      "name": "Shotcut",
+      "category": "video-editing",
+      "upstream": "https://github.com/mltframework/shotcut",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "openshot",
+      "name": "OpenShot",
+      "category": "video-editing",
+      "upstream": "https://github.com/OpenShot/openshot-qt",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "losslesscut",
+      "name": "LosslessCut",
+      "category": "video-editing",
+      "upstream": "https://github.com/mifi/lossless-cut",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "auto-editor",
+      "name": "Auto-Editor",
+      "category": "video-editing",
+      "upstream": "https://github.com/WyattBlue/auto-editor",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "pyscenedetect",
+      "name": "PySceneDetect",
+      "category": "video-editing",
+      "upstream": "https://github.com/Breakthrough/PySceneDetect",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "opentimelineio",
+      "name": "OpenTimelineIO",
+      "category": "video-editing",
+      "upstream": "https://github.com/AcademySoftwareFoundation/OpenTimelineIO",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "ffmpeg",
+      "name": "FFmpeg",
+      "category": "video-editing",
+      "upstream": "https://github.com/FFmpeg/FFmpeg",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "inkscape",
+      "name": "Inkscape",
+      "category": "graphic-design",
+      "upstream": "https://gitlab.com/inkscape/inkscape",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "penpot",
+      "name": "Penpot",
+      "category": "graphic-design",
+      "upstream": "https://github.com/penpot/penpot",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "gimp",
+      "name": "GIMP",
+      "category": "graphic-design",
+      "upstream": "https://gitlab.gnome.org/GNOME/gimp",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "krita",
+      "name": "Krita",
+      "category": "graphic-design",
+      "upstream": "https://github.com/KDE/krita",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "svg-js",
+      "name": "SVG.js",
+      "category": "graphic-design",
+      "upstream": "https://github.com/svgdotjs/svg.js",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "fabric-js",
+      "name": "Fabric.js",
+      "category": "graphic-design",
+      "upstream": "https://github.com/fabricjs/fabric.js",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "konva-js",
+      "name": "Konva.js",
+      "category": "graphic-design",
+      "upstream": "https://github.com/konvajs/konva",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "sharp",
+      "name": "Sharp",
+      "category": "graphic-design",
+      "upstream": "https://github.com/lovell/sharp",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "imagemagick",
+      "name": "ImageMagick",
+      "category": "graphic-design",
+      "upstream": "https://github.com/ImageMagick/ImageMagick",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "pillow",
+      "name": "Pillow",
+      "category": "graphic-design",
+      "upstream": "https://github.com/python-pillow/Pillow",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "vtracer",
+      "name": "VTracer",
+      "category": "graphic-design",
+      "upstream": "https://github.com/visioncortex/vtracer",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "scribus",
+      "name": "Scribus",
+      "category": "graphic-design",
+      "upstream": "https://github.com/scribusproject/scribus",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "blender",
+      "name": "Blender",
+      "category": "animation",
+      "upstream": "https://github.com/blender/blender",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "opentoonz",
+      "name": "OpenToonz",
+      "category": "animation",
+      "upstream": "https://github.com/opentoonz/opentoonz",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "synfig",
+      "name": "Synfig",
+      "category": "animation",
+      "upstream": "https://github.com/synfig/synfig",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "pencil2d",
+      "name": "Pencil2D",
+      "category": "animation",
+      "upstream": "https://github.com/pencil2d/pencil",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "godot",
+      "name": "Godot",
+      "category": "animation",
+      "upstream": "https://github.com/godotengine/godot",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "babylon-js",
+      "name": "Babylon.js",
+      "category": "animation",
+      "upstream": "https://github.com/BabylonJS/Babylon.js",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "meshroom",
+      "name": "Meshroom",
+      "category": "animation",
+      "upstream": "https://github.com/alicevision/Meshroom",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "triposr",
+      "name": "TripoSR",
+      "category": "animation",
+      "upstream": "https://github.com/VAST-AI-Research/TripoSR",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "real-esrgan",
+      "name": "Real-ESRGAN",
+      "category": "enhancement",
+      "upstream": "https://github.com/xinntao/Real-ESRGAN",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "gfpgan",
+      "name": "GFPGAN",
+      "category": "enhancement",
+      "upstream": "https://github.com/TencentARC/GFPGAN",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "codeformer",
+      "name": "CodeFormer",
+      "category": "enhancement",
+      "upstream": "https://github.com/sczhou/CodeFormer",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "rife",
+      "name": "RIFE",
+      "category": "enhancement",
+      "upstream": "https://github.com/hzwer/Practical-RIFE",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "rembg",
+      "name": "rembg",
+      "category": "enhancement",
+      "upstream": "https://github.com/danielgatis/rembg",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "sam-2",
+      "name": "SAM 2",
+      "category": "enhancement",
+      "upstream": "https://github.com/facebookresearch/sam2",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "propainter",
+      "name": "ProPainter",
+      "category": "enhancement",
+      "upstream": "https://github.com/sczhou/ProPainter",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "lama",
+      "name": "LaMa",
+      "category": "enhancement",
+      "upstream": "https://github.com/advimman/lama",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "basicsr",
+      "name": "BasicSR",
+      "category": "enhancement",
+      "upstream": "https://github.com/XPixelGroup/BasicSR",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "opencv",
+      "name": "OpenCV",
+      "category": "enhancement",
+      "upstream": "https://github.com/opencv/opencv",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "whisper",
+      "name": "Whisper",
+      "category": "audio",
+      "upstream": "https://github.com/openai/whisper",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "faster-whisper",
+      "name": "Faster Whisper",
+      "category": "audio",
+      "upstream": "https://github.com/SYSTRAN/faster-whisper",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "whisperx",
+      "name": "WhisperX",
+      "category": "audio",
+      "upstream": "https://github.com/m-bain/whisperX",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "kokoro",
+      "name": "Kokoro",
+      "category": "audio",
+      "upstream": "https://github.com/hexgrad/kokoro",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "piper",
+      "name": "Piper",
+      "category": "audio",
+      "upstream": "https://github.com/OHF-Voice/piper1-gpl",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "audacity",
+      "name": "Audacity",
+      "category": "audio",
+      "upstream": "https://github.com/audacity/audacity",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "ace-step",
+      "name": "ACE-Step",
+      "category": "audio",
+      "upstream": "https://github.com/ace-step/ACE-Step",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "audiocraft",
+      "name": "AudioCraft",
+      "category": "audio",
+      "upstream": "https://github.com/facebookresearch/audiocraft",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "demucs",
+      "name": "Demucs",
+      "category": "audio",
+      "upstream": "https://github.com/facebookresearch/demucs",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "deepfilternet",
+      "name": "DeepFilterNet",
+      "category": "audio",
+      "upstream": "https://github.com/Rikorose/DeepFilterNet",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "subtitle-edit",
+      "name": "Subtitle Edit",
+      "category": "audio",
+      "upstream": "https://github.com/SubtitleEdit/subtitleedit",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "liveportrait",
+      "name": "LivePortrait",
+      "category": "avatars",
+      "upstream": "https://github.com/KwaiVGI/LivePortrait",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "musetalk",
+      "name": "MuseTalk",
+      "category": "avatars",
+      "upstream": "https://github.com/TMElyralab/MuseTalk",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "sadtalker",
+      "name": "SadTalker",
+      "category": "avatars",
+      "upstream": "https://github.com/OpenTalker/SadTalker",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "latentsync",
+      "name": "LatentSync",
+      "category": "avatars",
+      "upstream": "https://github.com/bytedance/LatentSync",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "gpt-sovits",
+      "name": "GPT-SoVITS",
+      "category": "avatars",
+      "upstream": "https://github.com/RVC-Boss/GPT-SoVITS",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "openvoice",
+      "name": "OpenVoice",
+      "category": "avatars",
+      "upstream": "https://github.com/myshell-ai/OpenVoice",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "playwright",
+      "name": "Playwright",
+      "category": "utilities",
+      "upstream": "https://github.com/microsoft/playwright",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "gsap",
+      "name": "GSAP",
+      "category": "utilities",
+      "upstream": "https://github.com/greensock/GSAP",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "lottie-flutter",
+      "name": "Lottie Flutter",
+      "category": "utilities",
+      "upstream": "https://github.com/xvrh/lottie-flutter",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    }
+  ]
+}

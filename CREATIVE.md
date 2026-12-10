@@ -6,3 +6,6 @@
 5. Render and inspect real output, check dimensions, duration, codecs, legibility, safe areas, sound and licensing. Run validate; visual review is separate from technical validation.
 6. Package editable source, final exports and evidence; report what is implemented, failed, blocked or requires human approval. Do not claim success based only on a plan.
 7. No shell interpolation of user text, no execution of untrusted scripts, no secrets or personal data in public repo. Never overwrite unrelated work.
+
+## Engine discovery
+Run `python engine_manager.py route <skill>` before choosing optional tools. Read docs/ENGINE-INTEGRATION.md. All catalog entries are candidates, not installed or approved. Use existing verified engines first.

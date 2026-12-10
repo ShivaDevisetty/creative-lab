@@ -1,0 +1,3 @@
+# Integration contract
+
+Review upstream docs, code and model licenses separately, pin versions and hashes, verify commercial rights, check hardware and isolate dependencies. Never install or download automatically. Implement explicit adapter input/output schemas, safe argument arrays, timeouts, logs and local outputs. Test with synthetic assets, verify actual files and inspect visual/audio quality. Record version and evidence before marking tested. No automatic publishing or purchases. Obtain consent for voices and likenesses. FLUX, Remotion, LTX and other licenses vary. Never assume browser assistants have local shell access.

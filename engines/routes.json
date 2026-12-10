@@ -1,0 +1,124 @@
+{
+  "logo-design": [
+    "graphic-design"
+  ],
+  "brand-identity": [
+    "graphic-design"
+  ],
+  "image-generation": [
+    "image-generation"
+  ],
+  "image-editing": [
+    "enhancement",
+    "graphic-design"
+  ],
+  "video-production": [
+    "video-generation",
+    "video-editing",
+    "motion-graphics"
+  ],
+  "reels-production": [
+    "video-editing",
+    "video-generation",
+    "motion-graphics",
+    "audio"
+  ],
+  "video-editing": [
+    "video-editing",
+    "enhancement"
+  ],
+  "animation-2d": [
+    "animation",
+    "motion-graphics"
+  ],
+  "animation-3d": [
+    "animation",
+    "motion-graphics"
+  ],
+  "motion-graphics": [
+    "motion-graphics"
+  ],
+  "visual-effects": [
+    "enhancement",
+    "animation",
+    "video-editing"
+  ],
+  "social-media": [
+    "graphic-design",
+    "video-editing"
+  ],
+  "graphic-design": [
+    "graphic-design"
+  ],
+  "print-design": [
+    "graphic-design"
+  ],
+  "audio-production": [
+    "audio"
+  ],
+  "subtitles": [
+    "audio"
+  ],
+  "marketing": [
+    "graphic-design",
+    "video-generation",
+    "motion-graphics"
+  ],
+  "ui-presentation": [
+    "graphic-design",
+    "motion-graphics",
+    "utilities"
+  ],
+  "storyboarding": [
+    "image-generation",
+    "graphic-design"
+  ],
+  "character-design": [
+    "image-generation",
+    "avatars",
+    "animation"
+  ],
+  "quality-assurance": [
+    "video-editing",
+    "utilities"
+  ],
+  "automatic-reels": [
+    "video-editing",
+    "audio",
+    "enhancement"
+  ],
+  "multilingual-dubbing": [
+    "audio",
+    "avatars"
+  ],
+  "character-consistency": [
+    "image-generation",
+    "video-generation",
+    "avatars"
+  ],
+  "ai-storytelling": [
+    "image-generation",
+    "video-generation",
+    "audio"
+  ],
+  "product-photography": [
+    "image-generation",
+    "graphic-design",
+    "animation"
+  ],
+  "screen-recording": [
+    "utilities",
+    "video-editing"
+  ],
+  "batch-production": [
+    "video-editing",
+    "graphic-design"
+  ],
+  "data-visualization": [
+    "motion-graphics",
+    "graphic-design"
+  ],
+  "production-management": [
+    "utilities"
+  ]
+}
