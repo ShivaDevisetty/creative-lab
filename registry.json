@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "skills": [
+    {
+      "id": "logo-design",
+      "scope": "logo, wordmark, monogram, mascot, favicon, app icon",
+      "engine": "svg",
+      "path": "skills/logo-design/SKILL.md"
+    },
+    {
+      "id": "brand-identity",
+      "scope": "brand kit, typography, palette, guidelines",
+      "engine": "svg",
+      "path": "skills/brand-identity/SKILL.md"
+    },
+    {
+      "id": "image-generation",
+      "scope": "photorealistic images, illustrations, art, portraits",
+      "engine": "model",
+      "path": "skills/image-generation/SKILL.md"
+    },
+    {
+      "id": "image-editing",
+      "scope": "crop, resize, restoration, background removal, upscaling",
+      "engine": "ffmpeg",
+      "path": "skills/image-editing/SKILL.md"
+    },
+    {
+      "id": "video-production",
+      "scope": "film, trailer, promo, demo, documentary, tutorial",
+      "engine": "ffmpeg",
+      "path": "skills/video-production/SKILL.md"
+    },
+    {
+      "id": "reels-production",
+      "scope": "Instagram Reels, Facebook Reels, Shorts, TikTok, status",
+      "engine": "ffmpeg",
+      "path": "skills/reels-production/SKILL.md"
+    },
+    {
+      "id": "video-editing",
+      "scope": "trim, montage, montage transitions, color, captions",
+      "engine": "ffmpeg",
+      "path": "skills/video-editing/SKILL.md"
+    },
+    {
+      "id": "animation-2d",
+      "scope": "GIF, animated illustration, splash, character animation",
+      "engine": "ffmpeg",
+      "path": "skills/animation-2d/SKILL.md"
+    },
+    {
+      "id": "animation-3d",
+      "scope": "3D character, model, render, product animation",
+      "engine": "external",
+      "path": "skills/animation-3d/SKILL.md"
+    },
+    {
+      "id": "motion-graphics",
+      "scope": "logo reveal, kinetic typography, particles, transitions",
+      "engine": "ffmpeg",
+      "path": "skills/motion-graphics/SKILL.md"
+    },
+    {
+      "id": "visual-effects",
+      "scope": "VFX, compositing, masks, tracking",
+      "engine": "external",
+      "path": "skills/visual-effects/SKILL.md"
+    },
+    {
+      "id": "social-media",
+      "scope": "posts, stories, carousels, thumbnails, banners",
+      "engine": "svg",
+      "path": "skills/social-media/SKILL.md"
+    },
+    {
+      "id": "graphic-design",
+      "scope": "poster, flyer, infographic, invitation, brochure",
+      "engine": "svg",
+      "path": "skills/graphic-design/SKILL.md"
+    },
+    {
+      "id": "print-design",
+      "scope": "business card, packaging, certificate, print",
+      "engine": "external",
+      "path": "skills/print-design/SKILL.md"
+    },
+    {
+      "id": "audio-production",
+      "scope": "audio, music, podcast, sound effects, voiceover",
+      "engine": "ffmpeg",
+      "path": "skills/audio-production/SKILL.md"
+    },
+    {
+      "id": "subtitles",
+      "scope": "captions, SRT, VTT, transcription",
+      "engine": "external",
+      "path": "skills/subtitles/SKILL.md"
+    },
+    {
+      "id": "marketing",
+      "scope": "campaign, ad, promotional creative",
+      "engine": "svg",
+      "path": "skills/marketing/SKILL.md"
+    },
+    {
+      "id": "ui-presentation",
+      "scope": "app store screenshots, mockups, walkthroughs",
+      "engine": "svg",
+      "path": "skills/ui-presentation/SKILL.md"
+    },
+    {
+      "id": "storyboarding",
+      "scope": "script, storyboard, shot list, moodboard, cinematography",
+      "engine": "planning",
+      "path": "skills/storyboarding/SKILL.md"
+    },
+    {
+      "id": "character-design",
+      "scope": "character sheet, expressions, costume, mascot",
+      "engine": "model",
+      "path": "skills/character-design/SKILL.md"
+    },
+    {
+      "id": "quality-assurance",
+      "scope": "validation, packaging, review",
+      "engine": "ffmpeg",
+      "path": "skills/quality-assurance/SKILL.md"
+    }
+  ]
+}

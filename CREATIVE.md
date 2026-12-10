@@ -1,0 +1,8 @@
+# Canonical agent contract
+1. Read registry.json, docs/CAPABILITIES.md and relevant skills/*/SKILL.md. Determine target, media type, audience, brand and output requirements from the user prompt.
+2. Create an isolated workspace with studio.py new; preserve source assets. Store brief, plan, brand, license and source provenance there. Do not put user assets or secrets in Git.
+3. Select the actual installed engine after doctor. Native code-based graphics and demo motion use the CLI; author custom scenes for requirements. For generative images/video, use an available authorized native tool or local model, otherwise mark blocked. Never substitute a demo for requested creative footage without labeling it.
+4. Produce concepts and preview; use approved brand assets, original/licensed resources and verified claims. No automatic installation, charges, external upload or publishing.
+5. Render and inspect real output, check dimensions, duration, codecs, legibility, safe areas, sound and licensing. Run validate; visual review is separate from technical validation.
+6. Package editable source, final exports and evidence; report what is implemented, failed, blocked or requires human approval. Do not claim success based only on a plan.
+7. No shell interpolation of user text, no execution of untrusted scripts, no secrets or personal data in public repo. Never overwrite unrelated work.

@@ -1,0 +1,110 @@
+{
+  "instagram-reel": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "verified_upload_limits": false
+  },
+  "instagram-story": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "verified_upload_limits": false
+  },
+  "instagram-post": {
+    "width": 1080,
+    "height": 1080,
+    "fps": 30,
+    "verified_upload_limits": false
+  },
+  "instagram-portrait": {
+    "width": 1080,
+    "height": 1350,
+    "fps": 30,
+    "verified_upload_limits": false
+  },
+  "facebook-reel": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "verified_upload_limits": false
+  },
+  "youtube-short": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "verified_upload_limits": false
+  },
+  "youtube-video": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "verified_upload_limits": false
+  },
+  "youtube-thumbnail": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30,
+    "verified_upload_limits": false
+  },
+  "tiktok": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "verified_upload_limits": false
+  },
+  "whatsapp-status": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "verified_upload_limits": false
+  },
+  "snapchat": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "verified_upload_limits": false
+  },
+  "pinterest": {
+    "width": 1000,
+    "height": 1500,
+    "fps": 30,
+    "verified_upload_limits": false
+  },
+  "linkedin": {
+    "width": 1200,
+    "height": 627,
+    "fps": 30,
+    "verified_upload_limits": false
+  },
+  "x-post": {
+    "width": 1600,
+    "height": 900,
+    "fps": 30,
+    "verified_upload_limits": false
+  },
+  "web-banner": {
+    "width": 1920,
+    "height": 600,
+    "fps": 30,
+    "verified_upload_limits": false
+  },
+  "app-icon": {
+    "width": 1024,
+    "height": 1024,
+    "fps": 30,
+    "verified_upload_limits": false
+  },
+  "4k": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 30,
+    "verified_upload_limits": false
+  },
+  "square": {
+    "width": 1080,
+    "height": 1080,
+    "fps": 30,
+    "verified_upload_limits": false
+  }
+}
