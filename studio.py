@@ -77,6 +77,9 @@ def render(name, preset, seconds=3, fmt="mp4"):
     p = existing(name)
     cfg = PRESETS[preset]
     w,h,fps = (cfg[k] for k in ("width","height","fps"))
+    # Preserve exact still-image targets; H.264 yuv420p requires even dimensions.
+    if fmt == "mp4" and (w%2 or h%2):
+        raise ValueError("This still-image preset has odd dimensions; choose an even-sized video preset")
     target = directory(p,"exports") / ("motion-demo-" + preset + "." + fmt)
     # Synthetic motion graphics: testsrc2 is a deterministic moving geometric pattern.
     # This is a smoke-test renderer, not a generative video model.

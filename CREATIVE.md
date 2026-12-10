@@ -21,3 +21,6 @@ Read docs/MOTION-PRODUCTION.md and motion-styles/registry.json. Use motion.py fo
 
 ## V6 execution
 Read docs/EXECUTION.md. Use execution.py for local audiovisual composition, narration, transcription and Blender smoke rendering; optional_engines.py only with reviewed local approvals. Use setup_manager.py for offline approved wheels and model verification. Never run untrusted engine code. MCP execution requires explicit local opt-in.
+
+## V7 content and editing
+Read docs/CONTENT-EDITING.md and relevant content-intelligence/, video-editor/, social-studio/, remotion-studio/ and quality-assurance/ skills. Treat skill-packs.json as reference-only. Use local content_tools.py, video_tools.py and social_tools.py when suitable. Never present heuristic scores as engagement predictions. No automatic posting.

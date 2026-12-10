@@ -1,0 +1,92 @@
+[
+  {
+    "repo": "jsath/claude-skills",
+    "url": "https://github.com/jsath/claude-skills",
+    "scope": "footage intake, retakes, editing, captions, thumbnails",
+    "license": "MIT advertised",
+    "revision": null,
+    "status": "reference-only",
+    "auto_install": false,
+    "notes": "Review exact revision, dependencies, assets and rights before use."
+  },
+  {
+    "repo": "Jakeschincariol/instagram-agent-skill",
+    "url": "https://github.com/Jakeschincariol/instagram-agent-skill",
+    "scope": "hooks, beat sheets, brand voice, planning",
+    "license": "MIT advertised",
+    "revision": null,
+    "status": "reference-only",
+    "auto_install": false,
+    "notes": "Review exact revision, dependencies, assets and rights before use."
+  },
+  {
+    "repo": "Ootto-AI/claude-content-skills",
+    "url": "https://github.com/Ootto-AI/claude-content-skills",
+    "scope": "research, scripting, repurposing, growth",
+    "license": "MIT advertised",
+    "revision": null,
+    "status": "reference-only",
+    "auto_install": false,
+    "notes": "Review exact revision, dependencies, assets and rights before use."
+  },
+  {
+    "repo": "charlie947/social-media-skills",
+    "url": "https://github.com/charlie947/social-media-skills",
+    "scope": "reference analysis and scripting; external route requires Apify and Gemini",
+    "license": "unverified",
+    "revision": null,
+    "status": "reference-only",
+    "auto_install": false,
+    "notes": "Review exact revision, dependencies, assets and rights before use."
+  },
+  {
+    "repo": "remotion-dev/skills",
+    "url": "https://github.com/remotion-dev/skills",
+    "scope": "official Remotion guidance",
+    "license": "review exact revision",
+    "revision": null,
+    "status": "reference-only",
+    "auto_install": false,
+    "notes": "Review exact revision, dependencies, assets and rights before use."
+  },
+  {
+    "repo": "haidrrrry/claude-remotion-skill",
+    "url": "https://github.com/haidrrrry/claude-remotion-skill",
+    "scope": "motion craft and frame QA",
+    "license": "MIT advertised",
+    "revision": null,
+    "status": "reference-only",
+    "auto_install": false,
+    "notes": "Review exact revision, dependencies, assets and rights before use."
+  },
+  {
+    "repo": "andrebrito16/skill-reels-editor",
+    "url": "https://github.com/andrebrito16/skill-reels-editor",
+    "scope": "silence cuts, grading, mastering, captions",
+    "license": "unverified",
+    "revision": null,
+    "status": "reference-only",
+    "auto_install": false,
+    "notes": "Review exact revision, dependencies, assets and rights before use."
+  },
+  {
+    "repo": "Creatorberry/flick",
+    "url": "https://github.com/Creatorberry/flick",
+    "scope": "transcript-to-scene animation and reuse",
+    "license": "MIT advertised",
+    "revision": null,
+    "status": "reference-only",
+    "auto_install": false,
+    "notes": "Review exact revision, dependencies, assets and rights before use."
+  },
+  {
+    "repo": "social-media-skills/instagram-skill",
+    "url": "https://github.com/social-media-skills/instagram-skill",
+    "scope": "local carousels, reels and feed QA",
+    "license": "MIT advertised",
+    "revision": null,
+    "status": "reference-only",
+    "auto_install": false,
+    "notes": "Review exact revision, dependencies, assets and rights before use."
+  }
+]

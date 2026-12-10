@@ -12,3 +12,6 @@
 | Security and license | Explicit approval, hash checks, no implicit install/download | Independent audit, dependency scan and per-version rights verification |
 
 No external model or renderer is deemed verified by code presence alone.
+
+## V7 additions
+Local hook heuristics, script timing, silence detection, mild SDR grade, measured loudness normalization, contact sheets, SVG social cards and illustrative feed preview added. Retake detection, multi-camera sync, rotoscoping, advanced animated captions and complete upstream skill installation remain pending. Verify runtime and license evidence independently.

@@ -4,7 +4,7 @@
 
 Creative Lab is a project-independent, local-first framework for producing logos, images, videos, Instagram Reels, motion graphics, animations, audio and branded digital media. It combines shared agent instructions, creative skills, optional engine discovery, original procedural renderers, reusable resources, project workspaces and production tooling.
 
-> **Development status:** V6 execution foundation. The repository contains executable local tooling as well as candidate engines, planning templates and reference catalogs. Registered tools are not necessarily installed, integrated, licensed for your use or runtime-tested. Local audiovisual composition and optional engine adapter code are available; generative model runtime validation and full automatic reel generation remain incomplete.
+> **Development status:** V7 content and editing foundation. The repository contains executable local tooling as well as candidate engines, planning templates and reference catalogs. Registered tools are not necessarily installed, integrated, licensed for your use or runtime-tested. Local audiovisual composition and optional engine adapter code are available; generative model runtime validation and full automatic reel generation remain incomplete.
 
 ## What you can use it for
 
@@ -245,3 +245,7 @@ Read [CREATIVE.md](CREATIVE.md) and the [integration contract](docs/ENGINE-INTEG
 ## V6 execution commands
 
 See [execution guide](docs/EXECUTION.md). Use `python execution.py --help`, `python optional_engines.py --help`, `python setup_manager.py --help` and open `preview-studio/timeline.html`.
+
+## V7 content intelligence and editing
+
+See [content and editing guide](docs/CONTENT-EDITING.md) and [nine upstream skill pack references](integrations/skill-packs.json). Use `python content_tools.py --help`, `python video_tools.py --help`, `python social_tools.py --help` and open `preview-studio/feed-preview.html`. Added local hook diagnostics, estimated script timing, silence detection, SDR grading, audio mastering, frame contact sheets and SVG social card starters. Additional workflow skill instructions are not fully executable implementations. No third-party packs installed.
