@@ -9,3 +9,6 @@
 
 ## Engine discovery
 Run `python engine_manager.py route <skill>` before choosing optional tools. Read docs/ENGINE-INTEGRATION.md. All catalog entries are candidates, not installed or approved. Use existing verified engines first.
+
+## Production runtime
+Use `python production.py --help` for local jobs, adapters, assets, models and approvals. Use `python production.py preview` to inspect job records locally; no public bind. Read docs/PRODUCTION.md. A catalog entry is not an executable adapter. Do not mark any external model verified without runtime evidence.

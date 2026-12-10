@@ -860,6 +860,206 @@
       "license_status": "unverified",
       "version": null,
       "automatic_install": false
+    },
+    {
+      "id": "natron",
+      "name": "Natron",
+      "upstream": "https://github.com/NatronGitHub/Natron",
+      "category": "enhancement",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "opencolorio",
+      "name": "OpenColorIO",
+      "upstream": "https://github.com/AcademySoftwareFoundation/OpenColorIO",
+      "category": "enhancement",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "openimageio",
+      "name": "OpenImageIO",
+      "upstream": "https://github.com/AcademySoftwareFoundation/OpenImageIO",
+      "category": "enhancement",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "openusd",
+      "name": "OpenUSD",
+      "upstream": "https://github.com/PixarAnimationStudios/OpenUSD",
+      "category": "animation",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "materialx",
+      "name": "MaterialX",
+      "upstream": "https://github.com/AcademySoftwareFoundation/MaterialX",
+      "category": "animation",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "libvips",
+      "name": "libvips",
+      "upstream": "https://github.com/libvips/libvips",
+      "category": "graphic-design",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "resvg",
+      "name": "resvg",
+      "upstream": "https://github.com/linebender/resvg",
+      "category": "graphic-design",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "skia",
+      "name": "Skia",
+      "upstream": "https://github.com/google/skia",
+      "category": "graphic-design",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "gltf-transform",
+      "name": "glTF Transform",
+      "upstream": "https://github.com/donmccurdy/glTF-Transform",
+      "category": "animation",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "colmap",
+      "name": "COLMAP",
+      "upstream": "https://github.com/colmap/colmap",
+      "category": "animation",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "nerfstudio",
+      "name": "Nerfstudio",
+      "upstream": "https://github.com/nerfstudio-project/nerfstudio",
+      "category": "animation",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "obs-studio",
+      "name": "OBS Studio",
+      "upstream": "https://github.com/obsproject/obs-studio",
+      "category": "utilities",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "mlt-framework",
+      "name": "MLT Framework",
+      "upstream": "https://github.com/mltframework/mlt",
+      "category": "video-editing",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "gstreamer",
+      "name": "GStreamer",
+      "upstream": "https://github.com/GStreamer/gstreamer",
+      "category": "video-editing",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "openfx",
+      "name": "OpenFX",
+      "upstream": "https://github.com/AcademySoftwareFoundation/openfx",
+      "category": "enhancement",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "fontforge",
+      "name": "FontForge",
+      "upstream": "https://github.com/fontforge/fontforge",
+      "category": "graphic-design",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "fonttools",
+      "name": "FontTools",
+      "upstream": "https://github.com/fonttools/fonttools",
+      "category": "graphic-design",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "tesseract",
+      "name": "Tesseract",
+      "upstream": "https://github.com/tesseract-ocr/tesseract",
+      "category": "utilities",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "musicgen",
+      "name": "MusicGen",
+      "upstream": "https://github.com/facebookresearch/audiocraft",
+      "category": "audio",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
+    },
+    {
+      "id": "rive",
+      "name": "Rive",
+      "upstream": "https://github.com/rive-app/rive-runtime",
+      "category": "animation",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false
     }
   ]
 }

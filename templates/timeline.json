@@ -1,0 +1,19 @@
+{
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "tracks": [
+    {
+      "type": "video",
+      "clips": []
+    },
+    {
+      "type": "audio",
+      "clips": []
+    },
+    {
+      "type": "caption",
+      "clips": []
+    }
+  ]
+}

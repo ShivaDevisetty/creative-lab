@@ -1,0 +1,27 @@
+{
+  "id": "logos-3d",
+  "category": "logos",
+  "style": "3d",
+  "brief": {
+    "objective": "",
+    "audience": "",
+    "brand": "",
+    "references": [],
+    "rights": "pending"
+  },
+  "production": {
+    "concepts": [],
+    "shots": [],
+    "assets": [],
+    "engine": "",
+    "preset": ""
+  },
+  "acceptance": [
+    "editable source",
+    "preview",
+    "technical QA",
+    "visual review",
+    "rights review"
+  ],
+  "status": "planning-template"
+}

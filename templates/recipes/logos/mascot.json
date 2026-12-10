@@ -1,0 +1,27 @@
+{
+  "id": "logos-mascot",
+  "category": "logos",
+  "style": "mascot",
+  "brief": {
+    "objective": "",
+    "audience": "",
+    "brand": "",
+    "references": [],
+    "rights": "pending"
+  },
+  "production": {
+    "concepts": [],
+    "shots": [],
+    "assets": [],
+    "engine": "",
+    "preset": ""
+  },
+  "acceptance": [
+    "editable source",
+    "preview",
+    "technical QA",
+    "visual review",
+    "rights review"
+  ],
+  "status": "planning-template"
+}

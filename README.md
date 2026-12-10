@@ -20,3 +20,6 @@ Generated projects are private local workspaces (ignored by Git). Platform sizes
 
 ## Optional engine catalog
 Run `python engine_manager.py list`, `python engine_manager.py route reels-production`, `python engine_manager.py doctor`. See [catalog](docs/ENGINE-CATALOG.md) and [integration contract](docs/ENGINE-INTEGRATION.md). No automatic installs.
+
+## Production runtime (v0.3)
+See [production guide](docs/PRODUCTION.md). Run `python production.py --help`, `python production.py adapters`, `python production.py doctor`, and `python production.py preview`. Optional MCP server: install the reviewed MCP SDK in an isolated environment, then `python mcp_server.py`. Engine adapters and model integrations require local verification.

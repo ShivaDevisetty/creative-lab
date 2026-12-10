@@ -1,6 +1,6 @@
 # Engine catalog
 
-All entries are unverified candidates; code and weights licenses may differ.
+All candidates are unverified. Code and model licenses are separate.
 
 ## image-generation
 
@@ -49,6 +49,8 @@ All entries are unverified candidates; code and weights licenses may differ.
 - [PySceneDetect](https://github.com/Breakthrough/PySceneDetect)
 - [OpenTimelineIO](https://github.com/AcademySoftwareFoundation/OpenTimelineIO)
 - [FFmpeg](https://github.com/FFmpeg/FFmpeg)
+- [MLT Framework](https://github.com/mltframework/mlt)
+- [GStreamer](https://github.com/GStreamer/gstreamer)
 
 ## graphic-design
 
@@ -64,6 +66,11 @@ All entries are unverified candidates; code and weights licenses may differ.
 - [Pillow](https://github.com/python-pillow/Pillow)
 - [VTracer](https://github.com/visioncortex/vtracer)
 - [Scribus](https://github.com/scribusproject/scribus)
+- [libvips](https://github.com/libvips/libvips)
+- [resvg](https://github.com/linebender/resvg)
+- [Skia](https://github.com/google/skia)
+- [FontForge](https://github.com/fontforge/fontforge)
+- [FontTools](https://github.com/fonttools/fonttools)
 
 ## animation
 
@@ -75,6 +82,12 @@ All entries are unverified candidates; code and weights licenses may differ.
 - [Babylon.js](https://github.com/BabylonJS/Babylon.js)
 - [Meshroom](https://github.com/alicevision/Meshroom)
 - [TripoSR](https://github.com/VAST-AI-Research/TripoSR)
+- [OpenUSD](https://github.com/PixarAnimationStudios/OpenUSD)
+- [MaterialX](https://github.com/AcademySoftwareFoundation/MaterialX)
+- [glTF Transform](https://github.com/donmccurdy/glTF-Transform)
+- [COLMAP](https://github.com/colmap/colmap)
+- [Nerfstudio](https://github.com/nerfstudio-project/nerfstudio)
+- [Rive](https://github.com/rive-app/rive-runtime)
 
 ## enhancement
 
@@ -88,6 +101,10 @@ All entries are unverified candidates; code and weights licenses may differ.
 - [LaMa](https://github.com/advimman/lama)
 - [BasicSR](https://github.com/XPixelGroup/BasicSR)
 - [OpenCV](https://github.com/opencv/opencv)
+- [Natron](https://github.com/NatronGitHub/Natron)
+- [OpenColorIO](https://github.com/AcademySoftwareFoundation/OpenColorIO)
+- [OpenImageIO](https://github.com/AcademySoftwareFoundation/OpenImageIO)
+- [OpenFX](https://github.com/AcademySoftwareFoundation/openfx)
 
 ## audio
 
@@ -102,6 +119,7 @@ All entries are unverified candidates; code and weights licenses may differ.
 - [Demucs](https://github.com/facebookresearch/demucs)
 - [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet)
 - [Subtitle Edit](https://github.com/SubtitleEdit/subtitleedit)
+- [MusicGen](https://github.com/facebookresearch/audiocraft)
 
 ## avatars
 
@@ -117,3 +135,5 @@ All entries are unverified candidates; code and weights licenses may differ.
 - [Playwright](https://github.com/microsoft/playwright)
 - [GSAP](https://github.com/greensock/GSAP)
 - [Lottie Flutter](https://github.com/xvrh/lottie-flutter)
+- [OBS Studio](https://github.com/obsproject/obs-studio)
+- [Tesseract](https://github.com/tesseract-ocr/tesseract)

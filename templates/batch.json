@@ -1,0 +1,16 @@
+[
+  {
+    "operation": "image-resize",
+    "source": "reference.png",
+    "output": "portrait.png",
+    "width": 1080,
+    "height": 1920
+  },
+  {
+    "operation": "image-resize",
+    "source": "reference.png",
+    "output": "square.png",
+    "width": 1080,
+    "height": 1080
+  }
+]
