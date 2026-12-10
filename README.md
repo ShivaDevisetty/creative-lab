@@ -1,31 +1,243 @@
 # Creative Lab
 
-Local-first creative production framework for any brand or project. Claude Code, Codex and Gemini CLI share instructions; browser ChatGPT, Claude and Gemini can use the same files when accessible but cannot assume local shell access.
+**One repository for creative production with Claude, ChatGPT, Codex and Gemini.**
 
-## Start (Python 3.10+, optional FFmpeg/ffprobe on PATH)
-```sh
+Creative Lab is a project-independent, local-first framework for producing logos, images, videos, Instagram Reels, motion graphics, animations, audio and branded digital media. It combines shared agent instructions, creative skills, optional engine discovery, original procedural renderers, reusable resources, project workspaces and production tooling.
+
+> **Development status:** V5 foundation. The repository contains executable local tooling as well as candidate engines, planning templates and reference catalogs. Registered tools are not necessarily installed, integrated, licensed for your use or runtime-tested. Full AI image/video generation and automated audiovisual reel production are not yet implemented.
+
+## What you can use it for
+
+| Creative area | Intended coverage |
+| --- | --- |
+| Branding | Logos, wordmarks, monograms, mascots, icons, brand kits and logo reveals |
+| Images | Illustrations, photography, posters, thumbnails, editing and restoration |
+| Video | Product demos, promotional films, explainers, cinematic stories and tutorials |
+| Short-form | Instagram Reels, YouTube Shorts, Facebook Reels, TikTok and WhatsApp Status |
+| Animation | 2D/3D concepts, motion graphics, typography, diagrams and animated charts |
+| Audio | Narration, music, sound effects, subtitles and dubbing workflows |
+| Design | Social posts, carousels, print, device mockups, UI presentations and campaigns |
+| Production | Asset import, batch planning, local jobs, technical QA, preview and packaging |
+
+## AI assistant compatibility
+
+| Assistant | Entry point | Execution |
+| --- | --- | --- |
+| Claude Code | [CLAUDE.md](CLAUDE.md) | Local coding and production tools when installed |
+| OpenAI Codex | [AGENTS.md](AGENTS.md) | Local or connected coding environment |
+| Gemini CLI | [GEMINI.md](GEMINI.md) | Local coding and production tools when installed |
+| ChatGPT, Claude and Gemini web | [CREATIVE.md](CREATIVE.md) | Accessible files and available native tools; local shell access is not automatic |
+
+All agents follow the same [canonical creative contract](CREATIVE.md). Browser assistants need supported repository/file access; MCP connectivity depends on the client.
+
+## Inventory
+
+| Component | Count | Meaning |
+| --- | ---: | --- |
+| Production engines and providers | 111 | Optional candidates, not installed by default |
+| General creative skills | 21 | Task-specific instructions |
+| Dedicated motion skills | 12 | Original skill instructions |
+| Motion style presets | 58 | Shared procedural SVG prototype families |
+| Visual design styles | 32 | Original palette and style guidance |
+| Logo styles | 16 | Design recipes, not a logo asset pack |
+| Font families | 60 | Discoverable references |
+| Creative resource sources | 58 | Fonts, icons, images, illustrations and design systems |
+| Effect recipes | 20 | Planning references, not implemented effect plugins |
+| Creative planning templates | 40 | Structured JSON briefs |
+| Capability routes | 30 | Engine discovery mappings |
+| Platform presets | 18 | Target dimensions, not verified upload limits |
+| Extended workflows | 9 | Production recipes |
+| Motion reference sources | 9 | External prompt and video references |
+| Fixed production adapters | 6 | FFmpeg and Inkscape operations |
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[Claude Code / Codex / Gemini CLI / compatible assistants] --> B[Shared creative instructions]
+    B --> C[Skills, resources and engine discovery]
+    C --> D[Isolated project and production brief]
+    D --> E[Local renderers and fixed adapters]
+    C -. Optional reviewed integration .-> F[External engines and models]
+    F -. When configured .-> E
+    E --> G[Job queue and preview]
+    G --> H[Technical QA and human review]
+    H --> I[Editable source and final exports]
+```
+
+## Quick start
+
+Prerequisites: Python 3.10+. FFmpeg and ffprobe on PATH for video/media processing; Inkscape for SVG rasterization. Optional engines require separate reviewed installation. No API keys or paid service are required for the basic deterministic tools.
+
+```powershell
+git clone https://github.com/ShivaDevisetty/creative-lab.git
+cd creative-lab
 python studio.py doctor
-python studio.py skills
-python studio.py new nova
-python studio.py plan nova reels-production instagram-reel
-python studio.py logo nova "NOVA"
-python studio.py render nova instagram-reel --seconds 3
-python studio.py validate nova
-python studio.py package nova
+python production.py doctor
 python -m unittest discover -s tests
 ```
-Open the repository in your coding agent and say: "Create a 15-second Instagram reel for my brand using Creative Lab. Read CREATIVE.md, prepare the storyboard and render a preview." The CLI demo renderer creates a moving geometric composition, not AI-generated footage. Agents can author custom SVG or use approved external engines for richer work. See docs/CAPABILITIES.md.
 
-Generated projects are private local workspaces (ignored by Git). Platform sizes are design defaults, not verified upload requirements. No publishing, paid services or model downloads are automatic.
+### Create a logo and motion preview
 
-## Optional engine catalog
-Run `python engine_manager.py list`, `python engine_manager.py route reels-production`, `python engine_manager.py doctor`. See [catalog](docs/ENGINE-CATALOG.md) and [integration contract](docs/ENGINE-INTEGRATION.md). No automatic installs.
+```powershell
+python studio.py new nova
+python studio.py plan nova logo-design app-icon
+python studio.py logo nova "NOVA"
+python motion.py preview nova hologram --title "Data pipeline"
+python motion.py render nova stat-chart --title "Illustrative metrics" --values 10 20 30 40 --seconds 3
+python studio.py validate nova
+python studio.py package nova
+```
 
-## Production runtime (v0.3)
-See [production guide](docs/PRODUCTION.md). Run `python production.py --help`, `python production.py adapters`, `python production.py doctor`, and `python production.py preview`. Optional MCP server: install the reviewed MCP SDK in an isolated environment, then `python mcp_server.py`. Engine adapters and model integrations require local verification.
+The logo generator produces a geometric SVG starter. Motion renders require FFmpeg with SVG decoding and H.264 encoding support; output is procedural animation, not generative footage. Use real verified values for factual charts. Choose a new project or filename for repeated exports.
 
-## Design resources
-Explore [resource library](resources/README.md), `python resource_manager.py list`, `python resource_manager.py fonts`, `python resource_manager.py styles`, `python resource_manager.py logos`. Open preview-studio/styles.html directly in a browser for the palette gallery.
+### Produce a reel batch plan
 
-## Motion production
-See [motion guide](docs/MOTION-PRODUCTION.md). Run `python motion.py styles` and create a preview in an existing project. See integrations/registry.json for optional providers and prompt-library/ for reference sources.
+```powershell
+python motion.py batch-plan --count 30 --theme "Technology" --audience "Developers" --output reels-plan.csv
+```
+
+This creates a CSV planning scaffold with alternating formats. An agent fills hooks, captions and shot prompts; it does not generate 30 finished videos.
+
+### Process existing media
+
+```powershell
+python studio.py new media-demo
+python production.py asset media-demo input.png reference.png
+python production.py submit media-demo image-resize reference.png portrait.png --width 1080 --height 1920
+python production.py work media-demo
+python production.py jobs media-demo
+```
+
+Supply an actual local input.png. Fixed adapter operations: image resize, video conversion, video trim, GIF generation, audio extraction and SVG-to-PNG.
+
+## Creative discovery
+
+| Task | Command |
+| --- | --- |
+| General skills | `python studio.py skills` |
+| All engine candidates | `python engine_manager.py list` |
+| Reel engine discovery | `python engine_manager.py route reels-production` |
+| AI video candidates | `python engine_manager.py list --category video-generation` |
+| Installed tool discovery | `python engine_manager.py doctor` |
+| Executable adapters | `python production.py adapters` |
+| Motion styles | `python motion.py styles` |
+| Image and icon resources | `python resource_manager.py list` |
+| Font families | `python resource_manager.py fonts` |
+| Visual styles | `python resource_manager.py styles` |
+| Logo styles | `python resource_manager.py logos` |
+
+### Engine ecosystem
+
+Candidate tools include ComfyUI, Diffusers, FLUX, Wan, LTX, HyperFrames, FFmpeg, Blender, Motion Canvas, Remotion, MoviePy, Inkscape, OpenCut, Whisper, Kokoro, Real-ESRGAN and many others. See the [complete catalog](docs/ENGINE-CATALOG.md).
+
+HyperFrames, Lemo-Opuscar and Claude Video Effects are registered optional integrations; executable adapters and licensing review remain pending. ReelFactory and Higgsfield are disabled external providers. Do not install remote scripts, download model weights, connect accounts, upload assets or spend credits without appropriate approval.
+
+### Motion and reel styles
+
+The 12 dedicated skills are hologram, ink-doodle, deep-time, blue-grid, neon-silhouette, pov-doodle, map-route, headline, ink-wash, teardown, paper-desk and stat-chart. Additional presets cover whiteboard explainers, dark-tech keynotes, watercolor, kinetic typography, product reveals, documentary stories and more.
+
+The supplied motion prototypes use shared procedural SVG families, not 58 distinct professional renderers. Map-route is an abstract diagram and teardown is illustrative unless custom factual assets are supplied.
+
+See [motion styles](motion-styles/registry.json), [effect recipes](effects/registry.json), [reel workflows](reel-factory/README.md) and [prompt references](prompt-library/README.md). Narration, word-timed captions, beat sync and sound cues have planning support; automated audiovisual assembly is pending.
+
+### Design resources
+
+The [resource library](resources/README.md) covers Google Fonts, Fontsource, Lucide, Solar, Tabler, Phosphor, Iconify, Openverse, Wikimedia Commons, Poly Haven, design systems and color palettes. Fonts, stock images and third-party logos are references, not downloaded assets. Verify individual licenses, trademarks and attribution requirements before use. Some sources have custom terms rather than open-source licenses.
+
+### Platform presets
+
+Instagram Reels/Stories, Facebook Reels, YouTube Shorts, TikTok and WhatsApp Status use a default vertical target of 1080 × 1920. Landscape video defaults to 1920 × 1080, square posts to 1080 × 1080, and Instagram portrait posts to 1080 × 1350. Other presets cover thumbnails, banners, app icons and 4K. See [platform presets](presets/platforms.json) and verify current platform requirements before publishing.
+
+## Preview studio
+
+```powershell
+python production.py preview
+```
+
+Open http://127.0.0.1:8765 for the local read-only job dashboard and file playback. Additional browser pages:
+
+- [Media preview](preview-studio/index.html)
+- [Visual palette gallery](preview-studio/styles.html)
+- [Motion style catalog](preview-studio/motion-gallery.html)
+
+These pages are basic review tools, not a full editing timeline or professional visual editor.
+
+## Give your AI assistant a requirement
+
+Open the repository in Claude Code, Codex or Gemini CLI and use this prompt:
+
+```text
+Use Creative Lab as the creative production framework.
+Read CREATIVE.md and the applicable skills, resources, engine registry
+and production workflows. Select the appropriate tools and styles,
+create an isolated project, produce editable source assets, render
+real previews, validate the outputs and package the deliverables.
+Use local/free tools by default. Ask before installing dependencies,
+downloading models, using paid services or publishing.
+Report any missing capability instead of fabricating results.
+
+My requirement: Create a 30-second vertical product launch reel
+with original motion graphics, brand colors, narration and captions.
+```
+
+The agent must report missing narration, caption or rendering capabilities when the requested workflow cannot be executed.
+
+## Repository layout
+
+```text
+creative-lab/
+├── CLAUDE.md / AGENTS.md / GEMINI.md
+├── CREATIVE.md                Shared instructions
+├── studio.py                   Workspace, logo, demo render, QA, packaging
+├── engine_manager.py           Engine discovery and hardware checks
+├── production.py               Local jobs, assets, adapters and preview
+├── resource_manager.py          Design resource discovery
+├── motion.py                   SVG/MP4 prototypes and reel CSV planning
+├── mcp_server.py               Optional read-only MCP discovery
+├── registry.json               General skill registry
+├── engines/                    Engine candidates and routes
+├── integrations/               Optional provider metadata
+├── skills/                     General creative instructions
+├── motion-styles/              Dedicated skills and style presets
+├── effects/                    Effect recipes
+├── resources/                  Fonts, pictures, icons, logo and style references
+├── prompt-library/             Original briefs and external references
+├── reel-factory/               Scripts, hooks, timing and batch workflows
+├── workflows/                  Extended production recipes
+├── presets/                    Platform dimensions
+├── templates/                  Creative briefs, approvals and timeline manifests
+├── preview-studio/             Local browser review pages
+├── projects/                   Ignored local workspaces
+├── tests/                      Automated test source
+├── .github/workflows/           CI configuration
+└── docs/                       Production guides and acceptance roadmap
+```
+
+## Implementation status and roadmap
+
+| Area | Current status |
+| --- | --- |
+| Agent instructions, discovery and catalogs | Implemented |
+| SVG starters and procedural motion renderer | Code implemented; runtime verification required |
+| Local queue, asset hashing, caching and recovery | Code implemented; runtime verification required |
+| Media conversion adapters | Six fixed operations; local tools required |
+| Preview dashboard | Basic read-only implementation |
+| MCP | Optional read-only discovery and job status |
+| CI and tests | Configuration and test code present; results not asserted |
+| Generative image/video inference | Pending executable integration |
+| HyperFrames, Blender and other engine adapters | Pending |
+| Dependency/model installation and GPU scheduling | Pending |
+| Full audiovisual reel automation | Pending |
+| Advanced editor and timeline | Pending |
+| End-to-end tests and security/license audit | Pending |
+
+See [acceptance roadmap](docs/ROADMAP.md), [production guide](docs/PRODUCTION.md), [motion guide](docs/MOTION-PRODUCTION.md), [engine integration contract](docs/ENGINE-INTEGRATION.md) and [capability boundaries](docs/CAPABILITIES.md).
+
+## Privacy, licensing and safety
+
+Creative Lab is local-first. Generated projects are ignored by Git; keep private media, credentials, model weights and unreviewed vendor code out of the public repository. Use approved assets and record provenance, consent, attribution and commercial/redistribution rights. Code, models, fonts, artwork and brand marks can have different licensing terms. Inclusion in a registry is not license clearance. The repository does not currently declare an overall software license; do not assume redistribution rights for all its contents. No automatic publishing, paid generation or unreviewed installation.
+
+## Contributing
+
+Read [CREATIVE.md](CREATIVE.md) and the [integration contract](docs/ENGINE-INTEGRATION.md). Keep one canonical skill per capability, isolate optional dependencies, use explicit adapters and preserve existing outputs. Run the tests and provide real smoke-test evidence before marking an integration operational.
