@@ -4,7 +4,27 @@
 
 Creative Lab is a project-independent, local-first framework for producing logos, images, videos, Instagram Reels, motion graphics, animations, audio and branded digital media. It combines shared agent instructions, creative skills, optional engine discovery, original procedural renderers, reusable resources, project workspaces and production tooling.
 
-> **Development status:** V7 content and editing foundation. The repository contains executable local tooling as well as candidate engines, planning templates and reference catalogs. Registered tools are not necessarily installed, integrated, licensed for your use or runtime-tested. Local audiovisual composition and optional engine adapter code are available; generative model runtime validation and full automatic reel generation remain incomplete.
+> **Engine status:** The repository contains executable local tooling as well as candidate engines, planning templates and reference catalogs. Registered tools are not necessarily installed, integrated, licensed for your use or runtime-tested. Local audiovisual composition and optional engine adapter code are available; generative model runtime validation and full automatic reel generation remain incomplete.
+
+## Launch Creative Lab Studio V8
+
+Creative Lab Studio is a local browser application for project briefs, asset import, timeline editing, render jobs, technical validation and exports. It uses the existing Python engines and project folders.
+
+Install Python 3.11+, Node.js 22.12+ and FFmpeg plus ffprobe. Open PowerShell in the repository:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-v8.txt
+npm.cmd ci --prefix studio-web
+npm.cmd run build --prefix studio-web
+.\.venv\Scripts\python.exe studio_api.py
+```
+
+Open [Creative Lab Studio](http://127.0.0.1:8765/). Keep the server running while you work. If V7 is already using the port, close that process first. For Linux or macOS, use `.venv/bin/python` and `npm` in place of the Windows commands.
+
+Start with **Projects → New project**, write the brief in **Creative Workspace**, then add files through **Asset Library**. Use **Video Editor** or another production view to render. **Render Queue** shows live status, and **Exports** offers technical validation, playback and downloads.
+
+See the [V8 architecture and test guide](docs/ARCHITECTURE-V8.md) for the implementation details, security model and supported formats. Optional generative engines and approved local speech models still require separate CLI setup.
 
 ## What you can use it for
 
@@ -155,7 +175,7 @@ Instagram Reels/Stories, Facebook Reels, YouTube Shorts, TikTok and WhatsApp Sta
 python production.py preview
 ```
 
-Open http://127.0.0.1:8765 for the local read-only job dashboard and file playback. Additional browser pages:
+With V8 built and its Python dependencies installed, this command opens the unified Studio server. Use `python production.py preview --legacy` for the previous read-only dashboard. The original standalone files remain available for CLI workflows:
 
 - [Media preview](preview-studio/index.html)
 - [Visual palette gallery](preview-studio/styles.html)

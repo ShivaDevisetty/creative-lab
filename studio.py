@@ -61,13 +61,13 @@ def plan(name, skill, preset):
     write_new(p / "plan.json", json.dumps(data, indent=2))
     return data
 
-def logo(name, label):
+def logo(name, label, *, output_name="logo-starter.svg"):
     if not 1 <= len(label) <= 40 or any(ord(c) < 32 for c in label):
         raise ValueError("Logo label must have 1-40 printable characters")
     p = existing(name)
     label = escape(label)
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><rect width="1024" height="1024" rx="180" fill="#14213D"/><path d="M512 190 760 600 512 520 264 600Z" fill="#FCA311"/><circle cx="512" cy="430" r="62" fill="#FFFFFF"/><text x="512" y="760" fill="#FFFFFF" font-family="sans-serif" font-size="48" text-anchor="middle">{label}</text></svg>'
-    target = directory(p,"exports") / "logo-starter.svg"
+    target = directory(p,"exports") / output_name
     write_new(target, svg)
     return target
 

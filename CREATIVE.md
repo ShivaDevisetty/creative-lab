@@ -24,3 +24,7 @@ Read docs/EXECUTION.md. Use execution.py for local audiovisual composition, narr
 
 ## V7 content and editing
 Read docs/CONTENT-EDITING.md and relevant content-intelligence/, video-editor/, social-studio/, remotion-studio/ and quality-assurance/ skills. Treat skill-packs.json as reference-only. Use local content_tools.py, video_tools.py and social_tools.py when suitable. Never present heuristic scores as engagement predictions. No automatic posting.
+
+
+## V8 Studio
+Use studio_api.py for the local browser workspace. Read docs/ARCHITECTURE-V8.md for setup and supported operations. Project files remain compatible with the CLI. Check Engine Manager before selecting a renderer. Keep production execution, model review and technical validation evidence with the project.

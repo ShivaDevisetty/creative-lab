@@ -1,0 +1,212 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowDown, ArrowUp, Clapperboard, Download, Plus, Save, Trash2 } from 'lucide-react';
+import { api, fileUrl, notify, projectPath, titleCase, useResource, type Catalog, type Engines, type Media, type Timeline } from './data';
+import { Button, Empty, Field } from './ui';
+import { Loading, Preview } from './media';
+
+const clipTypes = /\.(mp4|mov|mkv|webm|png|jpe?g|webp)$/i;
+const audioTypes = /\.(wav|mp3|m4a|flac|mp4|mov|mkv|webm)$/i;
+
+function AssetSelect({ assets, value, change }: { assets: Media[]; value: string; change: (value: string) => void }) {
+  return <select value={value} onChange={event => change(event.target.value)} required>
+    <option value="">Choose asset</option>{value && !assets.some(asset => asset.name === value) && <option value={value}>{value} (missing)</option>}
+    {assets.map(asset => <option key={asset.name}>{asset.name}</option>)}
+  </select>;
+}
+
+function Num({ value, change, min = 0, max, step = 'any' }: { value: number; change: (value: number) => void; min?: number; max?: number; step?: number | 'any' }) {
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (input.current && input.current !== document.activeElement) input.current.value = String(value);
+  }, [value]);
+  return <input ref={input} type="number" defaultValue={value} min={min} max={max} step={step} required
+    onChange={event => {
+      if (Number.isFinite(event.currentTarget.valueAsNumber)) change(event.currentTarget.valueAsNumber);
+    }} />;
+}
+
+export function TimelineEditor({ slug, assets, engines, onQueued }: { slug: string; assets: Media[]; engines?: Engines; onQueued: () => void }) {
+  const resource = useResource<Timeline>(projectPath(slug) + '/timeline');
+  return <Loading {...resource} retry={resource.refresh}>
+    {resource.data && <TimelineForm slug={slug} assets={assets} engines={engines} original={resource.data} onQueued={onQueued} />}
+  </Loading>;
+}
+
+function TimelineForm({ slug, assets, original, engines, onQueued }: {
+  slug: string; assets: Media[]; original: Timeline; engines?: Engines; onQueued: () => void;
+}) {
+  const [value, set] = useState(original);
+  const [selected, choose] = useState(0);
+  const [busy, setBusy] = useState<'save' | 'render' | ''>('');
+  const [output, setOutput] = useState('timeline.mp4');
+  const [importing, setImporting] = useState(false);
+  async function importManifest(file: File) {
+    setImporting(true);
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error('Choose a timeline manifest under 2 MiB');
+      const data = JSON.parse(await file.text());
+      set(await api<Timeline>(projectPath(slug) + '/timeline/check', 'POST', data));
+      choose(0);
+      notify('Timeline opened as a draft');
+    } catch (error) { notify((error as Error).message, true); }
+    finally { setImporting(false); }
+  }
+  const clips = assets.filter(asset => clipTypes.test(asset.name));
+  const audio = assets.filter(asset => audioTypes.test(asset.name));
+  const duration = value.clips.reduce((total, clip) => total + clip.duration, 0);
+  const current = value.clips[selected];
+  const change = <K extends keyof Timeline>(key: K, next: Timeline[K]) => set(prev => ({ ...prev, [key]: next }));
+  function editRow<K extends 'clips' | 'audio' | 'captions'>(key: K, index: number, row: Timeline[K][number]) {
+    change(key, value[key].map((item, i) => i === index ? row : item) as Timeline[K]);
+  }
+  function remove<K extends 'clips' | 'audio' | 'captions'>(key: K, index: number) {
+    change(key, value[key].filter((_, i) => i !== index) as Timeline[K]);
+    if (key === 'clips') choose(0);
+  }
+  function move(index: number, direction: number) {
+    const reordered = [...value.clips];
+    [reordered[index], reordered[index + direction]] = [reordered[index + direction], reordered[index]];
+    change('clips', reordered);
+    choose(index + direction);
+  }
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const render = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'render';
+    setBusy(render ? 'render' : 'save');
+    try {
+      await api(projectPath(slug) + '/timeline', 'PUT', value);
+      if (render) {
+        await api(projectPath(slug) + '/jobs', 'POST', { operation: 'timeline', output });
+        notify('Timeline added to the render queue');
+        onQueued();
+      } else notify('Timeline saved');
+    } catch (error) { notify((error as Error).message, true); }
+    finally { setBusy(''); }
+  }
+  function download() {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url; link.download = 'timeline.json'; link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  return <form className="stack" onSubmit={submit}>
+    <div className="actions"><Field label="Open timeline manifest (JSON)">
+      <input type="file" accept=".json,application/json" disabled={importing || !!busy} onChange={event => {
+        const file = event.currentTarget.files?.[0];
+        if (file) void importManifest(file);
+        event.currentTarget.value = '';
+      }} />
+    </Field>{importing && <span role="status">Checking manifest…</span>}</div>
+    <div className="editor-grid">
+      <div className="preview-stage" aria-label="Clip preview">
+        {current?.file ? <Preview key={selected + current.file} name={current.file} url={fileUrl(slug, 'source', current.file)}
+          start={current.start} end={current.start + current.duration} /> :
+          <Empty title="Clip preview" detail="Add a clip to preview its source and trim." />}
+      </div>
+      <div className="panel stack compact"><h2>Composition</h2>
+        <Field label="Width"><Num value={value.width} change={v => change('width', v)} min={64} max={3840} step={2} /></Field>
+        <Field label="Height"><Num value={value.height} change={v => change('height', v)} min={64} max={3840} step={2} /></Field>
+        <Field label="Frames per second"><Num value={value.fps} change={v => change('fps', v)} min={12} max={60} step={1} /></Field>
+        <div className="muted">{duration.toFixed(2)} s · {value.clips.length} clips</div>
+      </div>
+    </div>
+    <section className="panel stack compact">
+      <div className="section-heading"><h2>Video clips</h2><Button type="button" disabled={!clips.length || value.clips.length >= 50}
+        onClick={() => { change('clips', [...value.clips, { file: clips[0].name, start: 0, duration: 3 }]); choose(value.clips.length); }}><Plus size={16} /> Add clip</Button></div>
+      <div className="track" aria-label="Clip order">{value.clips.map((clip, index) => <button type="button" key={index}
+        className={index === selected ? 'clip selected' : 'clip'} aria-pressed={index === selected}
+        style={{ flexGrow: clip.duration }} onClick={() => choose(index)}>{clip.file} · {clip.duration}s</button>)}</div>
+      {!value.clips.length && <p className="muted">{clips.length ? 'Add a clip to start your composition.' : 'Import video or still images in Asset Library first.'}</p>}
+      {value.clips.map((clip, index) => <div className="edit-row" key={index}>
+        <Field label={'Clip ' + (index + 1)}><AssetSelect assets={clips} value={clip.file} change={file => editRow('clips', index, { ...clip, file })} /></Field>
+        <Field label="Trim start (s)"><Num value={clip.start} change={start => editRow('clips', index, { ...clip, start })} /></Field>
+        <Field label="Duration (s)"><Num value={clip.duration} min={.2} max={120} change={duration => editRow('clips', index, { ...clip, duration })} /></Field>
+        <div className="actions"><Button type="button" variant="ghost" aria-label="Move clip earlier" disabled={!index} onClick={() => move(index, -1)}><ArrowUp size={16} /></Button>
+          <Button type="button" variant="ghost" aria-label="Move clip later" disabled={index === value.clips.length - 1} onClick={() => move(index, 1)}><ArrowDown size={16} /></Button>
+          <Button type="button" variant="ghost" aria-label="Remove clip" onClick={() => remove('clips', index)}><Trash2 size={16} /></Button></div>
+      </div>)}
+    </section>
+    <section className="panel stack compact"><div className="section-heading"><h2>Audio tracks</h2>
+      <Button type="button" disabled={!audio.length || value.audio.length >= 16} onClick={() => change('audio', [...value.audio, { file: audio[0].name, offset: 0, gain: 1 }])}><Plus size={16} /> Add track</Button></div>
+      {!value.audio.length && <p className="muted">Add tracks for narration, music or sound effects. Clip audio is muted during composition.</p>}
+      {value.audio.map((track, index) => <div className="edit-row" key={index}>
+        <Field label={'Track ' + (index + 1)}><AssetSelect assets={audio} value={track.file} change={file => editRow('audio', index, { ...track, file })} /></Field>
+        <Field label="Offset (s)"><Num value={track.offset} max={600} change={offset => editRow('audio', index, { ...track, offset })} /></Field>
+        <Field label="Gain"><Num value={track.gain} max={2} change={gain => editRow('audio', index, { ...track, gain })} /></Field>
+        <Button type="button" variant="ghost" aria-label="Remove track" onClick={() => remove('audio', index)}><Trash2 size={16} /></Button>
+      </div>)}
+    </section>
+    <section className="panel stack compact"><div className="section-heading"><h2>Captions</h2>
+      <Button type="button" disabled={value.captions.length >= 2000} onClick={() => {
+        const start = value.captions.at(-1)?.end || 0;
+        change('captions', [...value.captions, { start, end: start + 1, text: '' }]);
+      }}><Plus size={16} /> Add caption</Button></div>
+      {!value.captions.length && <p className="muted">Add timed captions to burn into the MP4.</p>}
+      {value.captions.map((caption, index) => <div className="edit-row" key={index}>
+        <Field label={'Caption ' + (index + 1)}><input required maxLength={300} value={caption.text} onChange={event => editRow('captions', index, { ...caption, text: event.target.value })} /></Field>
+        <Field label="Start (s)"><Num value={caption.start} max={600} change={start => editRow('captions', index, { ...caption, start })} /></Field>
+        <Field label="End (s)"><Num value={caption.end} min={.01} max={600} change={end => editRow('captions', index, { ...caption, end })} /></Field>
+        <Button type="button" variant="ghost" aria-label="Remove caption" onClick={() => remove('captions', index)}><Trash2 size={16} /></Button>
+      </div>)}
+    </section>
+    <div className="panel stack compact"><Field label="Export filename"><input required value={output} onChange={event => setOutput(event.target.value)} /></Field>
+      {engines && !engines.operations.timeline.available && <p className="muted">Rendering requires FFmpeg and ffprobe on PATH.</p>}
+      <div className="actions"><Button type="submit" value="save" busy={busy === 'save'} disabled={!!busy}><Save size={16} /> Save timeline</Button>
+        <Button type="button" onClick={download}><Download size={16} /> Download manifest</Button>
+        <Button type="submit" value="render" variant="primary" busy={busy === 'render'} disabled={!!busy || !value.clips.length || !engines?.operations.timeline.available}><Clapperboard size={16} /> Render timeline</Button></div></div>
+  </form>;
+}
+
+const extensions: Record<string, string> = { logo: '.svg', social: '.svg', motion: '.mp4', master: '.wav', 'audio-extract': '.wav',
+  'image-resize': '.png', 'video-trim': '.mp4', 'video-convert': '.mp4', grade: '.mp4', contact: '.jpg', gif: '.gif' };
+const labels: Record<string, string> = { logo: 'Geometric logo starter', social: 'Social card', motion: 'Procedural motion',
+  master: 'Loudness mastering', 'audio-extract': 'Extract audio', 'image-resize': 'Resize image',
+  'video-trim': 'Trim video', 'video-convert': 'Convert video', grade: 'SDR grade', contact: 'Contact sheet', gif: 'Animated GIF' };
+
+export function RenderForm({ slug, options, assets, catalog, engines, onQueued }: {
+  slug: string; options: string[]; assets: Media[]; catalog?: Catalog; engines?: Engines; onQueued: () => void;
+}) {
+  const [operation, setOperation] = useState(options[0]);
+  const [output, setOutput] = useState(options[0] + extensions[options[0]]);
+  const [source, setSource] = useState('');
+  const [style, setStyle] = useState('hologram');
+  const [busy, setBusy] = useState(false);
+  const generated = ['logo', 'social', 'motion'].includes(operation);
+  const capability = engines?.operations[operation];
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const params: Record<string, unknown> = { operation, output };
+    for (const key of ['source', 'title', 'subtitle', 'style', 'preset']) if (data.has(key)) params[key] = data.get(key);
+    if (!generated) params.source = source;
+    for (const key of ['width', 'height', 'start', 'seconds', 'count']) if (data.has(key)) params[key] = Number(data.get(key));
+    if (data.has('values')) params.values = String(data.get('values')).trim().split(/[ ,]+/).filter(Boolean).map(Number);
+    setBusy(true);
+    try { await api(projectPath(slug) + '/jobs', 'POST', params); notify('Added to render queue'); onQueued(); }
+    catch (error) { notify((error as Error).message, true); }
+    finally { setBusy(false); }
+  }
+  return <form onSubmit={submit} className="panel stack form-panel"><h2>{labels[operation]}</h2>
+    {options.length > 1 && <Field label="Operation"><select value={operation} onChange={event => {
+      setOperation(event.target.value); setOutput(event.target.value + extensions[event.target.value]);
+    }}>{options.map(key => <option key={key} value={key}>{labels[key]}</option>)}</select></Field>}
+    {generated ? <Field label={operation === 'logo' ? 'Brand name' : 'Title'}><input name="title" maxLength={operation === 'logo' ? 40 : operation === 'motion' ? 80 : 120} required /></Field> :
+      <Field label="Source asset"><AssetSelect assets={assets} value={source} change={setSource} /></Field>}
+    {operation === 'social' && <><Field label="Subtitle"><input name="subtitle" maxLength={240} /></Field>
+      <Field label="Platform"><select name="preset" defaultValue="instagram-portrait">{Object.entries(catalog?.presets || {}).map(([key, preset]) =>
+        <option key={key} value={key}>{titleCase(key)} · {preset.width} × {preset.height}</option>)}</select></Field></>}
+    {operation === 'motion' && <><Field label="Motion style"><select name="style" value={style} onChange={event => setStyle(event.target.value)}>
+      {catalog?.motion.map(item => <option key={item.id} value={item.id}>{titleCase(item.id || '')}</option>)}</select></Field>
+      {catalog?.motion.find(item => item.id === style)?.family === 'chart' && <Field label="Chart values (comma separated)"><input name="values" required placeholder="12, 24, 36" /></Field>}</>}
+    {['image-resize', 'video-convert'].includes(operation) && <div className="field-pair">
+      <Field label="Width"><input type="number" name="width" min={2} max={4096} step={2} defaultValue={1080} required /></Field>
+      <Field label="Height"><input type="number" name="height" min={2} max={4096} step={2} defaultValue={1920} required /></Field></div>}
+    {operation === 'video-trim' && <Field label="Trim start (s)"><input type="number" name="start" step="any" min={0} defaultValue={0} required /></Field>}
+    {['motion', 'video-trim', 'gif'].includes(operation) && <Field label="Duration (s)"><input type="number" name="seconds" min={1} max={operation === 'motion' ? 30 : 3600} defaultValue={3} required /></Field>}
+    {operation === 'contact' && <Field label="Number of frames"><input type="number" name="count" min={1} max={36} defaultValue={9} required /></Field>}
+    <Field label="Output filename"><input required value={output} onChange={event => setOutput(event.target.value)} /></Field>
+    {capability && !capability.available && <p className="muted">This operation requires {capability.requires.join(' and ')} on PATH.</p>}
+    {!generated && !assets.length && <p className="muted">Import a source file in Asset Library to begin.</p>}
+    <div><Button variant="primary" busy={busy} disabled={!capability?.available || (!generated && !assets.length)}><Clapperboard size={17} /> Start render</Button></div>
+  </form>;
+}

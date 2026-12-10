@@ -10,6 +10,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: studio-web/package-lock.json
+      - run: python -m pip install -r requirements-v8.txt
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
       - run: python -m compileall -q -x '/projects/' .
       - run: python -m unittest discover -s tests -v
@@ -17,3 +23,8 @@ jobs:
       - run: python execution.py --help
       - run: python optional_engines.py --help
       - run: python setup_manager.py --help
+
+      - run: npm ci --prefix studio-web
+      - run: npm run build --prefix studio-web
+      - run: npm exec --prefix studio-web -- playwright install --with-deps chromium
+      - run: npm test --prefix studio-web

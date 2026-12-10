@@ -5,8 +5,10 @@ import math
 import shutil
 import subprocess
 import tempfile
+from functools import lru_cache
 from pathlib import Path
 from xml.sax.saxutils import escape
+import production
 import studio
 
 ROOT=Path(__file__).resolve().parent
@@ -89,18 +91,50 @@ def svg(style,title,t=1.0,values=()):
 
 def output(project,style,suffix):
     return studio.directory(studio.existing(project),"exports")/("motion-"+style+suffix)
-def render(project,style,title,values,seconds):
+@lru_cache(maxsize=4)
+def has_svg_decoder(executable):
+    if not executable:
+        return False
+    try:
+        result = subprocess.run([executable, "-hide_banner", "-decoders"], capture_output=True,
+                                text=True, timeout=10, check=True)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return any(parts[1] in {"svg", "librsvg"}
+               for line in result.stdout.splitlines() if len(parts := line.split()) > 1)
+
+
+def motion_backend():
+    if has_svg_decoder(shutil.which("ffmpeg")):
+        return "ffmpeg-svg"
+    if shutil.which("node") and (ROOT / "studio-web/node_modules/@resvg/resvg-js/package.json").is_file():
+        return "resvg"
+    return None
+
+
+def render(project,style,title,values,seconds,*,output_name=None,progress=None):
     if not 1<=seconds<=30:raise ValueError("Prototype duration: 1-30 seconds")
-    out=output(project,style,".mp4")
+    out=output(project,style,".mp4") if output_name is None else production.local_file(studio.directory(studio.existing(project),"exports"),output_name)
     if out.exists() or out.is_symlink():raise ValueError("Output exists")
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):raise ValueError("FFmpeg and ffprobe required")
+    backend = motion_backend()
+    if not backend:
+        raise ValueError("Install Studio frontend dependencies or use an FFmpeg build with an SVG decoder")
     fps=24;n=seconds*fps
     with tempfile.TemporaryDirectory() as d:
         d=Path(d)
         for i in range(n):
             (d/f"frame-{i:05}.svg").write_text(svg(style,title,(i+1)/n,values),encoding="utf-8")
+            if progress and (i+1)%fps==0: progress(i+1,n+2,"Prepared motion frames")
+        pattern = "frame-%05d.svg"
+        if backend == "resvg":
+            if progress: progress(n,n+2,"Rasterizing generated frames")
+            subprocess.run(["node", ROOT / "studio-web/rasterize.mjs", d, str(n)],
+                           check=True, capture_output=True, text=True, timeout=600)
+            pattern = "frame-%05d.png"
+        if progress: progress(n+1,n+2,"Encoding motion")
         tmp=d/"preview.mp4"
-        subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-n","-framerate",str(fps),"-i",str(d/"frame-%05d.svg"),"-c:v","libx264","-pix_fmt","yuv420p","-movflags","+faststart",str(tmp)],check=True,timeout=600)
+        subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-n","-framerate",str(fps),"-i",str(d/pattern),"-c:v","libx264","-pix_fmt","yuv420p","-movflags","+faststart",str(tmp)],check=True,timeout=600)
         info=json.loads(subprocess.run(["ffprobe","-v","error","-show_streams","-of","json",str(tmp)],capture_output=True,text=True,check=True,timeout=30).stdout)
         if not any(s.get("codec_type")=="video" and s.get("width")==1080 and s.get("height")==1920 for s in info["streams"]):raise ValueError("Invalid video dimensions")
         with tmp.open("rb") as a,out.open("xb") as b:shutil.copyfileobj(a,b)

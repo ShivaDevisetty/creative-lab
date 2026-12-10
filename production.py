@@ -184,7 +184,8 @@ def preview():
 
 def main():
     p=argparse.ArgumentParser();s=p.add_subparsers(dest="cmd",required=True)
-    for c in ("adapters","doctor","preview"):s.add_parser(c)
+    for c in ("adapters","doctor"):s.add_parser(c)
+    s.add_parser("preview").add_argument("--legacy",action="store_true",help="Use the V7 read-only dashboard")
     for c in ("jobs","work","recover","asset","submit","batch","model","approval"):
         a=s.add_parser(c);a.add_argument("project")
         if c=="recover":a.add_argument("--confirm-no-worker",required=True,choices=["yes"])
@@ -198,7 +199,11 @@ def main():
     try:
         if a.cmd=="adapters":r=ADAPTERS
         elif a.cmd=="doctor":r=engine_manager.doctor()
-        elif a.cmd=="preview":return preview()
+        elif a.cmd=="preview":
+            if not a.legacy and (studio.ROOT/"studio-web/dist/index.html").is_file():
+                from studio_api import serve
+                return serve()
+            return preview()
         elif a.cmd=="jobs":r=jobs(a.project)
         elif a.cmd=="work":r=work(a.project)
         elif a.cmd=="recover":r=recover(a.project)
@@ -208,7 +213,7 @@ def main():
         else:r=submit(a.project,a.operation,a.source,a.output,a.width,a.height,a.start,a.seconds)
         print(json.dumps(r,indent=2,default=str))
         return 0
-    except (ValueError,OSError,subprocess.SubprocessError) as e:
+    except (ValueError,OSError,ImportError,subprocess.SubprocessError) as e:
         print("ERROR:",e);return 1
 
 if __name__=="__main__":

@@ -9,3 +9,8 @@ __pycache__/
 vendor/
 
 .local-runtime/
+
+studio-web/node_modules/
+studio-web/dist/
+studio-web/test-results/
+studio-web/playwright-report/

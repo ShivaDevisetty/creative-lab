@@ -39,7 +39,7 @@ def media_input(path):
 def number(v,lo,hi):
     if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or not lo<=v<=hi: raise ValueError("Numeric value out of range")
     return v
-def timeline(project,manifest,output):
+def timeline(project,manifest,output,*,progress=None):
     """Sequential trimmed clips, optional caption burn-in, narration/music/SFX mix."""
     out=dest(project,output)
     if out.suffix.lower()!=".mp4": raise ValueError("MP4 output required")
@@ -66,8 +66,10 @@ def timeline(project,manifest,output):
             vf=f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps},tpad=stop_mode=clone:stop_duration={seconds}"
             ff(args+["-map","0:v:0","-vf",vf,"-t",str(seconds),"-an","-c:v","libx264","-threads","2","-pix_fmt","yuv420p",part])
             names.append(part.name)
+            if progress: progress(i+1,len(clips)+2,"Prepared clip "+str(i+1))
         (d/"concat.txt").write_text("".join("file '"+n+"'\n" for n in names),encoding="utf-8")
         ff(["-f","concat","-safe","1","-i","concat.txt","-c","copy","joined.mp4"],cwd=d)
+        if progress: progress(len(clips)+1,len(clips)+2,"Assembled clips")
         args=["-i","joined.mp4"];filters=[];audio=[]
         tracks=manifest.get("audio",[])
         if len(tracks)>16: raise ValueError("Maximum 16 audio tracks")
