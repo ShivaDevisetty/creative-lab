@@ -6,6 +6,7 @@ import subprocess
 import sys
 import zipfile
 from pathlib import Path
+from xml.parsers import expat
 from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parent
@@ -93,6 +94,33 @@ def render(name, preset, seconds=3, fmt="mp4"):
     run(args+[str(target)])
     return target
 
+def validate_svg(path):
+    if path.stat().st_size > 32 * 1024**2:
+        raise ValueError("SVG exceeds the validation size limit")
+    parser = expat.ParserCreate(namespace_separator="}")
+    root = None
+
+    def start(tag, attributes):
+        nonlocal root
+        if root is None:
+            root = tag
+
+    def reject_doctype(*args):
+        raise ValueError("SVG document types and entities are not allowed")
+
+    parser.StartElementHandler = start
+    parser.StartDoctypeDeclHandler = reject_doctype
+    try:
+        with path.open("rb") as stream:
+            while block := stream.read(64 * 1024):
+                parser.Parse(block, False)
+            parser.Parse(b"", True)
+    except expat.ExpatError as exc:
+        raise ValueError("Invalid SVG XML: " + path.name) from exc
+    if root != "http://www.w3.org/2000/svg}svg":
+        raise ValueError("Not an SVG: " + path.name)
+
+
 def validate(name, *, files=None):
     p=existing(name)
     result=[]
@@ -100,17 +128,25 @@ def validate(name, *, files=None):
         if f.is_symlink() or not f.is_file():
             raise ValueError("Unexpected export entry")
         if f.suffix.lower() in (".mp4",".mov",".webm",".gif",".png",".jpg",".jpeg",".webp",".wav",".mp3"):
-            raw=run(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(f)])
+            raw=run(["ffprobe","-v","error","-show_streams","-show_format","-of","json","-protocol_whitelist","file,pipe",str(f)])
             meta=json.loads(raw)
             if not meta.get("streams") or f.stat().st_size == 0:
                 raise ValueError("Invalid media: "+f.name)
             result.append({"file":f.name,"technical_status":"probed","metadata":meta})
         elif f.suffix == ".svg":
-            import xml.etree.ElementTree as ET
-            root=ET.parse(f).getroot()
-            if root.tag != "{http://www.w3.org/2000/svg}svg":
-                raise ValueError("Not an SVG: "+f.name)
+            validate_svg(f)
             result.append({"file":f.name,"technical_status":"xml parsed; visual review required"})
+        elif f.suffix.lower() == ".json" and f.stat().st_size <= 2 * 1024**2:
+            json.loads(f.read_text(encoding="utf-8"))
+            result.append({"file": f.name, "technical_status": "JSON parsed"})
+        elif f.suffix.lower() in {".srt", ".vtt"} and f.stat().st_size <= 1024**2:
+            from v9_media import parse_captions
+            cues = parse_captions(f.read_text(encoding="utf-8-sig"))
+            result.append({"file": f.name, "technical_status": "Subtitle cues parsed", "cues": len(cues)})
+        elif f.suffix.lower() == ".zip":
+            with zipfile.ZipFile(f) as bundle:
+                count = len(bundle.infolist())
+            result.append({"file": f.name, "technical_status": "ZIP directory parsed", "members": count})
         else:
             result.append({"file":f.name,"technical_status":"unsupported; manual review required"})
     if not result:

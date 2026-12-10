@@ -1,4 +1,6 @@
-# Creative Lab Studio architecture
+# Creative Lab Studio V8 architecture
+
+See the [V9 architecture](v9/architecture.md) for the current application. The notes below cover the V8 baseline.
 
 Studio serves its compiled browser app, project media, API and SSE stream from `127.0.0.1:8765`. The browser and legacy CLI use the same project directories.
 

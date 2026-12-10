@@ -203,6 +203,26 @@ details summary { font-weight: 620; padding: 6px 0; }
   .stat-grid { grid-template-columns: 1fr; }
   .edit-row { grid-template-columns: 1fr 1fr; }
 }
+.v9-canvas-scroll { overflow: auto; max-height: 60vh; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.v9-canvas { display: block; max-width: none; height: auto; }
+.v9-draggable { cursor: move; touch-action: none; }
+.v9-shot { max-height: 220px; object-fit: contain; }
+.v9-inline-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.v9-waveform { width: 100%; height: 100px; background: var(--bg); color: var(--accent); border-radius: 8px; }
+.v9-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+.v9-facts div { border-bottom: 1px solid var(--line); padding: 6px 0; overflow-wrap: anywhere; }
+.v9-facts dt { font-weight: 650; }.v9-facts dd { color: var(--muted); }
+.v9-models { list-style: none; padding: 0; }
+.v9-models li { padding: 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.v9-object-stage { min-height: 360px; perspective: 750px; display: grid; place-items: center; contain: layout paint;
+  background: var(--raised); border: 1px solid var(--line); border-radius: 14px; }
+.v9-cube { width: 116px; height: 116px; transform-style: preserve-3d; position: relative; }
+.v9-face { position: absolute; inset: 0; background: currentColor; border: 1px solid #0005; }
+.face-0 { transform: translateZ(58px); }.face-1 { transform: rotateY(90deg) translateZ(58px); }
+.face-2 { transform: rotateY(180deg) translateZ(58px); }.face-3 { transform: rotateY(-90deg) translateZ(58px); }
+.face-4 { transform: rotateX(90deg) translateZ(58px); }.face-5 { transform: rotateX(-90deg) translateZ(58px); }
+@media (max-width: 500px) { .v9-inline-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
 @media (prefers-reduced-motion: reduce) {
   .app, .sidebar, .button { transition: none; }
   .overlay[data-state="open"], .modal[data-state="open"], .toast, .skeleton, .spin, .mobile-open .mobile-overlay { animation: none; }

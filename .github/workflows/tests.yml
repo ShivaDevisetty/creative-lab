@@ -33,8 +33,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: studio-v81-browser-evidence
+          name: studio-v9-verification
           path: |
             studio-web/test-results/**/*.png
+            studio-web/test-results/**/v9-ffprobe.json
+            studio-web/test-results/**/verified-reel.mp4
             studio-web/test-results/**/error-context.md
           if-no-files-found: ignore

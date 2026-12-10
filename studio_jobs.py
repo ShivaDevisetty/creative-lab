@@ -14,6 +14,10 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import execution
+import local_providers
+import studio_documents
+import v9_media
+import zipfile
 import motion
 import production
 import social_tools
@@ -25,7 +29,14 @@ MEDIA = execution.MEDIA | {".gif"}
 ADAPTERS = set(production.ADAPTERS) - {"svg-raster"}
 TOOLS = {name: ("ffmpeg", "ffprobe") for name in ADAPTERS | {"timeline", "motion", "master", "grade", "contact"}}
 SUFFIXES = {**production.EXT, "timeline": {".mp4"}, "motion": {".mp4"}, "master": {".wav"},
-            "grade": {".mp4"}, "contact": {".jpg"}, "logo": {".svg"}, "social": {".svg"}}
+            "grade": {".mp4"}, "contact": {".jpg"}, "logo": {".svg"}, "social": {".svg"},
+            "range-preview": {".mp4"}, "reference-analysis": {".json"}, "audio-trim": {".wav", ".mp3"},
+            "subtitle": {".srt", ".vtt"}, "sound-cues": {".wav"}, "workflow": {".json"},
+            "graphic": {".svg", ".png", ".jpg", ".jpeg", ".webp"}, "storyboard": {".svg"}, "chart": {".svg", ".png"},
+            "project-bundle": {".zip"}, "local-image": {".png"}, "speech": {".wav"}, "transcribe": {".srt", ".vtt"}}
+TOOLS.update({name: ("ffmpeg", "ffprobe") for name in ("range-preview", "reference-analysis", "audio-trim", "local-image")})
+TOOLS.update({"speech": ("piper", "ffprobe"), "transcribe": ("whisper-cli", "ffmpeg")})
+MODEL_ENV = {"speech": "STUDIO_PIPER_MODEL", "transcribe": "STUDIO_WHISPER_MODEL"}
 
 
 def file_path(project, folder, name):
@@ -44,8 +55,40 @@ def run_render(project, spec, stage):
     def progress(done, total, phase):
         print(json.dumps({"progress": done / total if total else None, "phase": phase}), flush=True)
 
-    if operation == "timeline":
-        execution.timeline(project, params["timeline"], stage, progress=progress)
+    if operation in {"timeline", "range-preview"}:
+        bounds = (params["preview_start_frame"], params["preview_end_frame"]) if operation == "range-preview" else None
+        execution.timeline(project, params["timeline"], stage, progress=progress, frame_range=bounds)
+    elif operation == "subtitle":
+        with out.open("x", encoding="utf-8") as handle:
+            handle.write(v9_media.caption_text(params["timeline"]["captions"], out.suffix[1:]))
+    elif operation in studio_documents.VISUALS:
+        studio_documents.render_visual(project, operation, params["document"], out)
+    elif operation == "sound-cues":
+        document = params["document"]
+        v9_media.sound(document["cues"], document["duration"], document["seed"], out)
+    elif operation == "reference-analysis":
+        out.write_text(json.dumps(v9_media.analyze(file_path(project, "source", params["source"])), indent=2), encoding="utf-8")
+    elif operation == "audio-trim":
+        src = file_path(project, "source", params["source"])
+        encoding = "pcm_s16le" if out.suffix.lower() == ".wav" else "libmp3lame"
+        execution.ff(["-ss", str(params["start"]), *execution.media_input(src), "-map", "0:a:0", "-vn",
+                      "-af", f'volume={params["gain"]}', "-t", str(params["seconds"]), "-c:a", encoding, out])
+        if not any(s.get("codec_type") == "audio" for s in execution.probe(out).get("streams", [])):
+            raise ValueError("No decoded audio in the selected range")
+    elif operation == "workflow":
+        workflow = studio_documents.Workflow.model_validate(params["document"])
+        v9_media.workflow(project, [node.model_dump() for node in workflow.ordered()], out)
+    elif operation == "speech":
+        execution.narrate(project, params["text"], configured_model(operation), stage)
+    elif operation == "transcribe":
+        execution.transcribe(project, params["source"], configured_model(operation), stage, language=params["language"])
+    elif operation == "project-bundle":
+        bundle(project, out)
+    elif operation == "local-image":
+        raw = local_providers.generate_image(params["text"], params["aspect"])
+        with out.open("xb") as handle:
+            handle.write(raw)
+        execution.probe(out)
     elif operation == "motion":
         motion.render(project, params["style"], params["title"], params["values"],
                       params["seconds"], output_name=stage, progress=progress)
@@ -64,6 +107,34 @@ def run_render(project, spec, stage):
         execution.run(cmd)
         if not execution.probe(out).get("streams"):
             raise ValueError("Output contains no media streams")
+
+
+def configured_model(operation):
+    model = os.getenv(MODEL_ENV[operation])
+    if not model or not Path(model).is_file():
+        raise ValueError(f"Set {MODEL_ENV[operation]} to an installed local model with an approval sidecar")
+    return model
+
+
+def bundle(project, out):
+    folder = studio.existing(project)
+    names = {"brief.md", "STYLE.md", "brand.json", "storyboard.md", "timeline-v8.json",
+             "graphic-v9.json", "storyboard-v9.json", "chart-v9.json", "workflow-v9.json", "cues-v9.json"}
+    files = [(folder / name, name) for name in sorted(names) if (folder / name).is_file()]
+    for kind in ("source", "exports"):
+        base = studio.directory(folder, kind)
+        if base.resolve() != base:
+            raise ValueError("Linked project folder")
+        for path in sorted(base.iterdir()):
+            if path.is_file() and not path.name.lower().startswith("v8-stage-") and path.suffix.lower() != ".zip":
+                files.append((file_path(project, kind, path.name), f"{kind}/{path.name}"))
+    if len(files) > 1000 or sum(path.stat().st_size for path, _ in files) > 2 * 1024**3:
+        raise ValueError("A delivery bundle allows up to 1,000 files and 2 GiB of content")
+    with zipfile.ZipFile(out, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=2) as archive:
+        for path, name in files:
+            if path.resolve() != path:
+                raise ValueError("Linked bundle file")
+            archive.write(path, name)
 
 
 @contextmanager

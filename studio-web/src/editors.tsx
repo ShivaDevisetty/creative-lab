@@ -40,13 +40,43 @@ function TimelineForm({ slug, assets, original, operations, onQueued }: {
   const [selected, choose] = useState(0);
   const [busy, setBusy] = useState<'save' | 'render' | ''>('');
   const [output, setOutput] = useState('timeline.mp4');
+  const [previewOutput, setPreviewOutput] = useState('range-preview.mp4');
+  const [subtitleOutput, setSubtitleOutput] = useState('captions.vtt');
+  const [previewStart, setPreviewStart] = useState(0);
+  const [previewEnd, setPreviewEnd] = useState(0);
+  const [zoom, setZoom] = useState(1);
+  const [playhead, setPlayhead] = useState(0);
+  const [saved, setSaved] = useState(original);
+  const [past, setPast] = useState<Timeline[]>([]);
+  const [future, setFuture] = useState<Timeline[]>([]);
+  const [extraBusy, setExtraBusy] = useState(false);
+  const dragging = useRef<number | null>(null);
+  function apply(next: Timeline) {
+    setPast(previous => [...previous.slice(-29), value]);
+    setFuture([]);
+    set(next);
+  }
+  function undo() {
+    if (!past.length) return;
+    setFuture(previous => [value, ...previous]);
+    set(past[past.length - 1]);
+    setPast(previous => previous.slice(0, -1));
+    choose(0);
+  }
+  function redo() {
+    if (!future.length) return;
+    setPast(previous => [...previous.slice(-29), value]);
+    set(future[0]);
+    setFuture(previous => previous.slice(1));
+    choose(0);
+  }
   const [importing, setImporting] = useState(false);
   async function importManifest(file: File) {
     setImporting(true);
     try {
       if (file.size > 2 * 1024 * 1024) throw new Error('Choose a timeline manifest under 2 MiB');
       const data = JSON.parse(await file.text());
-      set(await api<Timeline>(projectPath(slug) + '/timeline/check', 'POST', data));
+      apply(await api<Timeline>(projectPath(slug) + '/timeline/check', 'POST', data));
       choose(0);
       notify('Timeline opened as a draft');
     } catch (error) { notify((error as Error).message, true); }
@@ -56,7 +86,36 @@ function TimelineForm({ slug, assets, original, operations, onQueued }: {
   const audio = assets.filter(asset => audioTypes.test(asset.name));
   const duration = value.clips.reduce((total, clip) => total + clip.duration, 0);
   const current = value.clips[selected];
-  const change = <K extends keyof Timeline>(key: K, next: Timeline[K]) => set(prev => ({ ...prev, [key]: next }));
+  const frames = Math.floor(duration * value.fps + 1e-7);
+  const rangeEnd = previewEnd || frames;
+  const selectedStart = value.clips.slice(0, selected).reduce((total, clip) => total + clip.duration, 0);
+  const splitAt = Math.round((playhead - selectedStart) * value.fps) / value.fps;
+  const change = <K extends keyof Timeline>(key: K, next: Timeline[K]) => apply({ ...value, [key]: next });
+  function scrub(time: number) {
+    setPlayhead(time);
+    let position = 0;
+    const index = value.clips.findIndex(clip => (position += clip.duration) > time);
+    if (index >= 0) choose(index);
+  }
+  async function extra(operation: 'range-preview' | 'subtitle' | 'import') {
+    setExtraBusy(true);
+    try {
+      if (operation === 'import') {
+        const data = await api<{ captions: Timeline['captions'] }>(projectPath(slug) + '/captions/' + encodeURIComponent(subtitleOutput));
+        change('captions', data.captions);
+        notify('Subtitles opened as a draft');
+      } else {
+        await api(projectPath(slug) + '/timeline', 'PUT', value);
+        setSaved(value);
+        const params = operation === 'range-preview'
+          ? { output: previewOutput, preview_start_frame: previewStart, preview_end_frame: rangeEnd } : { output: subtitleOutput };
+        await api(projectPath(slug) + '/jobs', 'POST', { operation, ...params });
+        notify(operation === 'range-preview' ? 'Range preview queued' : 'Subtitle export queued');
+        onQueued();
+      }
+    } catch (error) { notify((error as Error).message, true); }
+    finally { setExtraBusy(false); }
+  }
   function editRow<K extends 'clips' | 'audio' | 'captions'>(key: K, index: number, row: Timeline[K][number]) {
     change(key, value[key].map((item, i) => i === index ? row : item) as Timeline[K]);
   }
@@ -76,6 +135,7 @@ function TimelineForm({ slug, assets, original, operations, onQueued }: {
     setBusy(render ? 'render' : 'save');
     try {
       await api(projectPath(slug) + '/timeline', 'PUT', value);
+      setSaved(value);
       if (render) {
         await api(projectPath(slug) + '/jobs', 'POST', { operation: 'timeline', output });
         notify('Timeline added to the render queue');
@@ -101,7 +161,7 @@ function TimelineForm({ slug, assets, original, operations, onQueued }: {
     <div className="editor-grid">
       <div className="preview-stage" aria-label="Clip preview">
         {current?.file ? <Preview key={selected + current.file} name={current.file} url={fileUrl(slug, 'source', current.file)}
-          start={current.start} end={current.start + current.duration} /> :
+          start={current.start + Math.max(0, Math.min(current.duration - 1 / value.fps, playhead - selectedStart))} end={current.start + current.duration} /> :
           <Empty title="Clip preview" detail="Add a clip to preview its source and trim." />}
       </div>
       <div className="panel stack compact"><h2>Composition</h2>
@@ -114,9 +174,31 @@ function TimelineForm({ slug, assets, original, operations, onQueued }: {
     <section className="panel stack compact">
       <div className="section-heading"><h2>Video clips</h2><Button type="button" disabled={!clips.length || value.clips.length >= 50}
         onClick={() => { change('clips', [...value.clips, { file: clips[0].name, start: 0, duration: 3 }]); choose(value.clips.length); }}><Plus size={16} /> Add clip</Button></div>
-      <div className="track" aria-label="Clip order">{value.clips.map((clip, index) => <button type="button" key={index}
-        className={index === selected ? 'clip selected' : 'clip'} aria-pressed={index === selected}
-        style={{ flexGrow: clip.duration }} onClick={() => choose(index)}>{clip.file} · {clip.duration}s</button>)}</div>
+      <div className="actions"><Button type="button" disabled={!past.length} onClick={undo}>Undo timeline edit</Button>
+        <Button type="button" disabled={!future.length} onClick={redo}>Redo timeline edit</Button>
+        <span role="status" className="muted">{saved === value ? 'Timeline saved' : 'Timeline has unsaved changes'}</span></div>
+      <div className="field-pair">
+        <Field label="Timeline zoom"><input type="range" min="1" max="3" step=".25" value={zoom} onChange={event => setZoom(Number(event.target.value))} /></Field>
+        <Field label="Timeline playhead (seconds)"><input type="range" min={0} max={Math.max(duration, .01)} step={1/value.fps} disabled={!duration}
+          value={Math.min(duration, playhead)} onChange={event => scrub(Number(event.target.value))} /></Field>
+      </div>
+      <p className="muted">{Math.min(duration, playhead).toFixed(2)} / {duration.toFixed(2)} s</p>
+      <div className="v9-canvas-scroll"><div className="track" style={{ width: zoom * 100 + '%' }} aria-label="Clip order">{value.clips.map((clip, index) => <button type="button" key={index}
+        className={index === selected ? 'clip selected' : 'clip'} aria-pressed={index === selected} draggable
+        onDragStart={() => { dragging.current = index; }} onDragEnd={() => { dragging.current = null; }} onDragOver={event => event.preventDefault()}
+        onDrop={event => { event.preventDefault(); const from = dragging.current; dragging.current = null;
+          if (from === null || from === index) return;
+          const next = [...value.clips]; const [removed] = next.splice(from, 1); next.splice(index, 0, removed); change('clips', next); choose(index);
+        }} style={{ flexGrow: clip.duration }} onClick={() => { choose(index); setPlayhead(value.clips.slice(0, index).reduce((total, row) => total + row.duration, 0)); }}>{clip.file} · {clip.duration}s</button>)}</div></div>
+      <div className="actions"><Button type="button" disabled={!current || value.clips.length >= 50} onClick={() => {
+        if (current) change('clips', [...value.clips.slice(0,selected+1), { ...current }, ...value.clips.slice(selected+1)]);
+      }}>Duplicate selected clip</Button>
+      <Button type="button" disabled={!current || value.clips.length >= 50 || splitAt < .2 || current.duration - splitAt < .2} onClick={() => {
+        if (!current) return;
+        const still = /\.(png|jpe?g|webp)$/i.test(current.file);
+        change('clips', [...value.clips.slice(0,selected), { ...current, duration: splitAt },
+          { ...current, start: still ? 0 : current.start + splitAt, duration: current.duration - splitAt }, ...value.clips.slice(selected+1)]);
+      }}>Split at playhead</Button></div>
       {!value.clips.length && <p className="muted">{clips.length ? 'Add a clip to start your composition.' : 'Import video or still images in Asset Library first.'}</p>}
       {value.clips.map((clip, index) => <div className="edit-row" key={index}>
         <Field label={'Clip ' + (index + 1)}><AssetSelect assets={clips} value={clip.file} change={file => editRow('clips', index, { ...clip, file })} /></Field>
@@ -149,6 +231,17 @@ function TimelineForm({ slug, assets, original, operations, onQueued }: {
         <Field label="End (s)"><Num value={caption.end} min={.01} max={600} change={end => editRow('captions', index, { ...caption, end })} /></Field>
         <Button type="button" variant="ghost" aria-label="Remove caption" onClick={() => remove('captions', index)}><Trash2 size={16} /></Button>
       </div>)}
+    </section>
+    <section className="panel stack compact"><h2>Range preview and subtitles</h2>
+      <div className="field-pair">
+        <Field label="First preview frame"><input type="number" min={0} step={1} value={previewStart} onChange={event => setPreviewStart(Number(event.target.value))} /></Field>
+        <Field label="End preview frame (exclusive)"><input type="number" min={0} step={1} value={rangeEnd} onChange={event => setPreviewEnd(Number(event.target.value))} /></Field>
+      </div>
+      <Field label="Preview output filename"><input value={previewOutput} onChange={event => setPreviewOutput(event.target.value)} /></Field>
+      <div><Button type="button" disabled={extraBusy || !!busy || !previewOutput || !operations?.['range-preview'].available || previewStart < 0 || previewStart >= rangeEnd || rangeEnd > frames} onClick={() => extra('range-preview')}>Render selected range</Button></div>
+      <Field label="Subtitle filename"><input value={subtitleOutput} onChange={event => setSubtitleOutput(event.target.value)} /></Field>
+      <div className="actions"><Button type="button" disabled={extraBusy || !!busy || !value.captions.length || !subtitleOutput} onClick={() => extra('subtitle')}>Export subtitles</Button>
+        <Button type="button" disabled={extraBusy || !!busy || !subtitleOutput} onClick={() => extra('import')}>Import exported subtitles</Button></div>
     </section>
     <div className="panel stack compact"><Field label="Export filename"><input required value={output} onChange={event => setOutput(event.target.value)} /></Field>
       {operations && !operations.timeline.available && <p className="muted">Rendering requires FFmpeg and ffprobe on PATH.</p>}

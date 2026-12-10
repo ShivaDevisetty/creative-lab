@@ -9,10 +9,21 @@ import { Button, Empty, ErrorState, Field, Loading, Modal, Skeleton } from './ui
 const MediaLibrary = lazy(() => import('./media').then(module => ({ default: module.MediaLibrary })));
 const RenderForm = lazy(() => import('./editors').then(module => ({ default: module.RenderForm })));
 const TimelineEditor = lazy(() => import('./editors').then(module => ({ default: module.TimelineEditor })));
+const GraphicStudio = lazy(() => import('./v9').then(module => ({ default: module.GraphicStudio })));
+const StoryboardStudio = lazy(() => import('./v9').then(module => ({ default: module.StoryboardStudio })));
+const ChartStudio = lazy(() => import('./v9').then(module => ({ default: module.ChartStudio })));
+const WorkflowStudio = lazy(() => import('./v9').then(module => ({ default: module.WorkflowStudio })));
+const AudioWorkspace = lazy(() => import('./v9').then(module => ({ default: module.AudioWorkspace })));
+const ObjectStudio = lazy(() => import('./v9').then(module => ({ default: module.ObjectStudio })));
+const LocalImage = lazy(() => import('./v9').then(module => ({ default: module.LocalImage })));
+const DoctorPanel = lazy(() => import('./v9').then(module => ({ default: module.DoctorPanel })));
+const StyleManager = lazy(() => import('./v9').then(module => ({ default: module.StyleManager })));
+const DeliveryPanel = lazy(() => import('./v9').then(module => ({ default: module.DeliveryPanel })));
 
 const groups = [
   [['Overview', LayoutDashboard], ['Projects', Folder], ['Creative Workspace', Layers3], ['Asset Library', GalleryHorizontal]],
   [['Image Studio', Image], ['Logo Studio', ScanLine], ['Video Editor', Film], ['Motion Graphics', Sparkles], ['Audio Studio', AudioLines], ['Social Media Studio', Layers3]],
+  [['Storyboards', BookOpen], ['3D Studio', Layers3], ['Data Visualization', Activity], ['AI Workflows', Sparkles]],
   [['Styles and Templates', GalleryHorizontal], ['Fonts and Icons', Type], ['Prompt Library', BookOpen]],
   [['Render Queue', Activity], ['Engine Manager', Cpu], ['Exports', ArrowDownToLine], ['Settings', Settings]],
 ] as const;
@@ -25,12 +36,16 @@ const descriptions: Record<Page, string> = {
   Projects: 'Create, open and archive local projects.',
   'Creative Workspace': 'Write the brief and review the creative choices for this project.',
   'Asset Library': 'Import, review and manage project media.',
-  'Image Studio': 'Resize and frame existing images with the local FFmpeg adapter.',
-  'Logo Studio': 'Create an editable geometric SVG starter.',
+  'Image Studio': 'Compose layered graphics, resize existing images and export locally.',
+  'Logo Studio': 'Design an editable logo or render a geometric SVG starter.',
   'Video Editor': 'Assemble a timeline with trimmed clips, separate audio tracks and timed captions.',
   'Motion Graphics': 'Render an original procedural motion style from the bundled collection.',
   'Audio Studio': 'Extract audio from footage or master an audio file.',
   'Social Media Studio': 'Create editable social cards and preview exported images as a feed.',
+  Storyboards: 'Plan editable shots or start from measured cut candidates.',
+  '3D Studio': 'Preview a local cube and adjust its camera, material and lighting.',
+  'Data Visualization': 'Edit project data and export deterministic charts.',
+  'AI Workflows': 'Check local providers and run validated project workflow steps.',
   'Styles and Templates': 'Browse creative references and save selections to a project.',
   'Fonts and Icons': 'Browse font families and icon sources for your project.',
   'Prompt Library': 'Reuse original briefs and review the reference catalog.',
@@ -59,7 +74,8 @@ function App() {
   const settings = useResource<Preferences>('/preferences');
   const project = projects.data?.find(item => item.slug === prefs.project && !item.archived);
   const slug = project?.slug || '';
-  const files = useResource<Media[]>(slug ? projectPath(slug) + '/assets' : null, useTools);
+  const usesDocuments = ['Storyboards', 'Data Visualization', 'AI Workflows'].includes(page);
+  const files = useResource<Media[]>(slug ? projectPath(slug) + '/assets' : null, useTools || usesDocuments);
 
   function navigate(next: Page) {
     window.location.hash = pageId(next);
@@ -136,16 +152,21 @@ function App() {
     initialStyle={catalog.data?.motion.find(item => entryName(item) === project?.selections.motion)?.id} />));
   const catalogView = (sections: { title: string; key: string; entries: Entry[] }[]) =>
     <Loading {...catalog} retry={catalog.refresh}><CatalogView sections={sections} project={project} refresh={projects.refresh} /></Loading>;
+  const workspaceProps = { slug, assets: files.data || [], onQueued };
   let content: React.ReactNode;
   switch (page) {
     case 'Overview': content = <Loading {...projects} retry={projects.refresh}><Overview projects={projects.data || []} active={activeCount} create={() => setCreate(true)} open={openProject} navigate={navigate} /></Loading>; break;
     case 'Projects': content = <Loading {...projects} retry={projects.refresh}><Projects items={projects.data || []} open={openProject} refresh={projects.refresh} /></Loading>; break;
-    case 'Creative Workspace': content = requiresProject(project && <Workspace project={project} refresh={projects.refresh} />); break;
+    case 'Creative Workspace': content = requiresProject(project && <div className="stack"><Workspace project={project} refresh={projects.refresh} /><StyleManager key={slug} slug={slug} /></div>); break;
     case 'Asset Library': content = requiresProject(<MediaLibrary key={slug} slug={slug} onAssetsChanged={files.refresh} />); break;
-    case 'Image Studio': content = renderForm(['image-resize']); break;
-    case 'Logo Studio': content = renderForm(['logo']); break;
+    case 'Image Studio': content = <div className="stack">{requiresProject(withAssets(<GraphicStudio key={slug} {...workspaceProps} />))}{renderForm(['image-resize'])}{requiresProject(<LocalImage key={slug + '-ai'} slug={slug} operations={operations.data} onQueued={onQueued} />)}</div>; break;
+    case 'Logo Studio': content = <div className="stack">{requiresProject(withAssets(<GraphicStudio key={slug} {...workspaceProps} />))}{renderForm(['logo'])}</div>; break;
+    case 'Storyboards': content = requiresProject(withAssets(<StoryboardStudio key={slug} {...workspaceProps} />)); break;
+    case '3D Studio': content = <ObjectStudio />; break;
+    case 'Data Visualization': content = requiresProject(withAssets(<ChartStudio key={slug} {...workspaceProps} />)); break;
+    case 'AI Workflows': content = requiresProject(withAssets(<WorkflowStudio key={slug} {...workspaceProps} />)); break;
     case 'Motion Graphics': content = <div className="stack">{renderForm(['motion'])}{catalogView([{ title: 'Motion gallery', key: 'motion', entries: catalog.data?.motion || [] }])}</div>; break;
-    case 'Audio Studio': content = renderForm(['master', 'audio-extract']); break;
+    case 'Audio Studio': content = <div className="stack">{renderForm(['master', 'audio-extract'])}{requiresProject(withAssets(<AudioWorkspace key={slug} {...workspaceProps} operations={operations.data} />))}</div>; break;
     case 'Social Media Studio': content = <div className="stack">{renderForm(['social'])}{project && <section className="stack"><h2>Feed preview</h2><MediaLibrary key={slug} slug={slug} feed /></section>}</div>; break;
     case 'Video Editor': content = <div className="stack">{requiresProject(withAssets(<TimelineEditor key={slug} slug={slug} assets={files.data || []} operations={operations.data} onQueued={onQueued} />))}
       {project && <details className="panel"><summary>Video processing tools</summary>{renderForm(['video-trim', 'video-convert', 'grade', 'contact', 'gif'])}</details>}</div>; break;
@@ -161,10 +182,10 @@ function App() {
       catch { notify('Clipboard unavailable. Select and copy the text below.', true); }
     }}>Copy original briefs</Button><pre>{catalog.data?.prompts}</pre><details><summary>Prompt references</summary><pre>{JSON.stringify(catalog.data?.references, null, 2)}</pre></details></div></Loading>; break;
     case 'Render Queue': content = <JobQueue slug={slug} />; break;
-    case 'Engine Manager': content = <div className="stack"><Loading {...engines} retry={engines.refresh}><EnginePanel data={engines.data} refresh={engines.refresh} /></Loading>
+    case 'Engine Manager': content = <div className="stack"><DoctorPanel /><Loading {...engines} retry={engines.refresh}><EnginePanel data={engines.data} refresh={engines.refresh} /></Loading>
       {catalogView([{ title: 'Engine catalog', key: 'engine', entries: catalog.data?.engines || [] }])}
       {project && <Records slug={slug} />}</div>; break;
-    case 'Exports': content = requiresProject(<MediaLibrary key={slug} slug={slug} exports />); break;
+    case 'Exports': content = requiresProject(<div className="stack"><DeliveryPanel key={slug} slug={slug} onQueued={onQueued} /><MediaLibrary key={slug + '-exports'} slug={slug} exports onAssetsChanged={files.refresh} /></div>); break;
     case 'Settings': content = <Loading {...settings} retry={settings.refresh}><div className="panel stack form-panel"><Field label="Appearance"><select value={prefs.theme}
       onChange={event => preferences({ theme: event.target.value as Preferences['theme'] })}><option value="system">Follow system</option><option value="dark">Dark</option><option value="light">Light</option></select></Field>
       <label className="check-label"><input type="checkbox" checked={prefs.collapsed} onChange={event => preferences({ collapsed: event.target.checked })} /> Collapse desktop sidebar</label></div></Loading>; break;
@@ -182,7 +203,7 @@ function App() {
           <span className="brand-text">Creative Lab{' '}<small>STUDIO</small></span></button>
         {mobile && <Button className="drawer-close" aria-label="Close navigation" onClick={dismissDrawer}><X size={18} /></Button>}
         <nav aria-label="Studio navigation">{groups.map((group, index) => <div className="nav-group" key={index}>
-          <div className="nav-label">{['Workspace', 'Production', 'Library', 'System'][index]}</div>
+          <div className="nav-label">{['Workspace', 'Production', 'Planning and AI', 'Library', 'System'][index]}</div>
           {group.map(([item, Icon]) => <button key={item} className={'nav-item ' + (item === page ? 'active' : '')} onClick={() => navigate(item)}
             aria-label={item} title={item} aria-current={item === page ? 'page' : undefined}><Icon size={17} /><span>{item}</span>{item === 'Render Queue' && activeCount > 0 && <b aria-hidden="true">{activeCount}</b>}</button>)}</div>)}</nav>
         <div className="sidebar-footer"><span className="status-dot" /><span className="brand-text">Local workspace</span></div>
@@ -244,7 +265,7 @@ function Notifications() {
 
 function ConnectionStatus() {
   const connection = useQueue(state => state.connection);
-  return <footer className="footer"><span>Creative Lab V8.1</span><span role="status"><span className={'status-dot ' + (connection === 'Local' ? '' : 'waiting')} />{connection}</span></footer>;
+  return <footer className="footer"><span>Creative Lab V9</span><span role="status"><span className={'status-dot ' + (connection === 'Local' ? '' : 'waiting')} />{connection}</span></footer>;
 }
 
 function Overview({ projects, active, create, open, navigate }: {

@@ -1,11 +1,12 @@
 # Creative Lab roadmap
 
-| Area | V8.1 baseline | Remaining scope |
+| Area | V9 baseline | Remaining scope |
 | --- | --- | --- |
-| Studio | Browser project-to-export flow, CLI compatibility, responsive navigation, keyboard checks and persistent preferences | Broader assistive-technology and browser codec verification |
-| Queue | Single worker, fixed render specifications, live state, cancellation, retry and staged publication | Resource-aware parallel scheduling and deeper interruption testing |
-| Media | Deterministic local image, motion, video, audio and social workflows | Realtime multitrack composition, transitions and automatic beat or word alignment |
-| Optional engines | Discovery and reviewed model records and CLI adapters | Runtime verification of additional pinned tools and models |
-| Quality | Python tests, frontend lint and build, real-media Playwright workflow, automated accessibility and dependency checks | Independent security review and broad performance measurements |
+| Studio | Project-to-export editing, graphic layers, storyboards, charts, audio cues, local providers and Doctor | More assistive-technology and browser codec coverage |
+| Queue | Single worker, live stages, retry, cancellation and staged publication | Revision-keyed preview cache and resource-aware scheduling |
+| Video | Trim, split, reorder, frame-range preview, SRT/VTT, editable cut suggestions and captioned export | Face-aware cropping, word alignment, animated captions, transitions and deeper multitrack editing |
+| Audio | Waveform and peak measurement, mastering, trims and reproducible cue WAVs | Beat assistance, stereo automation and speech model validation |
+| 3D and motion | Procedural motion presets and a browser cube preview | Mesh and materials import, isolated custom graphics and 3D export |
+| AI | Local provider checks, bounded text protocol, approved image adapter and workflow documents | End-to-end model verification, richer reference interpretation and hardware-compatible video generation |
 
-A catalog entry is a starting point for review. Engine and model support require runtime evidence for the relevant configuration. Technical, visual and rights reviews serve separate purposes.
+See [V9 capabilities](v9/capabilities.md), [optional providers](v9/providers.md) and [candidate decisions](v9/integration-decisions.md) for current verification and scope.

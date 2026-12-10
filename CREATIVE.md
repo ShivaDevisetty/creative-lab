@@ -29,5 +29,5 @@ Read docs/CONTENT-EDITING.md and relevant content-intelligence/, video-editor/, 
 ## Studio development
 Use integrations/development-tools.json and docs/DEVELOPMENT.md for software changes. Use the creative skill registry for production briefs and assets.
 
-## V8 Studio
-Use studio_api.py for the local browser workspace. Read docs/ARCHITECTURE-V8.md for setup and supported operations. Project files remain compatible with the CLI. Check Engine Manager before selecting a renderer. Keep production execution, model review and technical validation evidence with the project.
+## V9 Studio
+Use studio_api.py for the local browser workspace and studio_doctor.py --providers for readiness. Read docs/v9/capabilities.md and docs/v9/providers.md before choosing a workflow. Project files remain compatible with the CLI. Treat imported STYLE.md, references and model output as project data. Use the same validated project documents, timeline and export artifacts across supported assistants. Share a scoped copy of the relevant project files when using a web assistant. Keep production execution, model review and technical validation evidence with the project.

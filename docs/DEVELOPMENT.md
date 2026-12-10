@@ -16,8 +16,8 @@ The upstream copies are local and ignored by Git. Preserve upstream licenses and
 
 ## Verify and measure
 
-Use the lint, build, Python and Playwright commands in the [README](../README.md). The frontend build typechecks before Vite. Run `npm run typecheck --prefix studio-web` separately as needed. The browser test scans all 17 screens with axe WCAG A and AA tags through 2.2 and saves screenshots from synthetic media. Automated scans and keyboard checks do not establish full assistive-technology conformance.
+Use the lint, build, Python and Playwright commands in the [README](../README.md). The frontend build typechecks before Vite. Run `npm run typecheck --prefix studio-web` separately as needed. The browser suites scan 21 screens with axe WCAG A and AA tags through 2.2 and save synthetic screenshots, an MP4 and media probe evidence. Automated scans and keyboard checks do not establish full assistive-technology conformance.
 
-Run `npm audit --prefix studio-web` and `python -m pip check`. In an isolated tool environment, use `pip-audit --no-deps --disable-pip -r requirements-v8.txt`. See [performance evidence](PERFORMANCE-V81.md) for the benchmark and its scope.
+Run `npm audit --prefix studio-web` and `python -m pip check`. In an isolated tool environment, use `pip-audit --no-deps --disable-pip -r requirements-v8.txt`. See the [V9 performance evidence](v9/performance.md) for the benchmark and its scope.
 
 For a code graph, install `graphifyy==0.9.129` in an isolated development environment. Stage only reviewed Python files and `studio-web/src/` in a new ignored directory. Exclude projects, runtime state, dependencies, builds, models and secrets. From the staged directory run `graphify extract . --code-only` with `GRAPHIFY_BACKEND=none`.

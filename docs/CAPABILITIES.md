@@ -1,5 +1,7 @@
 # Creative Lab capabilities
 
+See the [V9 capability inventory](v9/capabilities.md) for the current browser features and [provider configuration](v9/providers.md) for runtime and model readiness. The table below covers the shared baseline.
+
 | Surface | Implemented |
 | --- | --- |
 | Studio workspace | Projects, briefs, media assets, reference catalogs, timeline drafts, render queue, exports and persistent preferences |

@@ -2,6 +2,7 @@
 from mcp.server.fastmcp import FastMCP
 import engine_manager
 import production
+import studio_doctor
 mcp=FastMCP("Creative Lab")
 @mcp.tool()
 def discover_engines(skill: str) -> list:
@@ -11,6 +12,11 @@ def discover_engines(skill: str) -> list:
 def list_adapters() -> dict:
     """List fixed local production operations."""
     return production.ADAPTERS
+@mcp.tool()
+def studio_readiness() -> dict:
+    """Read local Creative Lab hardware and required tool status."""
+    return studio_doctor.doctor()
+
 @mcp.tool()
 def job_status(project: str) -> list:
     """Read local project job status."""

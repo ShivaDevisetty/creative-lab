@@ -7,6 +7,7 @@ import secrets
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 from contextlib import asynccontextmanager
 from functools import lru_cache
@@ -20,7 +21,12 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 import engine_manager
+import execution
+import local_providers
 import motion
+import studio_doctor
+import studio_documents
+import v9_media
 import production
 import studio
 import studio_jobs as render
@@ -68,6 +74,7 @@ class Caption(Model):
 
 
 class Timeline(Model):
+    version: Literal[1] = 1
     width: int = Field(default=1080, ge=64, le=3840, multiple_of=2)
     height: int = Field(default=1920, ge=64, le=3840, multiple_of=2)
     fps: int = Field(default=30, ge=12, le=60)
@@ -78,7 +85,9 @@ class Timeline(Model):
 
 class Job(Model):
     operation: Literal["timeline", "motion", "logo", "social", "master", "grade", "contact",
-                       "image-resize", "video-convert", "video-trim", "gif", "audio-extract"]
+                       "image-resize", "video-convert", "video-trim", "gif", "audio-extract",
+                       "range-preview", "reference-analysis", "audio-trim", "subtitle", "sound-cues", "workflow",
+                       "graphic", "storyboard", "chart", "project-bundle", "speech", "transcribe", "local-image"]
     output: str
     source: str = ""
     title: str = Field(default="", max_length=120)
@@ -91,6 +100,12 @@ class Job(Model):
     start: float = Field(default=0, ge=0, le=86400)
     seconds: int = Field(default=3, ge=1, le=3600)
     count: int = Field(default=9, ge=1, le=36)
+    preview_start_frame: int = Field(default=0, ge=0, le=36000)
+    preview_end_frame: int = Field(default=0, ge=0, le=36000)
+    gain: float = Field(default=1, ge=0, le=2)
+    language: str = Field(default="auto", pattern=r"^(auto|[a-z]{2,3})$")
+    text: str = Field(default="", max_length=20000)
+    aspect: Literal["1:1", "16:9", "9:16"] = "1:1"
 
 
 class Preferences(Model):
@@ -202,6 +217,7 @@ def verify_timeline(slug, timeline, ready=False):
 
 def create_app(database=None):
     token = secrets.token_urlsafe(32)
+    interactive_media = threading.BoundedSemaphore(1)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -224,6 +240,9 @@ def create_app(database=None):
         host = request.headers.get("host", "")
         try:
             valid_host = urlsplit("//" + host).hostname in {"127.0.0.1", "localhost", "::1"}
+            parsed_host = urlsplit("//" + host)
+            valid_host = valid_host and not any((parsed_host.username, parsed_host.password, parsed_host.path,
+                                                 parsed_host.query, parsed_host.fragment))
         except ValueError:
             valid_host = False
         origin = request.headers.get("origin")
@@ -267,8 +286,8 @@ def create_app(database=None):
         else:
             response = FileResponse(DIST / "index.html", headers={"Cache-Control": "no-store"})
         response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-            "img-src 'self' data:; media-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+            "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; "
+            "img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
         )
         response.set_cookie("studio_session", token, httponly=True, samesite="strict")
         return response
@@ -291,12 +310,29 @@ def create_app(database=None):
     @app.get("/api/operations")
     def operations():
         available = {tool: bool(shutil.which(tool)) for tool in ("ffmpeg", "ffprobe")}
-        return {name: {
-            "available": all(available[tool] for tool in render.TOOLS.get(name, ()))
-                         and (name != "motion" or bool(motion.motion_backend())),
-            "requires": [*render.TOOLS.get(name, ()), *(["an SVG decoder or installed Studio frontend dependencies"]
-                         if name == "motion" else [])],
-        } for name in sorted(set(render.SUFFIXES) - {"svg-raster"})}
+        for tool in ("whisper-cli", "piper"):
+            available[tool] = bool(shutil.which(tool))
+        result = {}
+        for name in sorted(set(render.SUFFIXES) - {"svg-raster"}):
+            deps = list(render.TOOLS.get(name, ()))
+            ready = all(available[tool] for tool in deps)
+            if name == "motion":
+                ready = ready and bool(motion.motion_backend())
+                deps.append("an SVG decoder or installed Studio frontend dependencies")
+            if name in render.MODEL_ENV:
+                try:
+                    render.configured_model(name)
+                except ValueError:
+                    ready = False
+                deps.append(render.MODEL_ENV[name] + " and an approved model")
+            if name == "local-image":
+                try:
+                    local_providers.image_model()
+                except ValueError:
+                    ready = False
+                deps.append("a reviewed Open-Higgsfield image model and explicit local inference")
+            result[name] = {"available": ready, "requires": deps}
+        return result
 
     @lru_cache(maxsize=1)
     def engine_snapshot(window):
@@ -384,6 +420,8 @@ def create_app(database=None):
             manifest = timeline(slug)
             if any(row.file == name for row in [*manifest.clips, *manifest.audio]):
                 raise ValueError("Remove the asset from the saved timeline first")
+            if any(name in document_inputs(kind, document(slug, kind)) for kind in studio_documents.DOCUMENTS):
+                raise ValueError("Remove the asset from saved Studio documents first")
             safe_file(slug, "source", name).unlink()
         return {"removed": name}
 
@@ -407,6 +445,18 @@ def create_app(database=None):
     @app.get("/api/projects/{slug}/exports")
     def exports(slug: str):
         return file_list(slug, "exports")
+
+    @app.post("/api/projects/{slug}/exports/{name}/use", status_code=201)
+    def use_export(slug: str, name: str):
+        source = check_media(safe_file(slug, "exports", name))
+        target = safe_file(slug, "source", name)
+        if source.stat().st_size > MAX_UPLOAD:
+            raise ValueError("Export exceeds the source media size limit")
+        with tempfile.TemporaryDirectory(dir=target.parent) as folder:
+            staged = Path(folder) / target.name
+            shutil.copyfile(source, staged)
+            os.link(staged, target)
+        return {"name": name, "bytes": target.stat().st_size}
 
     @app.get("/api/projects/{slug}/files/{folder}/{name}")
     def download(slug: str, folder: Literal["source", "exports"], name: str, download: bool = False):
@@ -443,6 +493,164 @@ def create_app(database=None):
             raise ValueError("Invalid production directory")
         return production.read(folder / "jobs.json", [])
 
+    @app.get("/api/doctor")
+    def doctor():
+        return studio_doctor.doctor()
+
+    @app.get("/api/providers/{provider}")
+    def providers(provider: Literal["ollama", "llama", "comfyui", "open-higgsfield"]):
+        return local_providers.status(provider)
+
+    def document_path(slug, kind):
+        if kind not in studio_documents.DOCUMENTS:
+            raise ValueError("Unsupported document type")
+        return project_file(slug, kind + "-v9.json")
+
+    @app.get("/api/projects/{slug}/documents/{kind}")
+    def document(slug: str, kind: str):
+        path = document_path(slug, kind)
+        model = studio_documents.DOCUMENTS[kind]
+        return model.model_validate(read_json(path)) if path.exists() else model()
+
+    def document_inputs(kind, content):
+        if kind == "graphic":
+            return [layer.file for layer in content.layers if layer.kind == "image"]
+        if kind == "storyboard":
+            return [scene.image for scene in content.scenes if scene.image]
+        if kind == "workflow":
+            return [node.config["file"] for node in content.nodes if node.operation != "text"]
+        return []
+
+    @app.put("/api/projects/{slug}/documents/{kind}")
+    def save_document(slug: str, kind: str, data: dict):
+        path = document_path(slug, kind)
+        model = studio_documents.DOCUMENTS[kind].model_validate(data)
+        with queue().lock:
+            for name in document_inputs(kind, model):
+                check_media(safe_file(slug, "source", name))
+            production.save(path, model.model_dump())
+        return model
+
+    @app.post("/api/projects/{slug}/visual-preview/{kind}")
+    def visual_preview(slug: str, kind: str, data: dict):
+        local_project(slug)
+        if kind not in studio_documents.VISUALS:
+            raise ValueError("Unsupported visual preview")
+        return Response(studio_documents.visual(slug, kind, data), media_type="image/svg+xml",
+                        headers={"Content-Security-Policy": "sandbox; default-src 'none'; img-src data:"})
+
+    @app.get("/api/projects/{slug}/asset-info/{name}")
+    def asset_info(slug: str, name: str):
+        source = check_media(safe_file(slug, "source", name))
+        if not interactive_media.acquire(blocking=False):
+            raise HTTPException(429, "Another interactive media operation is in progress")
+        try:
+            metadata = execution.probe(source)
+            info = metadata.get("format", {})
+            streams = [{key: stream[key] for key in ("codec_type", "codec_name", "width", "height", "sample_rate")
+                        if key in stream} for stream in metadata.get("streams", [])]
+            digest = production.digest(source)
+            size = source.stat().st_size
+            duplicates = []
+            matched = 0
+            for candidate in source.parent.iterdir():
+                if candidate.name == name or candidate.is_symlink() or not candidate.is_file():
+                    continue
+                if candidate.resolve() != candidate or candidate.stat().st_size != size:
+                    continue
+                matched += 1
+                if matched * size > 512 * 1024**2 or matched > 20:
+                    break
+                if production.digest(candidate) == digest:
+                    duplicates.append(candidate.name)
+            refs = [kind for kind in studio_documents.DOCUMENTS if name in document_inputs(kind, document(slug, kind))]
+            manifest = timeline(slug)
+            if any(row.file == name for row in [*manifest.clips, *manifest.audio]):
+                refs.append("timeline")
+            return {"bytes": size, "sha256": digest, "duration": info.get("duration"), "streams": streams,
+                    "duplicates": duplicates, "duplicate_scan_limited": matched > 20 or matched * size > 512 * 1024**2,
+                    "documents": refs}
+        finally:
+            interactive_media.release()
+
+    @app.get("/api/projects/{slug}/waveform/{name}")
+    def get_waveform(slug: str, name: str, start: float = 0, duration: float = 30):
+        source = check_media(safe_file(slug, "source", name))
+        if not interactive_media.acquire(blocking=False):
+            raise HTTPException(429, "Another interactive media operation is in progress")
+        try:
+            return v9_media.waveform(source, start, duration)
+        finally:
+            interactive_media.release()
+
+    @app.get("/api/projects/{slug}/captions/{name}")
+    def captions(slug: str, name: str):
+        path = safe_file(slug, "exports", name)
+        if path.suffix.lower() not in {".srt", ".vtt"} or not path.is_file() or path.stat().st_size > 1024 * 1024:
+            raise ValueError("Choose an exported SRT or VTT file under 1 MiB")
+        rows = v9_media.parse_captions(path.read_text(encoding="utf-8-sig"))
+        return {"captions": [Caption.model_validate(row) for row in rows]}
+
+    @app.get("/api/projects/{slug}/style")
+    def style(slug: str):
+        path = project_file(slug, "STYLE.md")
+        return {"text": path.read_text(encoding="utf-8") if path.exists() else ""}
+
+    @app.put("/api/projects/{slug}/style")
+    def save_style(slug: str, data: Brief):
+        with queue().lock:
+            path = project_file(slug, "STYLE.md")
+            if path.exists() and path.read_text(encoding="utf-8") != data.text:
+                revisions = project_file(slug, "style-revisions-v9.json")
+                history = read_json(revisions) if revisions.exists() else []
+                production.save(revisions, [*history[-9:], {"at": time.time(), "text": path.read_text(encoding="utf-8")}])
+            write_text(path, data.text)
+        return data
+
+    @app.get("/api/projects/{slug}/style-revisions")
+    def style_revisions(slug: str):
+        path = project_file(slug, "style-revisions-v9.json")
+        return read_json(path) if path.exists() else []
+
+    @app.get("/api/projects/{slug}/editing-styles")
+    def editing_styles(slug: str):
+        path = project_file(slug, "editing-styles-v9.json")
+        return read_json(path) if path.exists() else []
+
+    @app.post("/api/projects/{slug}/editing-styles", status_code=201)
+    def import_style(slug: str, file: UploadFile):
+        item = studio_documents.read_style(file.file.read(256 * 1024 + 1))
+        with queue().lock:
+            items = editing_styles(slug)
+            if len(items) >= 20 or item["name"] in {old["name"] for old in items}:
+                raise ValueError("Style name already exists or project style limit reached")
+            production.save(project_file(slug, "editing-styles-v9.json"), [*items, item])
+        return item
+
+    class StyleToggle(Model):
+        enabled: bool
+
+    @app.put("/api/projects/{slug}/editing-styles/{name}")
+    def toggle_style(slug: str, name: str, data: StyleToggle):
+        with queue().lock:
+            items = editing_styles(slug)
+            selected = next((item for item in items if item["name"] == name), None)
+            if selected is None:
+                raise HTTPException(404, "Editing style not found")
+            selected["enabled"] = data.enabled
+            production.save(project_file(slug, "editing-styles-v9.json"), items)
+        return selected
+
+    @app.delete("/api/projects/{slug}/editing-styles/{name}")
+    def delete_style(slug: str, name: str):
+        with queue().lock:
+            latest = editing_styles(slug)
+            items = [item for item in latest if item["name"] != name]
+            if len(items) == len(latest):
+                raise HTTPException(404, "Editing style not found")
+            production.save(project_file(slug, "editing-styles-v9.json"), items)
+        return {"removed": name}
+
     @app.get("/api/jobs")
     def jobs():
         return [{**job, "spec": {"operation": job["spec"]["operation"]}} for job in queue().list()]
@@ -465,9 +673,10 @@ def create_app(database=None):
                 await asyncio.sleep(.35)
         return StreamingResponse(stream(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"})
 
-    def submit(slug, data, stored_manifest=None):
+    def submit(slug, data, stored_manifest=None, stored_document=None):
         local_project(slug)
         operation = data.operation
+        document_kind = "cues" if operation == "sound-cues" else operation
         params = data.model_dump(exclude={"operation", "output"})
         if Path(production.filename(data.output)).suffix.lower() not in render.SUFFIXES[operation]:
             raise ValueError("Output extension must be " + ", ".join(sorted(render.SUFFIXES[operation])))
@@ -475,12 +684,44 @@ def create_app(database=None):
         if missing:
             raise ValueError("Install required tools and restart Studio: " + ", ".join(missing))
         verify = None
-        if operation == "timeline":
-            manifest = Timeline.model_validate(stored_manifest) if stored_manifest else timeline(slug)
+        if operation in {"timeline", "range-preview", "subtitle"}:
+            manifest = Timeline.model_validate(stored_manifest) if stored_manifest is not None else timeline(slug)
             params["timeline"] = manifest.model_dump()
 
             def verify():
                 verify_timeline(slug, manifest, ready=True)
+                if operation == "subtitle" and not manifest.captions:
+                    raise ValueError("Add captions before exporting a subtitle file")
+                frames = int(sum(clip.duration for clip in manifest.clips) * manifest.fps + 1e-7)
+                if operation == "range-preview" and not 0 <= data.preview_start_frame < data.preview_end_frame <= frames:
+                    raise ValueError(f"Preview frames must lie within the {frames}-frame composition")
+        elif document_kind in studio_documents.DOCUMENTS:
+            model = studio_documents.DOCUMENTS[document_kind]
+            content = model.model_validate(stored_document) if stored_document is not None else document(slug, document_kind)
+            params["document"] = content.model_dump()
+            if operation == "workflow" and not content.nodes:
+                raise ValueError("Add a workflow node before running the graph")
+            if operation in studio_documents.VISUALS and not data.output.lower().endswith(".svg") and not shutil.which("node"):
+                raise ValueError("Raster graphics require Node.js and the bundled SVG rasterizer")
+
+            def verify():
+                for name in document_inputs(document_kind, content):
+                    check_media(safe_file(slug, "source", name))
+        elif operation == "project-bundle":
+            pass
+        elif operation == "local-image":
+            local_providers.image_model()
+            if not 1 <= len(data.text.strip()) <= 4000:
+                raise ValueError("Enter a local image prompt of at most 4,000 characters")
+        elif operation == "speech":
+            render.configured_model(operation)
+            if not data.text.strip():
+                raise ValueError("Enter a narration script")
+        elif operation == "transcribe":
+            render.configured_model(operation)
+
+            def verify():
+                check_media(safe_file(slug, "source", data.source))
         elif operation == "motion":
             if data.style not in motion.STYLES or data.seconds > 30:
                 raise ValueError("Choose a bundled style and a duration of 1–30 seconds")
@@ -512,7 +753,8 @@ def create_app(database=None):
             raise ValueError("Only failed or cancelled jobs can be retried")
         params = dict(old["spec"]["params"])
         manifest = params.pop("timeline", None)
-        return submit(old["project"], Job(operation=old["spec"]["operation"], output=old["output"], **params), manifest)
+        content = params.pop("document", None)
+        return submit(old["project"], Job(operation=old["spec"]["operation"], output=old["output"], **params), manifest, content)
 
     @app.get("/api/preferences")
     def preferences():
