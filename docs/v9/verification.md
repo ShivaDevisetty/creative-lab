@@ -1,5 +1,15 @@
 # V9 verification
 
+## Workspace redesign
+
+Verified December 10, 2026 with isolated Studio project files and SQLite preferences. All 35 Python tests and all three Chrome workflows passed. Lint, TypeScript checks, and the production build passed. The redesign workflow checked all 18 preset and appearance pairs for at least 4.5:1 on the tested text token pairs, and exercised system appearance, custom accent, persistence, density, reduced motion, mobile navigation, focus mode, the logo and manifest, the old Engine Manager link, and Settings search. Automated axe checks across the exercised routes and Settings categories passed after the command button label was corrected.
+
+The existing V8 and V9 media workflows reran real FFmpeg rendering, playback, cancellation, retry, technical validation, and downloadable project exports. The Open-Higgsfield loopback check discovered the installed DreamShaper 8 model with inference disabled. The existing project database was backed up and verified before the local server restarted.
+
+[Before and after screenshots](workspace.md) · [Workspace performance](performance.md)
+
+## Original V9 media verification
+
 Verified December 10, 2026 on Windows 11 with Chrome, Python 3.14.7, Node 26.9.0 and FFmpeg/ffprobe 9.1. Doctor reported 20 logical processors, 15.7 GiB RAM, an RTX 4050 Laptop GPU with 6,141 MiB VRAM and 99.1 GiB free disk at capture. Core tools, H.264 encoder and browser were ready. The named AI providers were unnecessary for browser startup and rendering.
 
 | Check | Observed result |

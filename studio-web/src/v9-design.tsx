@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { api, fileUrl, notify, projectPath, useResource, type Media } from './data';
+import { api, fileUrl, notify, projectPath, useResource, useStudio, type Media } from './data';
 import { Button, ErrorState, Field, Loading } from './ui';
+import { EditorPanels } from './editor-panels';
 
 export type EditorProps = { slug: string; assets: Media[]; onQueued: () => void };
 type Kind = 'graphic' | 'storyboard' | 'chart' | 'cues' | 'workflow';
@@ -34,7 +35,7 @@ export function useDraft<T>(initial: T, slug: string, kind: Kind, onQueued: () =
   const [saved, setSaved] = useState(initial);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  const [auto, setAuto] = useState(false);
+  const [auto, setAuto] = useState(useStudio.getState().prefs.editor_autosave);
   const [output, setOutput] = useState(kind + (kind === 'cues' ? '.wav' : kind === 'workflow' ? '.json' : '.svg'));
   const dirty = history.value !== saved;
   const change = (value: T) => { setError(''); set(state => ({ before: [...state.before.slice(-29), state.value], value, after: [] })); };
@@ -115,7 +116,7 @@ function GraphicEditor({ initial, slug, assets, onQueued }: EditorProps & { init
   }
   return <div className="stack"><div className="actions">
     {(['text', 'rect', 'ellipse', 'image'] as const).map(kind => <Button key={kind} disabled={draft.value.layers.length >= 80 || (kind === 'image' && !images(assets).length)} onClick={() => add(kind)}>Add {kind === 'rect' ? 'rectangle' : kind}</Button>)}
-  </div><div className="editor-grid">
+  </div><EditorPanels>
     <section className="panel stack compact"><div className="section-heading"><h2>Canvas</h2><label className="check-label"><input type="checkbox" checked={grid} onChange={event => setGrid(event.target.checked)} /> Grid</label></div>
       <div className="v9-canvas-scroll" tabIndex={0} role="region" aria-label="Scrollable graphic canvas"><svg ref={canvas} viewBox={'0 0 ' + draft.value.width + ' ' + draft.value.height} className="v9-canvas"
         style={{ width: zoom * 100 + '%' }} role="img" aria-label="Graphic canvas preview">
@@ -165,7 +166,7 @@ function GraphicEditor({ initial, slug, assets, onQueued }: EditorProps & { init
         </>}
       </>}
     </section>
-  </div><DocumentActions draft={draft} label="Render graphic" /></div>;
+  </EditorPanels><DocumentActions draft={draft} label="Render graphic" /></div>;
 }
 
 export function StoryboardStudio(props: EditorProps) {
@@ -237,7 +238,7 @@ function ChartEditor({ initial, slug, onQueued }: EditorProps & { initial: Chart
     } catch (error) { notify((error as Error).message, true); }
     finally { setBusy(false); }
   }
-  return <div className="stack"><div className="editor-grid">
+  return <div className="stack"><EditorPanels>
     <section className="panel stack compact"><h2>Chart data</h2>
       <Field label="Chart title"><input value={draft.value.title} maxLength={100} onChange={event => draft.change({ ...draft.value, title: event.target.value })} /></Field>
       <Field label="Chart type"><select value={draft.value.kind} onChange={event => draft.change({ ...draft.value, kind: event.target.value as Chart['kind'] })}><option value="bar">Bar</option><option value="line">Line</option><option value="donut">Donut</option></select></Field>
@@ -250,5 +251,5 @@ function ChartEditor({ initial, slug, onQueued }: EditorProps & { initial: Chart
         <Button busy={busy} disabled={!draft.value.data.length} onClick={show}>Preview chart</Button></div>
     </section>
     <section className="panel stack compact"><h2>Chart preview</h2>{preview ? <img src={preview} alt="Rendered chart with values from the chart data fields" /> : <p className="muted">Add data points, then preview the chart.</p>}</section>
-  </div><DocumentActions draft={draft} label="Render chart" /></div>;
+  </EditorPanels><DocumentActions draft={draft} label="Render chart" /></div>;
 }

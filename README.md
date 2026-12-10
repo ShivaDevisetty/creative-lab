@@ -1,10 +1,34 @@
-# Creative Lab Studio V9
+<img src="studio-web/public/brand/logo-128.png" width="76" height="76" alt="Creative Lab">
 
-Creative Lab is a local-first workspace for creative briefs, media assets, video composition, audio processing, procedural graphics and exports. The browser and Python CLI share project directories and production engines. Codex, Claude Code and Gemini CLI can use the same creative instructions and project files.
+# Creative Lab
 
-## Start Studio
+Creative Lab is a local-first studio for assembling creative briefs, graphics, storyboards, audio, motion and video. The browser workspace and Python CLI share project files and render engines. Create an editable project, bring in media, and check the finished output from the same workspace.
 
-Install Python 3.11+, Node.js 22.12+, and FFmpeg with ffprobe. Use an FFmpeg build with H.264 and subtitle support. From PowerShell in the repository, run:
+![Creative Lab Overview in Telegram Blue](docs/v9/screenshots/overview-light.png)
+
+[Appearance preview](docs/v9/screenshots/appearance-dark.png) · [Before and after](docs/v9/workspace.md) · [Capability inventory](docs/v9/capabilities.md)
+
+## Creative studios
+
+| Studio | Use it for |
+| --- | --- |
+| Image and Logo | Compose text, shapes and image layers. Resize assets, create geometric logo starters, and export SVG or raster files. |
+| Video Editor | Sequence and trim clips, split at the playhead, add separate audio tracks and timed captions, then render a frame range or the full composition. Import and export SRT or VTT. |
+| Motion Graphics | Preview bundled motion styles and render procedural scenes locally. |
+| Audio Studio | Inspect waveforms, trim and master audio, extract audio from video, and render seeded sound cues. Optional reviewed local speech tools add narration and segment transcription. |
+| Storyboard Studio | Plan shots and notes or import cut candidates from reference-video analysis. |
+| 3D Studio | Inspect a cube with editable camera, lighting and material controls. |
+| Data Visualization | Build editable bar, line and donut charts. Preview and export charts. |
+| Social Media Studio | Export editable SVG social cards and preview the feed. |
+| AI Workflow Studio | Check provider connectivity and run validated reference analysis, waveform measurements, or optional local text steps. |
+
+The automated editing tools measure reference-video cuts and audio waveforms. Editors review the suggestions, choose trims and edit the timeline before rendering. Face-aware reframing, automatic editorial decisions, word-level speech alignment, and generative video remain outside the current scope.
+
+## Install and start on Windows
+
+Install Python 3.11 or newer, Node.js 22.12 or newer, and FFmpeg with ffprobe, H.264 and subtitle support. Confirm `python --version`, `node --version`, `ffmpeg -version` and `ffprobe -version` from PowerShell.
+
+From your local repository, run:
 
 ```powershell
 python -m venv .venv
@@ -14,50 +38,74 @@ npm.cmd run build --prefix studio-web
 .\.venv\Scripts\python.exe studio_api.py
 ```
 
-Open [Studio](http://127.0.0.1:8765/). Stop the Studio process with `Ctrl+C`. On macOS and Linux, use `.venv/bin/python` and `npm`. The existing V8 project files and queue database open in V9. Start without any AI providers. Run `python studio_doctor.py --providers` from the virtual environment to check dependencies and configured local services.
+Open [Studio](http://127.0.0.1:8765/). Press **Ctrl+C** in the server terminal to stop it. To restart, run the last command again. On macOS or Linux, use `.venv/bin/python` and `npm`.
 
-## Produce and export
+A modern desktop browser, working storage for source and temporary media, and a CPU with access to FFmpeg are sufficient for the base workflows. GPU and memory requirements depend on the optional model and renderer. The V9 verification machine used an RTX 4050 Laptop GPU with approximately 6 GB VRAM. [Measured hardware and model compatibility](docs/v9/providers.md)
 
-1. Create a project and enter the brief in **Creative Workspace**.
-2. Import media in **Asset Library**. Review and record project selections in the catalog views.
-3. In **Video Editor**, trim, split and sequence clips, add audio or subtitle tracks, and render selected frames or the full timeline. Use **Image Studio** or **Logo Studio** for editable layered graphics, **Storyboards** for cut analysis and shot planning, **Audio Studio** for measured waveforms and seeded sound cues, and **Data Visualization** for editable charts.
-4. Run a render. **Render Queue** shows recorded phases, timing, errors, cancellation and retry.
-5. Preview, validate and download results from **Exports**. Technical validation checks formats and streams. Visual and rights review are separate.
+## First project
 
-The capability inventory lists verified operations and current limits. Optional text and image generation, speech and Blender each require reviewed local configuration. [Capabilities](docs/CAPABILITIES.md) · [Local providers and model compatibility](docs/v9/providers.md)
+1. Choose **New project** in Overview. Save the brief in **Creative Workspace**.
+2. Open **Asset Library**, import local media, and inspect its metadata. Choose styles, fonts, or templates under **Resources**.
+3. Open a studio. For a video, add clips and set their trims in **Video Editor**, add audio and captions, then render a selected range or the full timeline.
+4. Follow actual progress in **Render Queue**. Use **Production History** to review finished, cancelled, or failed jobs.
+5. Open **Exports** to preview, validate, download or package the project. Technical validation checks files and streams. Review the creative output and rights before publishing.
 
-## CLI and assistants
+Use **Settings → Appearance** for light, dark or system mode, nine palettes, a custom accent and comfortable or compact density. Search the sidebar with **/**, open the command palette with **Ctrl/Cmd+K**, and use **Alt+Shift+F** to focus an editor. [Workspace, navigation, and settings guide](docs/v9/workspace.md)
 
-```text
-python studio_doctor.py --providers
-python studio.py doctor
-python studio.py new example
-python studio.py plan example video-production instagram-reel
-python production.py adapters
-python execution.py --help
-python engine_manager.py route video-production
+## Local AI and assistants
+
+Studio starts with the core tools and all optional providers offline. Use **Settings → AI Providers and Assistants** to check a loopback service and **AI Models** to review the information it reports.
+
+- **Ollama** provides local model discovery and optional bounded text inference. Start your configured local service, confirm the approved model is installed, and set `STUDIO_LOCAL_INFERENCE=1` for reviewed offline inference. Use `OLLAMA_NO_CLOUD=1` in the Ollama process. [Ollama and llama.cpp setup](docs/v9/providers.md)
+- **Open-Higgsfield** provides connectivity, model readiness, and an opt-in PNG workflow when a reviewed local checkpoint and engine are available. [Model configuration and license requirements](docs/v9/providers.md)
+- **Claude Code, ChatGPT/Codex, and Gemini** can work from the same project files and CLI. Open this repository as the workspace for Claude Code, Codex or Gemini CLI. For web assistants, share the chosen brief, schema or exports explicitly. [Agent contract](CREATIVE.md) · [Assistant usage](docs/AGENT-USAGE.md)
+
+## Architecture and data
+
+The browser uses React, TypeScript, Vite, Tailwind, Radix primitives, Lucide and Zustand. FastAPI serves the app on loopback and publishes render updates using server-sent events. A SQLite worker stages local renders using FFmpeg, resvg and optional reviewed engines.
+
+```mermaid
+flowchart LR
+  UI[Browser studios] --> API[Local FastAPI]
+  CLI[Python CLI] --> P[Project files]
+  API --> P
+  API --> Q[(SQLite render queue)]
+  Q --> W[Local render worker]
+  W --> P
+  Q -->|Render events| UI
 ```
 
-Use `python production.py preview --legacy` for the older read-only dashboard. To work with an assistant, open the repository as its workspace and describe the output you want. Follow [CREATIVE.md](CREATIVE.md) and consult the [creative registry](registry.json).
+| Location | Contents |
+| --- | --- |
+| `projects/<slug>/` | Brief, style guide, source assets, editor documents and exports |
+| `.local-runtime/studio-v8.sqlite3` | Studio project metadata, preferences and render queue |
+| `studio-web/` | Browser interface, brand assets and browser tests |
+| `registry.json` and `docs/` | Canonical creative skills, engine guidance and documentation |
 
-## Verify
+Run `python studio_doctor.py --providers` in the Studio environment or open **Settings → Diagnostics and Performance** for readiness, versions, system information and a downloadable report. [Architecture](docs/v9/architecture.md) · [CLI and production engines](docs/PRODUCTION.md)
 
-```text
-python -m unittest discover -s tests -v
-npm run lint --prefix studio-web
-npm run build --prefix studio-web
-npm exec --prefix studio-web -- playwright install chromium
-npm test --prefix studio-web
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Studio doesn’t load | Run the production build, check the server terminal and use the exact loopback address above. If the port is in use, stop the previous Studio process you started. |
+| Render fails or a codec is missing | Open Render Queue for the error, then check FFmpeg, ffprobe, and encoder readiness in Doctor. |
+| A provider or model is unavailable | Verify its loopback endpoint, local engine and exact approved checkpoint. Use Settings to check the connection. |
+| A browser preview cannot play | Validate the file, check the browser codec, and use a supported MP4 export or download the original. |
+
+Files and requests are scoped to the local application. Keep credentials, private media and model weights outside Git. Review dependency and model terms separately. [Privacy and security](docs/v9/security.md) · [Licenses and known model limits](docs/v9/licenses.md)
+
+## Contributing
+
+Read [Development](docs/DEVELOPMENT.md) and [AGENTS.md](AGENTS.md). Verify your change with Python tests, lint, type checking, the production build, and the browser workflows.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+npm.cmd run lint --prefix studio-web
+npm.cmd run typecheck --prefix studio-web
+npm.cmd run build --prefix studio-web
+npm.cmd exec --prefix studio-web -- playwright install chromium
+npm.cmd test --prefix studio-web
 ```
 
-Run Python from the Studio virtual environment. Playwright starts Studio when port 8765 is free and uses a uniquely named project with synthetic media. Set `STUDIO_EXISTING_SERVER=1` to reuse a running Studio and `STUDIO_BROWSER=chrome` to use installed Chrome. Screenshots are saved to `studio-web/test-results/` and CI uploads them as an artifact.
-
-- [Architecture](docs/v9/architecture.md)
-- [Development tools and skill setup](docs/DEVELOPMENT.md)
-- [V9 browser and render verification](docs/v9/verification.md)
-- [Performance evidence](docs/v9/performance.md)
-- [Security and local data](docs/v9/security.md)
-- [Licenses and integration decisions](docs/v9/licenses.md)
-- [Roadmap](docs/ROADMAP.md)
-
-Keep projects, credentials, private media, runtime files and model weights out of Git. Verify asset rights before publishing.
+The browser tests use synthetic media. GitHub Actions uploads the screenshots, video and media probe output. [Verification](docs/v9/verification.md)

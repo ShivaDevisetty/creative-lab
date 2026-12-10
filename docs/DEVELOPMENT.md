@@ -16,7 +16,7 @@ The upstream copies are local and ignored by Git. Preserve upstream licenses and
 
 ## Verify and measure
 
-Use the lint, build, Python and Playwright commands in the [README](../README.md). The frontend build typechecks before Vite. Run `npm run typecheck --prefix studio-web` separately as needed. The browser suites scan 21 screens with axe WCAG A and AA tags through 2.2 and save synthetic screenshots, an MP4 and media probe evidence. Automated scans and keyboard checks do not establish full assistive-technology conformance.
+Use the lint, build, Python and Playwright commands in the [README](../README.md). The frontend build typechecks before Vite. Run `npm run typecheck --prefix studio-web` separately as needed. The browser suites check existing Studio routes and Settings categories with axe WCAG A and AA tags through 2.2. They save synthetic screenshots, an MP4 and media probe evidence. The redesign suite also verifies text contrast for all nine palettes in light and dark modes. Automated scans and keyboard checks do not establish full assistive-technology conformance.
 
 Run `npm audit --prefix studio-web` and `python -m pip check`. In an isolated tool environment, use `pip-audit --no-deps --disable-pip -r requirements-v8.txt`. See the [V9 performance evidence](v9/performance.md) for the benchmark and its scope.
 

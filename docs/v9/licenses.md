@@ -16,6 +16,8 @@ V9 adds no production dependency package or model weight. The existing npm lockf
 | Ollama, llama.cpp, Piper, whisper.cpp, ComfyUI, Blender | Optional locally installed tools | Verify exact runtime and weight terms separately before production or redistribution |
 | Playwright, axe, Gitleaks and Bandit | Development and evidence only | Excluded from the Studio application runtime |
 
+The supplied Creative Lab logo is published as two transparent raster exports from the matching local brand kit. Telegram Web A and K served as interaction references under their respective GPLv3 source terms. The Studio redesign uses original code and Creative Lab assets. [Reference and branding details](workspace.md)
+
 Source and dependency evidence is available in the [npm lockfile](../../studio-web/package-lock.json), [Python lock](../../requirements-v8.txt), [provider review](providers.md) and [security report](security.md). Generate a CycloneDX Node inventory with `npm sbom --prefix studio-web --sbom-format cyclonedx` and a Python inventory with `python -m pip inspect` in the Studio environment.
 
 Screenshots, test videos, waveforms and cues are synthetic. Production projects need their own provenance, commercial-use terms and approval records. The nested SCORE and rea-video archives and their media are excluded from distribution.

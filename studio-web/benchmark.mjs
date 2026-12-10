@@ -11,7 +11,7 @@ try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, reducedMotion: 'reduce' });
     const start = performance.now();
     await page.goto(baseURL);
-    await page.getByRole('heading', { name: 'Your creative workspace.' }).waitFor();
+    await page.getByRole('heading', { name: /^(Continue working|Start a project)$/ }).waitFor();
     output.initial_ms.push(Math.round(performance.now() - start));
     if (iteration === 4) {
       for (const route of ['catalog', 'projects', 'jobs', 'engines']) {

@@ -112,6 +112,17 @@ class Preferences(Model):
     theme: Literal["light", "dark", "system"] = "system"
     collapsed: bool = False
     project: str = Field(default="", max_length=64)
+    palette: Literal["telegram-blue", "ocean", "graphite", "emerald", "midnight", "copper", "rose",
+                     "monochrome", "classic-purple"] = "telegram-blue"
+    custom_accent: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+    density: Literal["comfortable", "compact"] = "comfortable"
+    reduce_motion: bool = False
+    render_notifications: bool = True
+    editor_autosave: bool = False
+    inspector_width: int = Field(default=280, ge=220, le=420)
+    hidden_groups: list[str] = Field(default_factory=list, max_length=6)
+    favorite_tools: list[str] = Field(default_factory=list, max_length=20)
+    recent_tools: list[str] = Field(default_factory=list, max_length=5)
 
 
 def read_json(path):
@@ -139,7 +150,8 @@ def file_list(slug, folder):
     for path in sorted(base.iterdir()):
         try:
             if safe_file(slug, folder, path.name).is_file():
-                results.append({"name": path.name, "bytes": path.stat().st_size})
+                info = path.stat()
+                results.append({"name": path.name, "bytes": info.st_size, "modified": info.st_mtime})
         except ValueError:
             continue
     return results
@@ -361,7 +373,12 @@ def create_app(database=None):
             except ValueError:
                 continue
             record = saved.get(path.name, {"slug": path.name, "title": path.name, "selections": "{}", "archived": 0})
-            items.append({**record, "selections": json.loads(record["selections"])})
+            activity = [path.stat().st_mtime]
+            for name in ("brief.md", "timeline-v8.json", "graphic-v9.json", "source", "exports"):
+                entry = path / name
+                if entry.exists() and entry.resolve() == entry:
+                    activity.append(entry.stat().st_mtime)
+            items.append({**record, "selections": json.loads(record["selections"]), "modified": max(activity)})
         return items
 
     @app.post("/api/projects", status_code=201)
@@ -756,21 +773,26 @@ def create_app(database=None):
         content = params.pop("document", None)
         return submit(old["project"], Job(operation=old["spec"]["operation"], output=old["output"], **params), manifest, content)
 
-    @app.get("/api/preferences")
+    @app.get("/api/preferences", response_model=Preferences, response_model_exclude_unset=True)
     def preferences():
         with queue().db() as db:
             row = db.execute("SELECT data FROM preferences WHERE id=1").fetchone()
         return Preferences.model_validate_json(row[0]) if row else Preferences()
 
-    @app.put("/api/preferences")
+    @app.put("/api/preferences", response_model=Preferences, response_model_exclude_unset=True)
     def save_preferences(data: Preferences):
-        with queue().db() as db:
+        with queue().lock, queue().db() as db:
+            row = db.execute("SELECT data FROM preferences WHERE id=1").fetchone()
+            saved = json.loads(row[0]) if row else {}
+            current = Preferences.model_validate({**saved, **data.model_dump(exclude_unset=True)})
             db.execute("INSERT INTO preferences VALUES(1,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
-                       (data.model_dump_json(),))
-        return data
+                       (current.model_dump_json(exclude_unset=True),))
+        return current
 
     if (DIST / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="frontend")
+    if (DIST / "brand").is_dir():
+        app.mount("/brand", StaticFiles(directory=DIST / "brand"), name="brand")
     return app
 
 

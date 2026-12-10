@@ -19,7 +19,8 @@ test('V9 studios round-trip editable project media and render delivery', async (
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Studio navigation' });
   async function go(name: string) {
-    await nav.getByRole('button', { name, exact: true }).click();
+    const label = name === 'Storyboards' ? 'Storyboard Studio' : name === 'AI Workflows' ? 'AI Workflow Studio' : name;
+    await nav.getByRole('button', { name: label, exact: true }).click();
     await expect(page.getByRole('heading', { name, level: 1, exact: true })).toBeVisible();
     await expect(page.getByRole('status', { name: 'Loading content' })).toHaveCount(0);
   }

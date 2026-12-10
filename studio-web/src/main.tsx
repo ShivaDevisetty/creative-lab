@@ -1,9 +1,14 @@
 import React, { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Activity, ArrowDownToLine, ArrowUpRight, AudioLines, BookOpen, ChevronRight, Clapperboard, Cpu, Film, Folder, GalleryHorizontal, Image, LayoutDashboard, Layers3, Menu, PanelLeftClose, PanelLeftOpen, Plus, ScanLine, Search, Settings, Sparkles, Type, X } from 'lucide-react';
+import { ArrowDownToLine, ChevronRight, Folder, Maximize2, Menu, Minimize2, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, Star, X } from 'lucide-react';
 import '@fontsource-variable/inter';
 import './style.css';
-import { api, entryName, fileUrl, notify, preferences, projectPath, titleCase, useQueue, useResource, useStudio, type Catalog, type Engines, type Entry, type Job, type Media, type Operations, type Preferences, type Project } from './data';
+import './workspace.css';
+import { Overview } from './dashboard';
+import { creativePages, groups, pageId, primaryPage, settingsFromHash, toolNames, type Page, type SettingsSection } from './navigation';
+import { CommandPalette, StudioNavigation } from './studio-navigation';
+import { applyTheme, compactLogo, useResolvedTheme } from './themes';
+import { api, defaults, entryName, fileUrl, notify, preferences, projectPath, titleCase, useQueue, useResource, useStudio, type Catalog, type Engines, type Entry, type Job, type Media, type Operations, type Preferences, type Project } from './data';
 import { Button, Empty, ErrorState, Field, Loading, Modal, Skeleton } from './ui';
 
 const MediaLibrary = lazy(() => import('./media').then(module => ({ default: module.MediaLibrary })));
@@ -16,21 +21,11 @@ const WorkflowStudio = lazy(() => import('./v9').then(module => ({ default: modu
 const AudioWorkspace = lazy(() => import('./v9').then(module => ({ default: module.AudioWorkspace })));
 const ObjectStudio = lazy(() => import('./v9').then(module => ({ default: module.ObjectStudio })));
 const LocalImage = lazy(() => import('./v9').then(module => ({ default: module.LocalImage })));
-const DoctorPanel = lazy(() => import('./v9').then(module => ({ default: module.DoctorPanel })));
+const SettingsWorkspace = lazy(() => import('./settings').then(module => ({ default: module.SettingsWorkspace })));
+const HelpWorkspace = lazy(() => import('./settings').then(module => ({ default: module.HelpWorkspace })));
 const StyleManager = lazy(() => import('./v9').then(module => ({ default: module.StyleManager })));
 const DeliveryPanel = lazy(() => import('./v9').then(module => ({ default: module.DeliveryPanel })));
 
-const groups = [
-  [['Overview', LayoutDashboard], ['Projects', Folder], ['Creative Workspace', Layers3], ['Asset Library', GalleryHorizontal]],
-  [['Image Studio', Image], ['Logo Studio', ScanLine], ['Video Editor', Film], ['Motion Graphics', Sparkles], ['Audio Studio', AudioLines], ['Social Media Studio', Layers3]],
-  [['Storyboards', BookOpen], ['3D Studio', Layers3], ['Data Visualization', Activity], ['AI Workflows', Sparkles]],
-  [['Styles and Templates', GalleryHorizontal], ['Fonts and Icons', Type], ['Prompt Library', BookOpen]],
-  [['Render Queue', Activity], ['Engine Manager', Cpu], ['Exports', ArrowDownToLine], ['Settings', Settings]],
-] as const;
-type Page = typeof groups[number][number][0];
-const allPages = groups.flatMap(group => [...group]);
-const pageId = (page: Page) => page.toLowerCase().replaceAll(' ', '-');
-const fromHash = () => allPages.find(([page]) => '#' + pageId(page) === window.location.hash)?.[0] || 'Overview';
 const descriptions: Record<Page, string> = {
   Overview: 'Create projects, organize media and move work through production.',
   Projects: 'Create, open and archive local projects.',
@@ -50,42 +45,71 @@ const descriptions: Record<Page, string> = {
   'Fonts and Icons': 'Browse font families and icon sources for your project.',
   'Prompt Library': 'Reuse original briefs and review the reference catalog.',
   'Render Queue': 'Monitor local render jobs, inspect failures and retry when ready.',
-  'Engine Manager': 'Check installed tools, model prerequisites and local approval records.',
+  'Production History': 'Browse finished and interrupted production jobs.',
+  'Help and Documentation': 'Find setup, editing, and troubleshooting guidance.',
   Exports: 'Review, validate and download rendered media.',
   Settings: 'Manage your local Studio preferences.',
 };
 
 function App() {
-  const [page, setPage] = useState<Page>(fromHash);
+  const [hash, setHash] = useState(window.location.hash);
+  const page = primaryPage(hash);
+  const section = settingsFromHash(hash);
+  const isEditor = creativePages.some(tool => tool === page);
   const [create, setCreate] = useState(false);
   const [palette, setPalette] = useState(false);
-  const [query, setQuery] = useState('');
+  const [paletteEpoch, renewPalette] = useState(0);
   const [mobile, setMobile] = useState(false);
+  const [focused, setFocused] = useState(false);
   const mobileToggle = useRef<HTMLButtonElement | null>(null);
   const drawer = useRef<HTMLElement | null>(null);
+  const searchRef = useRef<HTMLInputElement | null>(null);
   const prefs = useStudio(state => state.prefs);
+  const theme = useResolvedTheme(prefs.theme);
   const activeCount = useQueue(state => state.jobs.filter(job => job.status === 'running' || job.status === 'queued').length);
   const projects = useResource<Project[]>('/projects');
   const useTools = ['Audio Studio', 'Image Studio', 'Logo Studio', 'Video Editor', 'Motion Graphics', 'Social Media Studio'].includes(page);
-  const useCatalog = ['Motion Graphics', 'Social Media Studio', 'Styles and Templates', 'Fonts and Icons', 'Prompt Library', 'Engine Manager'].includes(page);
+  const configuringEngines = page === 'Settings' && section === 'engines';
+  const useCatalog = configuringEngines || ['Motion Graphics', 'Social Media Studio', 'Styles and Templates', 'Fonts and Icons', 'Prompt Library'].includes(page);
   const catalog = useResource<Catalog>('/catalog', useCatalog);
   const operations = useResource<Operations>('/operations', useTools);
-  const engines = useResource<Engines>('/engines?refresh=true', page === 'Engine Manager');
+  const engines = useResource<Engines>('/engines?refresh=true', configuringEngines);
   const settings = useResource<Preferences>('/preferences');
   const project = projects.data?.find(item => item.slug === prefs.project && !item.archived);
   const slug = project?.slug || '';
   const usesDocuments = ['Storyboards', 'Data Visualization', 'AI Workflows'].includes(page);
   const files = useResource<Media[]>(slug ? projectPath(slug) + '/assets' : null, useTools || usesDocuments);
 
-  function navigate(next: Page) {
-    window.location.hash = pageId(next);
-    setPage(next);
+  function navigate(next: Page, settings?: SettingsSection) {
+    const to = '#' + pageId(next) + (settings ? '/' + settings : '');
+    window.location.hash = to;
+    setHash(to);
     setPalette(false);
     setMobile(false);
+    if (next !== page) setFocused(false);
+    const current = useStudio.getState().prefs;
+    const group = groups.find(item => item.tools.some(([tool]) => tool === next));
+    const recent = current.recent_tools;
+    if (next !== 'Overview' && (recent[0] !== pageId(next) || (group && current.hidden_groups.includes(group.id)))) {
+      preferences({ recent_tools: [pageId(next), ...recent.filter(id => id !== pageId(next))].slice(0, 5),
+        hidden_groups: current.hidden_groups.filter(id => id !== group?.id) });
+    }
     requestAnimationFrame(() => {
       window.scrollTo(0, 0);
       document.getElementById('workspace-content')?.focus({ preventScroll: true });
     });
+  }
+
+  function openPalette() {
+    renewPalette(value => value + 1);
+    setMobile(false);
+    setPalette(true);
+  }
+
+  function toggleFavorite() {
+    const id = pageId(page);
+    const favorites = useStudio.getState().prefs.favorite_tools;
+    preferences({ favorite_tools: favorites.includes(id) ? favorites.filter(tool => tool !== id) : [...favorites, id].slice(-20) });
   }
 
   function dismissDrawer() {
@@ -101,10 +125,11 @@ function App() {
     const trap = (event: KeyboardEvent) => {
       if (event.key === 'Escape') dismissDrawer();
       if (event.key !== 'Tab') return;
-      const buttons = drawer.current?.querySelectorAll('button:not(:disabled)');
-      if (!buttons?.length) return;
-      const first = buttons[0] as HTMLButtonElement;
-      const last = buttons[buttons.length - 1] as HTMLButtonElement;
+      const targets = Array.from(drawer.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), summary, a[href]') || [])
+        .filter(element => element.getClientRects().length > 0);
+      const first = targets[0];
+      const last = targets.at(-1);
+      if (!first || !last) return;
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     };
@@ -114,34 +139,58 @@ function App() {
   }, [mobile]);
 
   useEffect(() => {
-    const hash = () => setPage(fromHash());
+    const changed = () => { setHash(window.location.hash); setFocused(false); };
+    window.addEventListener('hashchange', changed);
+    return () => window.removeEventListener('hashchange', changed);
+  }, []);
+
+  useEffect(() => {
     const keys = (event: KeyboardEvent) => {
+      const dialog = document.querySelector('[aria-modal="true"]');
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault(); setPalette(open => !open); setQuery('');
+        event.preventDefault();
+        if (palette) setPalette(false);
+        else openPalette();
+      } else if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !dialog &&
+          !(event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]'))) {
+        event.preventDefault();
+        if (prefs.collapsed || focused || !searchRef.current?.getClientRects().length) openPalette();
+        else searchRef.current.focus();
+      } else if (isEditor && event.altKey && event.shiftKey && event.code === 'KeyF' && !dialog) {
+        event.preventDefault(); setFocused(value => !value);
+      } else if (event.key === 'Escape' && focused && !dialog) {
+        setFocused(false);
       }
     };
-    window.addEventListener('hashchange', hash); window.addEventListener('keydown', keys);
-    return () => { window.removeEventListener('hashchange', hash); window.removeEventListener('keydown', keys); };
-  }, []);
-  useEffect(() => { if (settings.data) useStudio.getState().setPrefs(settings.data); }, [settings.data]);
+    window.addEventListener('keydown', keys);
+    return () => window.removeEventListener('keydown', keys);
+  }, [prefs.collapsed, focused, isEditor, palette]);
+
+  useEffect(() => { if (settings.data) useStudio.getState().setPrefs({ ...defaults, ...settings.data }); }, [settings.data]);
+  useEffect(() => { applyTheme(prefs.palette, theme, prefs.custom_accent); }, [theme, prefs.palette, prefs.custom_accent]);
   useEffect(() => {
-    const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-    const update = () => {
-      document.documentElement.dataset.theme = prefs.theme === 'system' ? (scheme.matches ? 'dark' : 'light') : prefs.theme;
-    };
-    update(); scheme.addEventListener('change', update);
-    return () => scheme.removeEventListener('change', update);
-  }, [prefs.theme]);
+    document.documentElement.dataset.density = prefs.density;
+    document.documentElement.dataset.reducedMotion = String(prefs.reduce_motion);
+  }, [prefs.density, prefs.reduce_motion]);
   useEffect(() => {
     const stream = new EventSource('/api/jobs/events');
     stream.onopen = () => useQueue.setState({ connection: 'Local' });
-    stream.onmessage = event => useQueue.setState({ jobs: JSON.parse(event.data) as Job[] });
+    stream.onmessage = event => {
+      const jobs = JSON.parse(event.data) as Job[];
+      const previous = new Map(useQueue.getState().jobs.map(job => [job.id, job.status]));
+      if (useStudio.getState().prefs.render_notifications) for (const job of jobs) {
+        const prior = previous.get(job.id);
+        if (prior && ['running', 'queued'].includes(prior) && ['done', 'failed'].includes(job.status)) {
+          notify(job.output + (job.status === 'done' ? ' is ready' : ' failed to render'), job.status === 'failed');
+        }
+      }
+      useQueue.setState({ jobs });
+    };
     stream.onerror = () => useQueue.setState({ connection: 'Reconnecting' });
     return () => stream.close();
   }, []);
 
-
-   const openProject = (id: string) => { preferences({ project: id }); navigate('Creative Workspace'); };
+  const openProject = (id: string) => { preferences({ project: id }); navigate('Creative Workspace'); };
   const onQueued = () => navigate('Render Queue');
   const requiresProject = (view: React.ReactNode) =>
     <Loading {...projects} retry={projects.refresh}>{project ? view : <Empty title="Open a project" detail="Choose a project to work with its assets and settings.">
@@ -155,7 +204,7 @@ function App() {
   const workspaceProps = { slug, assets: files.data || [], onQueued };
   let content: React.ReactNode;
   switch (page) {
-    case 'Overview': content = <Loading {...projects} retry={projects.refresh}><Overview projects={projects.data || []} active={activeCount} create={() => setCreate(true)} open={openProject} navigate={navigate} /></Loading>; break;
+    case 'Overview': content = <Loading {...projects} retry={projects.refresh}><Overview projects={projects.data || []} project={project} create={() => setCreate(true)} open={openProject} navigate={navigate} showEngines={() => navigate('Settings', 'engines')} /></Loading>; break;
     case 'Projects': content = <Loading {...projects} retry={projects.refresh}><Projects items={projects.data || []} open={openProject} refresh={projects.refresh} /></Loading>; break;
     case 'Creative Workspace': content = requiresProject(project && <div className="stack"><Workspace project={project} refresh={projects.refresh} /><StyleManager key={slug} slug={slug} /></div>); break;
     case 'Asset Library': content = requiresProject(<MediaLibrary key={slug} slug={slug} onAssetsChanged={files.refresh} />); break;
@@ -182,16 +231,19 @@ function App() {
       catch { notify('Clipboard unavailable. Select and copy the text below.', true); }
     }}>Copy original briefs</Button><pre>{catalog.data?.prompts}</pre><details><summary>Prompt references</summary><pre>{JSON.stringify(catalog.data?.references, null, 2)}</pre></details></div></Loading>; break;
     case 'Render Queue': content = <JobQueue slug={slug} />; break;
-    case 'Engine Manager': content = <div className="stack"><DoctorPanel /><Loading {...engines} retry={engines.refresh}><EnginePanel data={engines.data} refresh={engines.refresh} /></Loading>
-      {catalogView([{ title: 'Engine catalog', key: 'engine', entries: catalog.data?.engines || [] }])}
-      {project && <Records slug={slug} />}</div>; break;
+    case 'Production History': content = <JobQueue key="history" slug={slug} history />; break;
+    case 'Help and Documentation': content = <HelpWorkspace configure={id => navigate('Settings', id)} />; break;
     case 'Exports': content = requiresProject(<div className="stack"><DeliveryPanel key={slug} slug={slug} onQueued={onQueued} /><MediaLibrary key={slug + '-exports'} slug={slug} exports onAssetsChanged={files.refresh} /></div>); break;
-    case 'Settings': content = <Loading {...settings} retry={settings.refresh}><div className="panel stack form-panel"><Field label="Appearance"><select value={prefs.theme}
-      onChange={event => preferences({ theme: event.target.value as Preferences['theme'] })}><option value="system">Follow system</option><option value="dark">Dark</option><option value="light">Light</option></select></Field>
-      <label className="check-label"><input type="checkbox" checked={prefs.collapsed} onChange={event => preferences({ collapsed: event.target.checked })} /> Collapse desktop sidebar</label></div></Loading>; break;
+    case 'Settings': content = <Loading {...settings} retry={settings.refresh}>
+      <SettingsWorkspace section={section} changeSection={id => navigate('Settings', id)} projects={projects.data || []} project={project} navigate={navigate}
+        engines={<div className="stack"><Loading {...engines} retry={engines.refresh}><EnginePanel data={engines.data} refresh={engines.refresh} /></Loading>
+        {catalogView([{ title: 'Engine catalog', key: 'engine', entries: catalog.data?.engines || [] }])}{project && <Records slug={slug} />}</div>} />
+    </Loading>; break;
   }
+  const favorite = prefs.favorite_tools.includes(pageId(page));
+  if (settings.loading) return <div className="startup" role="status"><img src={compactLogo} width={52} height={52} alt="" /><strong>Creative Lab</strong><span>Opening Studio</span></div>;
   return <>
-    <div className={'app ' + (prefs.collapsed ? 'collapsed ' : '') + (mobile ? 'mobile-open' : '')}>
+    <div className={'app ' + (prefs.collapsed ? 'collapsed ' : '') + (mobile ? 'mobile-open ' : '') + (focused && isEditor ? 'editor-focus' : '')}>
       <a className="skip" href="#workspace-content" onClick={event => {
         event.preventDefault();
         document.getElementById('workspace-content')?.focus();
@@ -199,31 +251,40 @@ function App() {
       {mobile && <div className="mobile-overlay" aria-hidden="true" onClick={dismissDrawer} />}
       <aside className="sidebar" ref={drawer} id="studio-sidebar"
         role={mobile ? 'dialog' : undefined} aria-modal={mobile || undefined} aria-label="Studio menu">
-        <button className="brand" onClick={() => navigate('Overview')} aria-label="Creative Lab Studio home"><span className="brand-mark"><Layers3 size={22} /></span>
-          <span className="brand-text">Creative Lab{' '}<small>STUDIO</small></span></button>
+        <button className="brand" onClick={() => navigate('Overview')} aria-label="Creative Lab Studio home"><img className="brand-mark" src={compactLogo} alt="" width={36} height={36} />
+          <span className="brand-text">Creative Lab</span></button>
         {mobile && <Button className="drawer-close" aria-label="Close navigation" onClick={dismissDrawer}><X size={18} /></Button>}
-        <nav aria-label="Studio navigation">{groups.map((group, index) => <div className="nav-group" key={index}>
-          <div className="nav-label">{['Workspace', 'Production', 'Planning and AI', 'Library', 'System'][index]}</div>
-          {group.map(([item, Icon]) => <button key={item} className={'nav-item ' + (item === page ? 'active' : '')} onClick={() => navigate(item)}
-            aria-label={item} title={item} aria-current={item === page ? 'page' : undefined}><Icon size={17} /><span>{item}</span>{item === 'Render Queue' && activeCount > 0 && <b aria-hidden="true">{activeCount}</b>}</button>)}</div>)}</nav>
-        <div className="sidebar-footer"><span className="status-dot" /><span className="brand-text">Local workspace</span></div>
+        <StudioNavigation page={page} navigate={navigate} collapsed={prefs.collapsed && !mobile} searchRef={searchRef} openPalette={openPalette} activeCount={activeCount} />
+        <div className="sidebar-footer"><span className="status-dot" /><span className="brand-text">Local workspace</span>
+          <Button variant="ghost" className="sidebar-settings" title="Settings" aria-label="Open Settings" onClick={() => navigate('Settings')}>
+            <Settings size={17} aria-hidden />
+          </Button>
+        </div>
       </aside>
       <div className="shell" inert={mobile || undefined}>
         <header className="topbar">
           <Button variant="ghost" className="desktop-menu" aria-label={prefs.collapsed ? 'Expand navigation' : 'Collapse navigation'} onClick={() => preferences({ collapsed: !prefs.collapsed })}>
             {prefs.collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</Button>
           <Button ref={mobileToggle} variant="ghost" className="mobile-menu" aria-label="Open navigation" aria-expanded={mobile} aria-controls="studio-sidebar" onClick={() => setMobile(true)}><Menu size={19} /></Button>
-          <nav aria-label="Breadcrumb" className="breadcrumb"><button onClick={() => navigate('Overview')}>Studio</button><ChevronRight size={14} /><span>{page}</span></nav>
+          <img className="header-mark" src={compactLogo} width={23} height={23} alt="" />
+          <nav aria-label="Breadcrumb" className="breadcrumb"><button onClick={() => navigate('Overview')}>Studio</button><ChevronRight size={14} /><span>{toolNames[page] || page}</span></nav>
           <div className="top-actions">
             <select aria-label="Active project" value={slug} onChange={event => preferences({ project: event.target.value })}>
               <option value="">Select project</option>{projects.data?.filter(item => !item.archived).map(item => <option key={item.slug} value={item.slug}>{item.title}</option>)}</select>
-            <Button title="Open command palette (Ctrl K)" aria-keyshortcuts="Control+K Meta+K" onClick={() => { setQuery(''); setPalette(true); }}><Search size={16} aria-hidden />Commands</Button>
+            {isEditor && <Button variant="ghost" className="icon-action" aria-label={focused ? 'Exit editor focus' : 'Focus editor'} aria-pressed={focused}
+              title={focused ? 'Exit editor focus' : 'Focus editor (Alt Shift F)'} onClick={() => setFocused(value => !value)}>
+              {focused ? <Minimize2 size={17} aria-hidden /> : <Maximize2 size={17} aria-hidden />}</Button>}
+            {page !== 'Overview' && <Button variant="ghost" className="icon-action favorite-action" aria-label="Favorite this tool" aria-pressed={favorite}
+              title={favorite ? 'Remove favorite' : 'Add favorite'} onClick={toggleFavorite}><Star size={17} fill={favorite ? 'currentColor' : 'none'} aria-hidden /></Button>}
+            <Button className="command-trigger" title="Open command palette (Ctrl K)" aria-label="Commands" aria-keyshortcuts="Control+K Meta+K" onClick={openPalette}>
+              <Search size={16} aria-hidden /><span>Commands</span></Button>
           </div>
         </header>
         <main id="workspace-content" tabIndex={-1}>
           <div className="page" key={page}>
             <div className="page-heading"><div><h1>{page}</h1><p>{descriptions[page]}</p></div>
               {(page === 'Overview' || page === 'Projects') && <Button variant="primary" onClick={() => setCreate(true)}><Plus size={17} /> New project</Button>}</div>
+            {settings.error && page !== 'Settings' && <ErrorState message={settings.error} retry={settings.refresh} />}
             {useTools && operations.error && <ErrorState message={operations.error} retry={operations.refresh} />}
             <ViewBoundary key={page}><Suspense fallback={<Skeleton />}>{content}</Suspense></ViewBoundary>
           </div>
@@ -232,17 +293,7 @@ function App() {
       </div>
     </div>
     <CreateProject open={create} close={() => setCreate(false)} created={id => { projects.refresh(); openProject(id); }} />
-    <Modal open={palette} onOpenChange={setPalette} title="Command palette" description="Find a Studio view or create a project.">
-      <input className="w-full" aria-label="Search commands" autoFocus value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => {
-        if (event.key === 'Enter') { const match = allPages.find(([item]) => item.toLowerCase().includes(query.toLowerCase())); if (match) navigate(match[0]); }
-      }} />
-      <div className="command-list">
-        {'new project'.includes(query.toLowerCase()) && <Button variant="ghost" onClick={() => { setPalette(false); setCreate(true); }}><Plus size={16} /> New project</Button>}
-        {allPages.filter(([item]) => item.toLowerCase().includes(query.toLowerCase())).map(([item, Icon]) =>
-          <Button variant="ghost" key={item} onClick={() => navigate(item)}><Icon size={16} />{item}</Button>)}
-        {!allPages.some(([item]) => item.toLowerCase().includes(query.toLowerCase())) && !'new project'.includes(query.toLowerCase()) && <p className="muted">No matching commands</p>}
-      </div>
-    </Modal>
+    <CommandPalette key={paletteEpoch} open={palette} change={setPalette} navigate={navigate} create={() => { setPalette(false); setCreate(true); }} />
     <Notifications />
   </>;
 }
@@ -266,26 +317,6 @@ function Notifications() {
 function ConnectionStatus() {
   const connection = useQueue(state => state.connection);
   return <footer className="footer"><span>Creative Lab V9</span><span role="status"><span className={'status-dot ' + (connection === 'Local' ? '' : 'waiting')} />{connection}</span></footer>;
-}
-
-function Overview({ projects, active, create, open, navigate }: {
-  projects: Project[]; active: number; create: () => void; open: (id: string) => void; navigate: (page: Page) => void;
-}) {
-  const completed = useQueue(state => state.jobs.filter(job => job.status === 'done').length);
-  const openProjects = projects.filter(item => !item.archived);
-  return <div className="stack">
-    <section className="hero"><div><div className="hero-label"><span className="status-dot" /> Local production</div><h2>Your creative workspace.</h2>
-      <p>Shape an idea into a brief, bring in your media, and render the finished work from one place.</p>
-      <Button variant="primary" onClick={() => openProjects[0] ? open(openProjects[0].slug) : create()}>{openProjects.length ? 'Open workspace' : 'Create a project'} <ArrowUpRight size={16} /></Button></div>
-      <div className="hero-art" aria-hidden="true"><i /><i /><i /><Layers3 size={110} strokeWidth={.7} /></div></section>
-    <div className="stat-grid">{([['Active projects', openProjects.length, Folder, 'Projects'], ['Queued or running', active, Activity, 'Render Queue'],
-      ['Completed renders', completed, Clapperboard, 'Render Queue']] as const).map(([name, count, Icon, target]) =>
-      <button className="panel stat" key={name} onClick={() => navigate(target)}><span><Icon size={18} />{name}</span><strong>{count}</strong></button>)}</div>
-    <div className="section-heading"><h2>Projects</h2><Button variant="ghost" onClick={() => navigate('Projects')}>View all <ChevronRight size={15} /></Button></div>
-    {!openProjects.length ? <Empty title="No projects yet" detail="Create a project to start with a brief and a dedicated asset library." /> :
-      <div className="card-grid">{openProjects.slice(0, 6).map(project => <button className="panel project-card" key={project.slug} onClick={() => open(project.slug)}>
-        <Folder size={22} /><strong>{project.title}</strong><span className="muted">{project.slug}</span></button>)}</div>}
-  </div>;
 }
 
 function CreateProject({ open, close, created }: { open: boolean; close: () => void; created: (slug: string) => void }) {
@@ -394,13 +425,13 @@ function CatalogView({ sections, project, refresh }: { sections: { key: string; 
       <pre>{JSON.stringify(detail?.recipe || detail, null, 2)}</pre></Modal></div>;
 }
 
-function JobQueue({ slug }: { slug: string }) {
+function JobQueue({ slug, history = false }: { slug: string; history?: boolean }) {
   const jobs = useQueue(state => state.jobs);
   const connection = useQueue(state => state.connection);
   const [status, setStatus] = useState('');
   const [onlyProject, setOnlyProject] = useState(false);
   const [limit, setLimit] = useState(25);
-  const visible = jobs.filter(job => (!status || job.status === status) && (!onlyProject || !slug || job.project === slug));
+  const visible = jobs.filter(job => (!history || !['queued', 'running'].includes(job.status)) && (!status || job.status === status) && (!onlyProject || !slug || job.project === slug));
   const [cancel, setCancel] = useState<Job>();
   const [busy, setBusy] = useState('');
   const cli = useResource<unknown[]>(slug ? projectPath(slug) + '/cli-jobs' : null);
@@ -415,12 +446,12 @@ function JobQueue({ slug }: { slug: string }) {
     {connection === 'Reconnecting' && <p role="status" className="panel muted">Live updates disconnected. Reconnecting to the last known job list.</p>}
     {!!jobs.length && <div className="panel actions queue-filters">
       <Field label="Job status"><select value={status} onChange={event => { setStatus(event.target.value); setLimit(25); }}>
-        <option value="">All statuses</option>{['queued', 'running', 'done', 'failed', 'cancelled'].map(value => <option key={value} value={value}>{titleCase(value)}</option>)}
+        <option value="">All statuses</option>{(history ? ['done', 'failed', 'cancelled'] : ['queued', 'running', 'done', 'failed', 'cancelled']).map(value => <option key={value} value={value}>{titleCase(value)}</option>)}
       </select></Field>
       {slug && <label className="check-label"><input type="checkbox" checked={onlyProject} onChange={event => { setOnlyProject(event.target.checked); setLimit(25); }} /> Active project only</label>}
       <span className="muted">{visible.length} jobs</span>
     </div>}
-    {!visible.length && connection !== 'Connecting' && <Empty title={jobs.length ? 'No matching jobs' : 'Queue is empty'} detail={jobs.length ? 'Change the filters to see more jobs.' : 'Start a render from a production workspace.'} />}
+    {!visible.length && connection !== 'Connecting' && <Empty title={jobs.length ? 'No matching jobs' : (history ? 'No render history' : 'Queue is empty')} detail={jobs.length ? 'Change the filters to see more jobs.' : 'Start a render from a production workspace.'} />}
     {visible.slice(0, limit).map(job => <article className="panel stack compact job-card" key={job.id}>
       <div className="section-heading"><div><h2 className="break-all">{job.output}</h2><p className="muted">{job.project} · {titleCase(job.spec.operation)}</p></div>
         <span className={'pill ' + job.status}>{titleCase(job.status)}</span></div>

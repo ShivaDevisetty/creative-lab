@@ -63,6 +63,14 @@ class StudioAPITests(unittest.TestCase):
         settings = {"theme": "dark", "collapsed": True, "project": "demo"}
         self.assertEqual(self.client.put("/api/preferences", json=settings).status_code, 200)
         self.assertEqual(self.client.get("/api/preferences").json(), settings)
+        redesign = {"palette": "ocean", "density": "compact", "custom_accent": "#3390EC",
+                    "favorite_tools": ["video-editor"], "render_notifications": False}
+        self.assertEqual(self.client.put("/api/preferences", json=redesign).status_code, 200)
+        self.assertEqual(self.client.get("/api/preferences").json(), {**settings, **redesign})
+        for invalid in ({"custom_accent": "url(file:///test)"}, {"palette": "unlisted"}, {"inspector_width": 500}):
+            self.assertEqual(self.client.put("/api/preferences", json=invalid).status_code, 422)
+        self.assertEqual(self.client.put("/api/preferences", json={"theme": "system"}).status_code, 200)
+        self.assertEqual(self.client.get("/api/preferences").json(), {**settings, **redesign, "theme": "system"})
         folder = studio.existing("demo") / "production"
         folder.mkdir()
         (folder / "model-tts.json").write_text(json.dumps({"id": "tts"}))

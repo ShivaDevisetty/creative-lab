@@ -1,5 +1,13 @@
 # V9 performance
 
+## Workspace redesign
+
+Five local Chrome samples on the verification workstation took 225, 156, 127, 118, and 132 ms to reach the redesigned Overview workspace card, with a median of 132 ms. This landmark differs from the original Overview heading below. The initial JavaScript is 317.94 kB (100.83 kB gzip equivalent), while Settings loads on demand as a separate 11.46 kB chunk. The shell uses the supplied 128 px raster logo for small placements.
+
+Median project-list fetch and read was 21.5 ms on the local database used for the benchmark. The redesigned listing reads filesystem timestamps to show recent activity. Catalog, jobs, and engine medians were 2.9, 8.3, and 4.3 ms respectively. These were local development measurements with existing history and no network latency.
+
+## Original V9 measurements
+
 Measured December 10, 2026 with the existing Chrome benchmark, five fresh pages at a 1440 × 960 viewport and consecutive local API fetches. V8.1 figures are from the saved Windows benchmark. Render measurements are worker elapsed time on synthetic assets.
 
 | Measurement | V8.1 | V9 |

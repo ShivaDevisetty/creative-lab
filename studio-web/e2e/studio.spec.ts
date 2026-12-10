@@ -15,7 +15,12 @@ test('create a project, import media, render, validate and download', async ({ p
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Studio navigation' });
   const go = async (name: string) => {
-    await nav.getByRole('button', { name, exact: true }).click();
+    if (name === 'Engine Manager') {
+      await page.goto('/#engine-manager');
+      await expect(page.getByRole('heading', { name: 'Installed dependencies', exact: true })).toBeVisible();
+      return;
+    }
+    await nav.getByRole('button', { name: name === 'Logo Studio' ? 'Logo and Graphic Design' : name, exact: true }).click();
     await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
   };
   await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
@@ -144,7 +149,7 @@ test('create a project, import media, render, validate and download', async ({ p
   await page.reload();
   await expect(page.getByLabel('Appearance')).toHaveValue('dark');
   await page.keyboard.press('Control+k');
-  await page.getByRole('textbox', { name: 'Search commands' }).fill('overview');
+  await page.getByRole('searchbox', { name: 'Search commands' }).fill('overview');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 780 });

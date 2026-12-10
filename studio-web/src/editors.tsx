@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Clapperboard, Download, Plus, Save, Trash2 } from '
 import { api, fileUrl, notify, projectPath, titleCase, useResource, type Catalog, type Operations, type Media, type Timeline } from './data';
 import { Button, Empty, Field } from './ui';
 import { Preview } from './media';
+import { EditorPanels } from './editor-panels';
 import { Loading } from './ui';
 
 const clipTypes = /\.(mp4|mov|mkv|webm|png|jpe?g|webp)$/i;
@@ -158,7 +159,7 @@ function TimelineForm({ slug, assets, original, operations, onQueued }: {
         event.currentTarget.value = '';
       }} />
     </Field>{importing && <span role="status">Checking manifest…</span>}</div>
-    <div className="editor-grid">
+    <EditorPanels>
       <div className="preview-stage" aria-label="Clip preview">
         {current?.file ? <Preview key={selected + current.file} name={current.file} url={fileUrl(slug, 'source', current.file)}
           start={current.start + Math.max(0, Math.min(current.duration - 1 / value.fps, playhead - selectedStart))} end={current.start + current.duration} /> :
@@ -170,7 +171,7 @@ function TimelineForm({ slug, assets, original, operations, onQueued }: {
         <Field label="Frames per second"><Num value={value.fps} change={v => change('fps', v)} min={12} max={60} step={1} /></Field>
         <div className="muted">{duration.toFixed(2)} s · {value.clips.length} clips</div>
       </div>
-    </div>
+    </EditorPanels>
     <section className="panel stack compact">
       <div className="section-heading"><h2>Video clips</h2><Button type="button" disabled={!clips.length || value.clips.length >= 50}
         onClick={() => { change('clips', [...value.clips, { file: clips[0].name, start: 0, duration: 3 }]); choose(value.clips.length); }}><Plus size={16} /> Add clip</Button></div>

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { api, fileUrl, notify, projectPath, useResource, type Operations } from './data';
+import { EditorPanels } from './editor-panels';
 import { Button, Empty, ErrorState, Field, Loading, Modal } from './ui';
 import { Asset, DocumentActions, DocumentView, Numeric, replace, useDraft, type EditorProps } from './v9-design';
 
@@ -7,23 +8,33 @@ export { GraphicStudio, StoryboardStudio, ChartStudio } from './v9-design';
 
 type Provider = { id: string; online: boolean; inference: boolean; host?: string; port?: number; detail: string;
   models: { name: string; bytes: number | null; quantization?: string; license: string; ready?: boolean }[] };
-type Doctor = { ready: boolean; python: string; platform: string; required: Record<string, boolean>; tool_versions: Record<string, string | null>;
+type Doctor = { ready: boolean; python: string; platform: string; cpu_threads: number; acceleration: string | null; h264_encoder: boolean; required: Record<string, boolean>; tool_versions: Record<string, string | null>;
   disk_free_bytes: number; memory_bytes: number | null; gpu: string | null; browser?: string; optional: Record<string, boolean>; remediation: Record<string, string> };
 
 export function DoctorPanel() {
   const resource = useResource<Doctor>('/doctor');
   const data = resource.data;
+  function download() {
+    if (!data) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url; link.download = 'creative-lab-doctor.json'; link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   return <Loading {...resource} retry={resource.refresh}>{data && <section className="panel stack compact">
-    <div className="section-heading"><h2>Creative Lab Doctor</h2><Button busy={resource.refreshing} onClick={resource.refresh}>Check readiness</Button></div>
+    <div className="section-heading"><h2>Creative Lab Doctor</h2><div className="actions"><Button busy={resource.refreshing} onClick={resource.refresh}>Check readiness</Button><Button onClick={download}>Download report</Button></div></div>
     <p role="status">{data.ready ? 'Core tools and build are available' : 'Some required tools are missing'}</p>
     <dl className="v9-facts">
       <div><dt>System</dt><dd>{data.platform} · Python {data.python}</dd></div>
+      <div><dt>CPU threads</dt><dd>{data.cpu_threads || 'Unavailable'}</dd></div>
+      <div><dt>H.264 encoder</dt><dd>{data.h264_encoder ? 'Available' : 'Unavailable'}</dd></div>
       <div><dt>GPU</dt><dd>{data.gpu || 'NVIDIA runtime did not report a GPU'}</dd></div>
       <div><dt>RAM and free disk</dt><dd>{data.memory_bytes ? (data.memory_bytes / 2 ** 30).toFixed(1) + ' GiB RAM' : 'RAM unavailable'} · {(data.disk_free_bytes / 2 ** 30).toFixed(1)} GiB free disk</dd></div>
       <div><dt>Browser</dt><dd>{data.browser || 'No browser executable found'}</dd></div>
       {Object.entries(data.tool_versions).map(([tool, version]) => <div key={tool}><dt>{tool}</dt><dd>{version || 'Unavailable'}</dd></div>)}
       {Object.entries(data.optional).map(([tool, ready]) => <div key={tool}><dt>{tool.replaceAll('_', ' ')}</dt><dd>{ready ? 'Available' : 'Unavailable'}</dd></div>)}
     </dl>
+    {data.acceleration && <details><summary>Reported FFmpeg acceleration</summary><pre>{data.acceleration}</pre></details>}
     {Object.entries(data.required).filter(([, ready]) => !ready).map(([tool]) => <p className="muted" key={tool}>{data.remediation[tool] || tool + ' is required'}</p>)}
   </section>}</Loading>;
 }
@@ -35,12 +46,32 @@ export function WorkflowStudio(props: EditorProps) {
   return <DocumentView<Workflow> slug={props.slug} kind="workflow">{initial => <WorkflowEditor {...props} initial={initial} />}</DocumentView>;
 }
 
-function WorkflowEditor({ initial, slug, assets, onQueued }: EditorProps & { initial: Workflow }) {
-  const draft = useDraft(initial, slug, 'workflow', onQueued);
+export function useProvider() {
   const [provider, select] = useState('ollama');
   const [checked, setChecked] = useState(false);
-  const [result, setResult] = useState('');
   const status = useResource<Provider>('/providers/' + provider, checked);
+  return { provider, select, checked, setChecked, status };
+}
+
+export function ProviderPanel({ connection, title = 'Local providers' }: { connection: ReturnType<typeof useProvider>; title?: string }) {
+  const { provider, select, checked, setChecked, status } = connection;
+  const models = status.data?.models || [];
+  return <section className="panel stack compact" aria-label="Local providers"><h2>{title}</h2>
+      <Field label="Provider"><select value={provider} onChange={event => { select(event.target.value); setChecked(false); }}>
+        <option value="ollama">Ollama</option><option value="llama">llama.cpp</option><option value="comfyui">ComfyUI</option><option value="open-higgsfield">Open-Higgsfield</option>
+      </select></Field>
+      <div><Button busy={status.refreshing} onClick={() => { setChecked(true); status.refresh(); }}>Check connection</Button></div>
+      {checked && status.error && <ErrorState message={status.error} retry={status.refresh} />}
+      {checked && status.data && <p role="status">{status.data.detail}{status.data.online && ' · ' + status.data.host + ':' + status.data.port}</p>}
+      {checked && !!models.length && <ul className="v9-models">{models.map(model => <li key={model.name}><strong>{model.name}</strong> {model.bytes ? '· ' + (model.bytes / 2 ** 30).toFixed(2) + ' GiB' : ''} {model.quantization || ''} {model.ready === undefined ? '' : model.ready ? 'Installed and ready' : 'Unavailable'} <span className="muted">{model.license}</span></li>)}</ul>}
+    </section>;
+}
+
+function WorkflowEditor({ initial, slug, assets, onQueued }: EditorProps & { initial: Workflow }) {
+  const draft = useDraft(initial, slug, 'workflow', onQueued);
+  const connection = useProvider();
+  const { provider, status } = connection;
+  const [result, setResult] = useState('');
   const models = status.data?.models || [];
   const setNodes = (nodes: Node[]) => draft.change({ ...draft.value, nodes });
   function add(operation: Node['operation']) {
@@ -56,15 +87,7 @@ function WorkflowEditor({ initial, slug, assets, onQueued }: EditorProps & { ini
     catch (error) { notify((error as Error).message, true); }
   }
   return <div className="stack">
-    <section className="panel stack compact" aria-label="Local providers"><h2>Local providers</h2>
-      <Field label="Provider"><select value={provider} onChange={event => { select(event.target.value); setChecked(false); }}>
-        <option value="ollama">Ollama</option><option value="llama">llama.cpp</option><option value="comfyui">ComfyUI</option><option value="open-higgsfield">Open-Higgsfield</option>
-      </select></Field>
-      <div><Button busy={status.refreshing} onClick={() => { setChecked(true); status.refresh(); }}>Check connection</Button></div>
-      {checked && status.error && <ErrorState message={status.error} retry={status.refresh} />}
-      {checked && status.data && <p role="status">{status.data.detail}{status.data.online && ' · ' + status.data.host + ':' + status.data.port}</p>}
-      {checked && !!models.length && <ul className="v9-models">{models.map(model => <li key={model.name}><strong>{model.name}</strong> {model.bytes ? '· ' + (model.bytes / 2 ** 30).toFixed(2) + ' GiB' : ''} {model.quantization || ''} {model.ready === undefined ? '' : model.ready ? 'Installed and ready' : 'Unavailable'} <span className="muted">{model.license}</span></li>)}</ul>}
-    </section>
+    <ProviderPanel connection={connection} />
     <div className="actions">
       <Button disabled={draft.value.nodes.length >= 8} onClick={() => add('analyze')}>Add reference analysis</Button>
       <Button disabled={draft.value.nodes.length >= 8} onClick={() => add('waveform')}>Add waveform</Button>
@@ -184,7 +207,7 @@ function CueEditor({ initial, slug, onQueued }: EditorProps & { initial: Cues })
 export function ObjectStudio() {
   const defaults = { pitch: 26, yaw: -34, zoom: 1, shade: .82, color: '#A991FA' };
   const [view, setView] = useState(defaults);
-  return <div className="editor-grid">
+  return <EditorPanels>
     <div className="v9-object-stage" role="img" aria-label="3D cube preview"><div className="v9-cube" style={{
       color: view.color, transform: 'rotateX(' + view.pitch + 'deg) rotateY(' + view.yaw + 'deg) scale(' + view.zoom + ')',
     }}>{[0, 1, 2, 3, 4, 5].map(face => <div className={'v9-face face-' + face} key={face} style={{ filter: 'brightness(' + (view.shade + face * .055) + ')' }} />)}</div></div>
@@ -194,7 +217,7 @@ export function ObjectStudio() {
           step={key === 'zoom' || key === 'shade' ? .01 : 1} value={view[key]} onChange={event => setView({ ...view, [key]: Number(event.target.value) })} /></Field>)}
       <Field label="Material color"><input type="color" value={view.color} onChange={event => setView({ ...view, color: event.target.value })} /></Field>
       <div><Button onClick={() => setView(defaults)}>Reset view</Button></div></section>
-  </div>;
+  </EditorPanels>;
 }
 
 type EditingStyle = { name: string; title: string; version: string; license: string; provenance: string; description: string; notes: string; enabled: boolean };
