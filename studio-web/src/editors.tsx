@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowDown, ArrowUp, Clapperboard, Download, Plus, Save, Trash2 } from 'lucide-react';
-import { api, fileUrl, notify, projectPath, titleCase, useResource, type Catalog, type Engines, type Media, type Timeline } from './data';
+import { api, fileUrl, notify, projectPath, titleCase, useResource, type Catalog, type Operations, type Media, type Timeline } from './data';
 import { Button, Empty, Field } from './ui';
-import { Loading, Preview } from './media';
+import { Preview } from './media';
+import { Loading } from './ui';
 
 const clipTypes = /\.(mp4|mov|mkv|webm|png|jpe?g|webp)$/i;
 const audioTypes = /\.(wav|mp3|m4a|flac|mp4|mov|mkv|webm)$/i;
@@ -25,15 +26,15 @@ function Num({ value, change, min = 0, max, step = 'any' }: { value: number; cha
     }} />;
 }
 
-export function TimelineEditor({ slug, assets, engines, onQueued }: { slug: string; assets: Media[]; engines?: Engines; onQueued: () => void }) {
+export function TimelineEditor({ slug, assets, operations, onQueued }: { slug: string; assets: Media[]; operations?: Operations; onQueued: () => void }) {
   const resource = useResource<Timeline>(projectPath(slug) + '/timeline');
   return <Loading {...resource} retry={resource.refresh}>
-    {resource.data && <TimelineForm slug={slug} assets={assets} engines={engines} original={resource.data} onQueued={onQueued} />}
+    {resource.data && <TimelineForm slug={slug} assets={assets} operations={operations} original={resource.data} onQueued={onQueued} />}
   </Loading>;
 }
 
-function TimelineForm({ slug, assets, original, engines, onQueued }: {
-  slug: string; assets: Media[]; original: Timeline; engines?: Engines; onQueued: () => void;
+function TimelineForm({ slug, assets, original, operations, onQueued }: {
+  slug: string; assets: Media[]; original: Timeline; operations?: Operations; onQueued: () => void;
 }) {
   const [value, set] = useState(original);
   const [selected, choose] = useState(0);
@@ -150,10 +151,10 @@ function TimelineForm({ slug, assets, original, engines, onQueued }: {
       </div>)}
     </section>
     <div className="panel stack compact"><Field label="Export filename"><input required value={output} onChange={event => setOutput(event.target.value)} /></Field>
-      {engines && !engines.operations.timeline.available && <p className="muted">Rendering requires FFmpeg and ffprobe on PATH.</p>}
+      {operations && !operations.timeline.available && <p className="muted">Rendering requires FFmpeg and ffprobe on PATH.</p>}
       <div className="actions"><Button type="submit" value="save" busy={busy === 'save'} disabled={!!busy}><Save size={16} /> Save timeline</Button>
         <Button type="button" onClick={download}><Download size={16} /> Download manifest</Button>
-        <Button type="submit" value="render" variant="primary" busy={busy === 'render'} disabled={!!busy || !value.clips.length || !engines?.operations.timeline.available}><Clapperboard size={16} /> Render timeline</Button></div></div>
+        <Button type="submit" value="render" variant="primary" busy={busy === 'render'} disabled={!!busy || !value.clips.length || !operations?.timeline.available}><Clapperboard size={16} /> Render timeline</Button></div></div>
   </form>;
 }
 
@@ -163,16 +164,17 @@ const labels: Record<string, string> = { logo: 'Geometric logo starter', social:
   master: 'Loudness mastering', 'audio-extract': 'Extract audio', 'image-resize': 'Resize image',
   'video-trim': 'Trim video', 'video-convert': 'Convert video', grade: 'SDR grade', contact: 'Contact sheet', gif: 'Animated GIF' };
 
-export function RenderForm({ slug, options, assets, catalog, engines, onQueued }: {
-  slug: string; options: string[]; assets: Media[]; catalog?: Catalog; engines?: Engines; onQueued: () => void;
+export function RenderForm({ slug, options, assets, catalog, operations, onQueued, initialStyle }: {
+  slug: string; options: string[]; assets: Media[]; catalog?: Catalog; operations?: Operations; onQueued: () => void; initialStyle?: string;
 }) {
   const [operation, setOperation] = useState(options[0]);
   const [output, setOutput] = useState(options[0] + extensions[options[0]]);
   const [source, setSource] = useState('');
-  const [style, setStyle] = useState('hologram');
+  const [style, setStyle] = useState(initialStyle || '');
   const [busy, setBusy] = useState(false);
   const generated = ['logo', 'social', 'motion'].includes(operation);
-  const capability = engines?.operations[operation];
+  const capability = operations?.[operation];
+  const resolvedStyle = style || initialStyle || 'hologram';
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -195,9 +197,9 @@ export function RenderForm({ slug, options, assets, catalog, engines, onQueued }
     {operation === 'social' && <><Field label="Subtitle"><input name="subtitle" maxLength={240} /></Field>
       <Field label="Platform"><select name="preset" defaultValue="instagram-portrait">{Object.entries(catalog?.presets || {}).map(([key, preset]) =>
         <option key={key} value={key}>{titleCase(key)} · {preset.width} × {preset.height}</option>)}</select></Field></>}
-    {operation === 'motion' && <><Field label="Motion style"><select name="style" value={style} onChange={event => setStyle(event.target.value)}>
+    {operation === 'motion' && <><Field label="Motion style"><select name="style" value={resolvedStyle} onChange={event => setStyle(event.target.value)}>
       {catalog?.motion.map(item => <option key={item.id} value={item.id}>{titleCase(item.id || '')}</option>)}</select></Field>
-      {catalog?.motion.find(item => item.id === style)?.family === 'chart' && <Field label="Chart values (comma separated)"><input name="values" required placeholder="12, 24, 36" /></Field>}</>}
+      {catalog?.motion.find(item => item.id === resolvedStyle)?.family === 'chart' && <Field label="Chart values (comma separated)"><input name="values" required placeholder="12, 24, 36" /></Field>}</>}
     {['image-resize', 'video-convert'].includes(operation) && <div className="field-pair">
       <Field label="Width"><input type="number" name="width" min={2} max={4096} step={2} defaultValue={1080} required /></Field>
       <Field label="Height"><input type="number" name="height" min={2} max={4096} step={2} defaultValue={1920} required /></Field></div>}
@@ -207,6 +209,7 @@ export function RenderForm({ slug, options, assets, catalog, engines, onQueued }
     <Field label="Output filename"><input required value={output} onChange={event => setOutput(event.target.value)} /></Field>
     {capability && !capability.available && <p className="muted">This operation requires {capability.requires.join(' and ')} on PATH.</p>}
     {!generated && !assets.length && <p className="muted">Import a source file in Asset Library to begin.</p>}
-    <div><Button variant="primary" busy={busy} disabled={!capability?.available || (!generated && !assets.length)}><Clapperboard size={17} /> Start render</Button></div>
+    {generated && operation !== 'logo' && !catalog && <p role="status" className="muted">Loading render choices…</p>}
+    <div><Button variant="primary" busy={busy} disabled={!capability?.available || (!generated && !assets.length) || (generated && operation !== 'logo' && !catalog)}><Clapperboard size={17} /> Start render</Button></div>
   </form>;
 }

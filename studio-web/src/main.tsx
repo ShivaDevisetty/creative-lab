@@ -1,13 +1,14 @@
-import React, { useEffect, useState, type FormEvent } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Activity, ArrowDownToLine, ArrowUpRight, AudioLines, BookOpen, ChevronRight, Clapperboard, Cpu, Film, Folder, GalleryHorizontal, Image, LayoutDashboard, Layers3, Menu, PanelLeftClose, PanelLeftOpen, Plus, ScanLine, Search, Settings, Sparkles, Type, X } from 'lucide-react';
-import { motion, MotionConfig } from 'motion/react';
 import '@fontsource-variable/inter';
 import './style.css';
-import { api, entryName, fileUrl, notify, preferences, projectPath, titleCase, useResource, useStudio, type Catalog, type Engines, type Entry, type Job, type Media, type Preferences, type Project } from './data';
-import { Button, Empty, ErrorState, Field, Modal } from './ui';
-import { Loading, MediaLibrary } from './media';
-import { RenderForm, TimelineEditor } from './editors';
+import { api, entryName, fileUrl, notify, preferences, projectPath, titleCase, useQueue, useResource, useStudio, type Catalog, type Engines, type Entry, type Job, type Media, type Operations, type Preferences, type Project } from './data';
+import { Button, Empty, ErrorState, Field, Loading, Modal, Skeleton } from './ui';
+
+const MediaLibrary = lazy(() => import('./media').then(module => ({ default: module.MediaLibrary })));
+const RenderForm = lazy(() => import('./editors').then(module => ({ default: module.RenderForm })));
+const TimelineEditor = lazy(() => import('./editors').then(module => ({ default: module.TimelineEditor })));
 
 const groups = [
   [['Overview', LayoutDashboard], ['Projects', Folder], ['Creative Workspace', Layers3], ['Asset Library', GalleryHorizontal]],
@@ -45,26 +46,57 @@ function App() {
   const [palette, setPalette] = useState(false);
   const [query, setQuery] = useState('');
   const [mobile, setMobile] = useState(false);
-  const [jobs, setJobs] = useState<Job[]>([]);
-  const [connection, setConnection] = useState('Connecting');
-  const [jobError, setJobError] = useState('');
+  const mobileToggle = useRef<HTMLButtonElement | null>(null);
+  const drawer = useRef<HTMLElement | null>(null);
   const prefs = useStudio(state => state.prefs);
-  const notices = useStudio(state => state.notices);
-  const dismiss = useStudio(state => state.dismiss);
+  const activeCount = useQueue(state => state.jobs.filter(job => job.status === 'running' || job.status === 'queued').length);
   const projects = useResource<Project[]>('/projects');
-  const catalog = useResource<Catalog>('/catalog');
-  const engines = useResource<Engines>('/engines');
+  const useTools = ['Audio Studio', 'Image Studio', 'Logo Studio', 'Video Editor', 'Motion Graphics', 'Social Media Studio'].includes(page);
+  const useCatalog = ['Motion Graphics', 'Social Media Studio', 'Styles and Templates', 'Fonts and Icons', 'Prompt Library', 'Engine Manager'].includes(page);
+  const catalog = useResource<Catalog>('/catalog', useCatalog);
+  const operations = useResource<Operations>('/operations', useTools);
+  const engines = useResource<Engines>('/engines?refresh=true', page === 'Engine Manager');
   const settings = useResource<Preferences>('/preferences');
   const project = projects.data?.find(item => item.slug === prefs.project && !item.archived);
   const slug = project?.slug || '';
-  const files = useResource<Media[]>(slug ? projectPath(slug) + '/assets' : null);
+  const files = useResource<Media[]>(slug ? projectPath(slug) + '/assets' : null, useTools);
 
   function navigate(next: Page) {
     window.location.hash = pageId(next);
     setPage(next);
     setPalette(false);
     setMobile(false);
+    requestAnimationFrame(() => {
+      window.scrollTo(0, 0);
+      document.getElementById('workspace-content')?.focus({ preventScroll: true });
+    });
   }
+
+  function dismissDrawer() {
+    setMobile(false);
+    requestAnimationFrame(() => mobileToggle.current?.focus());
+  }
+
+  useEffect(() => {
+    if (!mobile) return;
+    drawer.current?.querySelector<HTMLButtonElement>('.brand')?.focus();
+    const narrow = window.matchMedia('(max-width: 780px)');
+    const resize = () => { if (!narrow.matches) setMobile(false); };
+    const trap = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') dismissDrawer();
+      if (event.key !== 'Tab') return;
+      const buttons = drawer.current?.querySelectorAll('button:not(:disabled)');
+      if (!buttons?.length) return;
+      const first = buttons[0] as HTMLButtonElement;
+      const last = buttons[buttons.length - 1] as HTMLButtonElement;
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    narrow.addEventListener('change', resize);
+    document.addEventListener('keydown', trap);
+    return () => { narrow.removeEventListener('change', resize); document.removeEventListener('keydown', trap); };
+  }, [mobile]);
+
   useEffect(() => {
     const hash = () => setPage(fromHash());
     const keys = (event: KeyboardEvent) => {
@@ -86,27 +118,27 @@ function App() {
   }, [prefs.theme]);
   useEffect(() => {
     const stream = new EventSource('/api/jobs/events');
-    stream.onopen = () => { setConnection('Local'); setJobError(''); };
-    stream.onmessage = event => setJobs(JSON.parse(event.data));
-    stream.onerror = () => { setConnection('Reconnecting'); setJobError('Live updates disconnected. Studio is reconnecting.'); };
+    stream.onopen = () => useQueue.setState({ connection: 'Local' });
+    stream.onmessage = event => useQueue.setState({ jobs: JSON.parse(event.data) as Job[] });
+    stream.onerror = () => useQueue.setState({ connection: 'Reconnecting' });
     return () => stream.close();
   }, []);
 
 
-  const activeCount = jobs.filter(job => job.status === 'running' || job.status === 'queued').length;
-  const openProject = (id: string) => { preferences({ project: id }); navigate('Creative Workspace'); };
+   const openProject = (id: string) => { preferences({ project: id }); navigate('Creative Workspace'); };
   const onQueued = () => navigate('Render Queue');
   const requiresProject = (view: React.ReactNode) =>
     <Loading {...projects} retry={projects.refresh}>{project ? view : <Empty title="Open a project" detail="Choose a project to work with its assets and settings.">
       <Button variant="primary" onClick={() => navigate('Projects')}>Browse projects</Button></Empty>}</Loading>;
   const withAssets = (view: React.ReactNode) => <Loading {...files} retry={files.refresh}>{view}</Loading>;
   const renderForm = (options: string[]) => requiresProject(withAssets(<RenderForm key={slug + page} slug={slug} assets={files.data || []}
-    engines={engines.data} catalog={catalog.data} options={options} onQueued={onQueued} />));
+    operations={operations.data} catalog={catalog.data} options={options} onQueued={onQueued}
+    initialStyle={catalog.data?.motion.find(item => entryName(item) === project?.selections.motion)?.id} />));
   const catalogView = (sections: { title: string; key: string; entries: Entry[] }[]) =>
     <Loading {...catalog} retry={catalog.refresh}><CatalogView sections={sections} project={project} refresh={projects.refresh} /></Loading>;
   let content: React.ReactNode;
   switch (page) {
-    case 'Overview': content = <Overview projects={projects.data || []} jobs={jobs} active={activeCount} create={() => setCreate(true)} open={openProject} navigate={navigate} />; break;
+    case 'Overview': content = <Loading {...projects} retry={projects.refresh}><Overview projects={projects.data || []} active={activeCount} create={() => setCreate(true)} open={openProject} navigate={navigate} /></Loading>; break;
     case 'Projects': content = <Loading {...projects} retry={projects.refresh}><Projects items={projects.data || []} open={openProject} refresh={projects.refresh} /></Loading>; break;
     case 'Creative Workspace': content = requiresProject(project && <Workspace project={project} refresh={projects.refresh} />); break;
     case 'Asset Library': content = requiresProject(<MediaLibrary key={slug} slug={slug} onAssetsChanged={files.refresh} />); break;
@@ -115,7 +147,7 @@ function App() {
     case 'Motion Graphics': content = <div className="stack">{renderForm(['motion'])}{catalogView([{ title: 'Motion gallery', key: 'motion', entries: catalog.data?.motion || [] }])}</div>; break;
     case 'Audio Studio': content = renderForm(['master', 'audio-extract']); break;
     case 'Social Media Studio': content = <div className="stack">{renderForm(['social'])}{project && <section className="stack"><h2>Feed preview</h2><MediaLibrary key={slug} slug={slug} feed /></section>}</div>; break;
-    case 'Video Editor': content = <div className="stack">{requiresProject(withAssets(<TimelineEditor key={slug} slug={slug} assets={files.data || []} engines={engines.data} onQueued={onQueued} />))}
+    case 'Video Editor': content = <div className="stack">{requiresProject(withAssets(<TimelineEditor key={slug} slug={slug} assets={files.data || []} operations={operations.data} onQueued={onQueued} />))}
       {project && <details className="panel"><summary>Video processing tools</summary>{renderForm(['video-trim', 'video-convert', 'grade', 'contact', 'gif'])}</details>}</div>; break;
     case 'Styles and Templates': content = catalogView([
       { title: 'Visual styles', key: 'style', entries: catalog.data?.styles || [] },
@@ -128,7 +160,7 @@ function App() {
       try { await navigator.clipboard.writeText(catalog.data?.prompts || ''); notify('Original briefs copied'); }
       catch { notify('Clipboard unavailable. Select and copy the text below.', true); }
     }}>Copy original briefs</Button><pre>{catalog.data?.prompts}</pre><details><summary>Prompt references</summary><pre>{JSON.stringify(catalog.data?.references, null, 2)}</pre></details></div></Loading>; break;
-    case 'Render Queue': content = <JobQueue jobs={jobs} error={jobError} slug={slug} />; break;
+    case 'Render Queue': content = <JobQueue slug={slug} />; break;
     case 'Engine Manager': content = <div className="stack"><Loading {...engines} retry={engines.refresh}><EnginePanel data={engines.data} refresh={engines.refresh} /></Loading>
       {catalogView([{ title: 'Engine catalog', key: 'engine', entries: catalog.data?.engines || [] }])}
       {project && <Records slug={slug} />}</div>; break;
@@ -137,42 +169,45 @@ function App() {
       onChange={event => preferences({ theme: event.target.value as Preferences['theme'] })}><option value="system">Follow system</option><option value="dark">Dark</option><option value="light">Light</option></select></Field>
       <label className="check-label"><input type="checkbox" checked={prefs.collapsed} onChange={event => preferences({ collapsed: event.target.checked })} /> Collapse desktop sidebar</label></div></Loading>; break;
   }
-  return <MotionConfig reducedMotion="user">
+  return <>
     <div className={'app ' + (prefs.collapsed ? 'collapsed ' : '') + (mobile ? 'mobile-open' : '')}>
-      <a className="skip" href="#workspace-content">Skip to content</a>
-      {mobile && <button className="mobile-overlay" aria-label="Close navigation" onClick={() => setMobile(false)} />}
-      <aside className="sidebar">
-        <button className="brand" onClick={() => navigate('Overview')} aria-label="Creative Lab home"><span className="brand-mark"><Layers3 size={22} /></span>
-          <span className="brand-text">Creative Lab<small>STUDIO</small></span></button>
+      <a className="skip" href="#workspace-content" onClick={event => {
+        event.preventDefault();
+        document.getElementById('workspace-content')?.focus();
+      }}>Skip to content</a>
+      {mobile && <div className="mobile-overlay" aria-hidden="true" onClick={dismissDrawer} />}
+      <aside className="sidebar" ref={drawer} id="studio-sidebar"
+        role={mobile ? 'dialog' : undefined} aria-modal={mobile || undefined} aria-label="Studio menu">
+        <button className="brand" onClick={() => navigate('Overview')} aria-label="Creative Lab Studio home"><span className="brand-mark"><Layers3 size={22} /></span>
+          <span className="brand-text">Creative Lab{' '}<small>STUDIO</small></span></button>
+        {mobile && <Button className="drawer-close" aria-label="Close navigation" onClick={dismissDrawer}><X size={18} /></Button>}
         <nav aria-label="Studio navigation">{groups.map((group, index) => <div className="nav-group" key={index}>
           <div className="nav-label">{['Workspace', 'Production', 'Library', 'System'][index]}</div>
           {group.map(([item, Icon]) => <button key={item} className={'nav-item ' + (item === page ? 'active' : '')} onClick={() => navigate(item)}
-            title={item} aria-current={item === page ? 'page' : undefined}><Icon size={17} /><span>{item}</span>{item === 'Render Queue' && activeCount > 0 && <b>{activeCount}</b>}</button>)}</div>)}</nav>
+            aria-label={item} title={item} aria-current={item === page ? 'page' : undefined}><Icon size={17} /><span>{item}</span>{item === 'Render Queue' && activeCount > 0 && <b aria-hidden="true">{activeCount}</b>}</button>)}</div>)}</nav>
         <div className="sidebar-footer"><span className="status-dot" /><span className="brand-text">Local workspace</span></div>
       </aside>
-      <div className="shell">
+      <div className="shell" inert={mobile || undefined}>
         <header className="topbar">
           <Button variant="ghost" className="desktop-menu" aria-label={prefs.collapsed ? 'Expand navigation' : 'Collapse navigation'} onClick={() => preferences({ collapsed: !prefs.collapsed })}>
             {prefs.collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</Button>
-          <Button variant="ghost" className="mobile-menu" aria-label="Open navigation" onClick={() => setMobile(true)}><Menu size={19} /></Button>
+          <Button ref={mobileToggle} variant="ghost" className="mobile-menu" aria-label="Open navigation" aria-expanded={mobile} aria-controls="studio-sidebar" onClick={() => setMobile(true)}><Menu size={19} /></Button>
           <nav aria-label="Breadcrumb" className="breadcrumb"><button onClick={() => navigate('Overview')}>Studio</button><ChevronRight size={14} /><span>{page}</span></nav>
           <div className="top-actions">
             <select aria-label="Active project" value={slug} onChange={event => preferences({ project: event.target.value })}>
               <option value="">Select project</option>{projects.data?.filter(item => !item.archived).map(item => <option key={item.slug} value={item.slug}>{item.title}</option>)}</select>
-            <Button aria-label="Open command palette" onClick={() => { setQuery(''); setPalette(true); }}><Search size={16} /><kbd>Ctrl K</kbd></Button>
+            <Button title="Open command palette (Ctrl K)" aria-keyshortcuts="Control+K Meta+K" onClick={() => { setQuery(''); setPalette(true); }}><Search size={16} aria-hidden />Commands</Button>
           </div>
         </header>
         <main id="workspace-content" tabIndex={-1}>
-          <motion.div className="page" key={page} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .18 }}>
+          <div className="page" key={page}>
             <div className="page-heading"><div><h1>{page}</h1><p>{descriptions[page]}</p></div>
               {(page === 'Overview' || page === 'Projects') && <Button variant="primary" onClick={() => setCreate(true)}><Plus size={17} /> New project</Button>}</div>
-            {page === 'Overview' && projects.error && <ErrorState message={projects.error} retry={projects.refresh} />}
-            {['Audio Studio', 'Image Studio', 'Logo Studio', 'Video Editor', 'Motion Graphics', 'Social Media Studio'].includes(page) && engines.error &&
-              <ErrorState message={engines.error} retry={engines.refresh} />}
-            {content}
-          </motion.div>
+            {useTools && operations.error && <ErrorState message={operations.error} retry={operations.refresh} />}
+            <ViewBoundary key={page}><Suspense fallback={<Skeleton />}>{content}</Suspense></ViewBoundary>
+          </div>
         </main>
-        <footer className="footer"><span>Creative Lab V8</span><span><span className={'status-dot ' + (connection === 'Local' ? '' : 'waiting')} />{connection}</span></footer>
+        <ConnectionStatus />
       </div>
     </div>
     <CreateProject open={create} close={() => setCreate(false)} created={id => { projects.refresh(); openProject(id); }} />
@@ -187,14 +222,35 @@ function App() {
         {!allPages.some(([item]) => item.toLowerCase().includes(query.toLowerCase())) && !'new project'.includes(query.toLowerCase()) && <p className="muted">No matching commands</p>}
       </div>
     </Modal>
-    <div className="toasts" aria-live="polite">{notices.map(item => <div className={item.error ? 'toast failed' : 'toast'} key={item.id}>
-      <span>{item.message}</span><Button variant="ghost" aria-label="Dismiss notification" onClick={() => dismiss(item.id)}><X size={16} /></Button></div>)}</div>
-  </MotionConfig>;
+    <Notifications />
+  </>;
 }
 
-function Overview({ projects, jobs, active, create, open, navigate }: {
-  projects: Project[]; jobs: Job[]; active: number; create: () => void; open: (id: string) => void; navigate: (page: Page) => void;
+class ViewBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (this.state.failed) return <ErrorState message="This Studio view could not load. Reload to recover the local session." retry={() => window.location.reload()} />;
+    return this.props.children;
+  }
+}
+
+function Notifications() {
+  const notices = useStudio(state => state.notices);
+  const dismiss = useStudio(state => state.dismiss);
+  return <div className="toasts" aria-live="polite">{notices.map(item => <div className={item.error ? 'toast failed' : 'toast'} key={item.id}>
+    <span>{item.message}</span><Button variant="ghost" aria-label="Dismiss notification" onClick={() => dismiss(item.id)}><X size={16} /></Button></div>)}</div>;
+}
+
+function ConnectionStatus() {
+  const connection = useQueue(state => state.connection);
+  return <footer className="footer"><span>Creative Lab V8.1</span><span role="status"><span className={'status-dot ' + (connection === 'Local' ? '' : 'waiting')} />{connection}</span></footer>;
+}
+
+function Overview({ projects, active, create, open, navigate }: {
+  projects: Project[]; active: number; create: () => void; open: (id: string) => void; navigate: (page: Page) => void;
 }) {
+  const completed = useQueue(state => state.jobs.filter(job => job.status === 'done').length);
   const openProjects = projects.filter(item => !item.archived);
   return <div className="stack">
     <section className="hero"><div><div className="hero-label"><span className="status-dot" /> Local production</div><h2>Your creative workspace.</h2>
@@ -202,7 +258,7 @@ function Overview({ projects, jobs, active, create, open, navigate }: {
       <Button variant="primary" onClick={() => openProjects[0] ? open(openProjects[0].slug) : create()}>{openProjects.length ? 'Open workspace' : 'Create a project'} <ArrowUpRight size={16} /></Button></div>
       <div className="hero-art" aria-hidden="true"><i /><i /><i /><Layers3 size={110} strokeWidth={.7} /></div></section>
     <div className="stat-grid">{([['Active projects', openProjects.length, Folder, 'Projects'], ['Queued or running', active, Activity, 'Render Queue'],
-      ['Completed renders', jobs.filter(job => job.status === 'done').length, Clapperboard, 'Render Queue']] as const).map(([name, count, Icon, target]) =>
+      ['Completed renders', completed, Clapperboard, 'Render Queue']] as const).map(([name, count, Icon, target]) =>
       <button className="panel stat" key={name} onClick={() => navigate(target)}><span><Icon size={18} />{name}</span><strong>{count}</strong></button>)}</div>
     <div className="section-heading"><h2>Projects</h2><Button variant="ghost" onClick={() => navigate('Projects')}>View all <ChevronRight size={15} /></Button></div>
     {!openProjects.length ? <Empty title="No projects yet" detail="Create a project to start with a brief and a dedicated asset library." /> :
@@ -254,7 +310,7 @@ function Projects({ items, open, refresh }: { items: Project[]; open: (id: strin
     finally { setBusy(false); }
   }
   return !items.length ? <Empty title="No projects yet" detail="Use New project to create your first workspace." /> :
-    <div className="stack compact">{items.map(item => <div className="file-row" key={item.slug}><Folder size={20} />
+    <div className="stack compact">{[...items].sort((a, b) => Number(!!a.archived) - Number(!!b.archived) || a.title.localeCompare(b.title)).map(item => <div className="file-row" key={item.slug}><Folder size={20} />
       <div className="grow"><strong>{item.title}</strong><div className="muted">{item.slug}{item.archived ? ' · Archived' : ''}</div></div>
       {!item.archived && <Button onClick={() => open(item.slug)}>Open</Button>}
       <Button variant="ghost" onClick={() => choose(item)}>{item.archived ? 'Restore' : 'Archive'}</Button></div>)}
@@ -317,7 +373,13 @@ function CatalogView({ sections, project, refresh }: { sections: { key: string; 
       <pre>{JSON.stringify(detail?.recipe || detail, null, 2)}</pre></Modal></div>;
 }
 
-function JobQueue({ jobs, error, slug }: { jobs: Job[]; error: string; slug: string }) {
+function JobQueue({ slug }: { slug: string }) {
+  const jobs = useQueue(state => state.jobs);
+  const connection = useQueue(state => state.connection);
+  const [status, setStatus] = useState('');
+  const [onlyProject, setOnlyProject] = useState(false);
+  const [limit, setLimit] = useState(25);
+  const visible = jobs.filter(job => (!status || job.status === status) && (!onlyProject || !slug || job.project === slug));
   const [cancel, setCancel] = useState<Job>();
   const [busy, setBusy] = useState('');
   const cli = useResource<unknown[]>(slug ? projectPath(slug) + '/cli-jobs' : null);
@@ -328,17 +390,28 @@ function JobQueue({ jobs, error, slug }: { jobs: Job[]; error: string; slug: str
     finally { setBusy(''); }
   }
   return <div className="stack">
-    {error && <ErrorState message={error} />}
-    {!jobs.length ? <Empty title="Queue is empty" detail="Start a render from a production workspace." /> : jobs.map(job => <article className="panel stack compact" key={job.id}>
-      <div className="section-heading"><div><h2>{job.output}</h2><p className="muted">{job.project} · {titleCase(job.spec.operation)}</p></div>
+    {connection === 'Connecting' && <Skeleton />}
+    {connection === 'Reconnecting' && <p role="status" className="panel muted">Live updates disconnected. Reconnecting to the last known job list.</p>}
+    {!!jobs.length && <div className="panel actions queue-filters">
+      <Field label="Job status"><select value={status} onChange={event => { setStatus(event.target.value); setLimit(25); }}>
+        <option value="">All statuses</option>{['queued', 'running', 'done', 'failed', 'cancelled'].map(value => <option key={value} value={value}>{titleCase(value)}</option>)}
+      </select></Field>
+      {slug && <label className="check-label"><input type="checkbox" checked={onlyProject} onChange={event => { setOnlyProject(event.target.checked); setLimit(25); }} /> Active project only</label>}
+      <span className="muted">{visible.length} jobs</span>
+    </div>}
+    {!visible.length && connection !== 'Connecting' && <Empty title={jobs.length ? 'No matching jobs' : 'Queue is empty'} detail={jobs.length ? 'Change the filters to see more jobs.' : 'Start a render from a production workspace.'} />}
+    {visible.slice(0, limit).map(job => <article className="panel stack compact job-card" key={job.id}>
+      <div className="section-heading"><div><h2 className="break-all">{job.output}</h2><p className="muted">{job.project} · {titleCase(job.spec.operation)}</p></div>
         <span className={'pill ' + job.status}>{titleCase(job.status)}</span></div>
       {job.status === 'running' && <div><p className="muted">{job.phase || 'Rendering'}</p>
         <progress aria-label={'Render progress for ' + job.output} max={1} value={job.progress ?? undefined} /></div>}
+      {job.started != null && <p className="muted job-timing">Wait {(job.started - job.created).toFixed(1)} s{job.finished != null && ' · Run ' + (job.finished - job.started).toFixed(1) + ' s'}</p>}
       {job.error && <ErrorState message={job.error} />}
       <div className="actions">{['running', 'queued'].includes(job.status) && <Button onClick={() => setCancel(job)}>Cancel render</Button>}
         {['failed', 'cancelled'].includes(job.status) && <Button busy={busy === job.id} onClick={() => action(job, 'retry')}>Retry render</Button>}
         {job.status === 'done' && <Button asChild><a href={fileUrl(job.project, 'exports', job.output) + '?download=true'}><ArrowDownToLine size={15} /> Download</a></Button>}</div>
     </article>)}
+    {visible.length > limit && <div><Button onClick={() => setLimit(count => count + 25)}>Show more jobs</Button></div>}
     {!!cli.data?.length && <details className="panel"><summary>CLI render records for {slug}</summary><pre>{JSON.stringify(cli.data, null, 2)}</pre></details>}
     {cli.error && <ErrorState message={cli.error} retry={cli.refresh} />}
     <Modal open={!!cancel} onOpenChange={open => !open && setCancel(undefined)} title="Cancel render?" description="The job can be retried from the queue.">

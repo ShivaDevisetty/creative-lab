@@ -9,6 +9,11 @@ __pycache__/
 vendor/
 
 .local-runtime/
+.agents/skills/review-animations/
+.agents/skills/ponytail/
+.agents/skills/e2e-testing/
+.agents/skills/impeccable/
+.agents/skills/ui-ux-pro-max/
 
 studio-web/node_modules/
 studio-web/dist/

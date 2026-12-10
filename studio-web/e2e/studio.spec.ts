@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 
 test('create a project, import media, render, validate and download', async ({ page }, info) => {
   const slug = 'v8-smoke-' + Date.now();
-  const title = 'V8 smoke ' + Date.now();
+  const title = 'V8.1 Verification ' + Date.now();
   const video = info.outputPath('clip.mp4');
   const audio = info.outputPath('tone.wav');
   const image = info.outputPath('still.png');
@@ -49,10 +50,17 @@ test('create a project, import media, render, validate and download', async ({ p
   await page.getByRole('button', { name: 'Add caption' }).click();
   await page.getByLabel('Caption 1').fill('Synthetic caption');
   await page.getByLabel('End (s)').fill('0.5');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath('timeline.png'), animations: 'disabled' });
   await page.getByRole('button', { name: 'Render timeline' }).click();
   await expect(page.getByRole('heading', { name: 'Render Queue', level: 1 })).toBeVisible();
   const timeline = page.locator('article').filter({ hasText: slug }).filter({ has: page.getByRole('heading', { name: 'timeline.mp4' }) });
   await expect(timeline.getByText('Done', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(timeline.getByText(/Wait .* Run /)).toBeVisible();
+  await page.getByLabel('Job status').selectOption('done');
+  await expect(timeline).toBeVisible();
+  await page.getByLabel('Job status').selectOption('');
+  await page.screenshot({ path: info.outputPath('render-queue.png'), animations: 'disabled' });
 
   await go('Logo Studio');
   await page.getByLabel('Brand name').fill('V8 Studio');
@@ -143,4 +151,34 @@ test('create a project, import media, render, validate and download', async ({ p
   await page.getByRole('button', { name: 'Open navigation' }).click();
   await go('Projects');
   await expect(page.getByRole('button', { name: 'Open navigation' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await expect(page.getByRole('dialog', { name: 'Studio menu' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Open navigation' })).toBeFocused();
+  await page.screenshot({ path: info.outputPath('mobile-projects.png'), animations: 'disabled' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('.sidebar')).toHaveCSS('transition-duration', '0s');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await go('Asset Library');
+  await page.getByLabel('Filter files').fill('no match');
+  await expect(page.getByText('No matching files')).toBeVisible();
+  await page.getByLabel('Filter files').fill('clip');
+  await expect(page.getByRole('button', { name: 'Preview clip.mp4' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Preview tone.wav' })).toHaveCount(0);
+
+  const findings: { screen: string; rule: string; elements: unknown[] }[] = [];
+  for (const name of ['Overview', 'Projects', 'Creative Workspace', 'Asset Library', 'Image Studio', 'Logo Studio',
+    'Video Editor', 'Motion Graphics', 'Audio Studio', 'Social Media Studio', 'Styles and Templates', 'Fonts and Icons',
+    'Prompt Library', 'Render Queue', 'Engine Manager', 'Exports', 'Settings']) {
+    await go(name);
+    await expect(page.getByRole('status', { name: 'Loading content' })).toHaveCount(0);
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    findings.push(...results.violations.map(({ id, nodes }) => ({ screen: name, rule: id, elements: nodes.map(node => node.target) })));
+  }
+  expect(findings).toEqual([]);
+  await go('Overview');
+  await page.screenshot({ path: info.outputPath('overview.png'), animations: 'disabled' });
 });

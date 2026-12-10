@@ -1,9 +1,15 @@
-# Capabilities and boundaries
+# Creative Lab capabilities
 
-Built-in: isolated workspaces, explicit skill routing, structured plans, SVG geometric logo starter, deterministic animated MP4/GIF demo with FFmpeg, technical probing and ZIP packaging. Agents may write original custom SVG, scenes, HTML and scripts for specific briefs. These built-ins do not constitute a full professional editing suite.
+| Surface | Implemented |
+| --- | --- |
+| Studio workspace | Projects, briefs, media assets, reference catalogs, timeline drafts, render queue, exports and persistent preferences |
+| Browser production | Image resize, geometric SVG logo starters, SVG social cards, bundled procedural motion, video trim and convert, SDR grade, GIFs, contact sheets, audio extraction and mastering, and timeline rendering with audio and captions |
+| CLI production | Isolated projects and plans, fixed FFmpeg and SVG adapters, deterministic previews, technical inspection and ZIP packaging |
+| Optional CLI engines | Blender, Piper, whisper.cpp and reviewed Remotion, HyperFrames and ComfyUI workflows when configured |
+| Content planning | Hook diagnostics, estimated script timing, brief and storyboard templates, and platform presets |
 
-Optional tools (not installed by this repo): Blender for 3D, Remotion for composited video, Inkscape for vector/raster exports, Pillow/ImageMagick for images, Whisper for transcription, ComfyUI for local models. Check licenses, hardware, versions and availability before installing or running. Native ChatGPT/Gemini generation depends on product access; no automatic API access or subscription sharing is provided.
+Studio displays existing local model and approval records. Verify the required tools, model versions and rights before using optional engines. Catalog selections record project preferences. Runtime operation availability appears separately in the browser.
 
-Instagram, Facebook, YouTube, TikTok, WhatsApp, Snapchat, Pinterest, LinkedIn, X, web and app icon presets are target dimensions only. Recheck current official upload restrictions and platform safe areas for a release.
+The timeline supports sequential clips, audio overlays and caption burn-in. Native playback depends on browser codec support. Realtime multitrack compositing, advanced animated captions, automatic beat detection and complete generative reel production are outside current Studio scope. Studio starts no external generation, downloads or publishing automatically.
 
-The previously supplied video toolkit was not redistributed because vendor licensing was unverified. The CLI is an independent original implementation. No licenses for third-party assets are implied. Review before public release.
+Platform dimensions are targets. Verify platform restrictions, safe areas and asset rights for each release.

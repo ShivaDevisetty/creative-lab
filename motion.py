@@ -125,14 +125,14 @@ def render(project,style,title,values,seconds,*,output_name=None,progress=None):
         d=Path(d)
         for i in range(n):
             (d/f"frame-{i:05}.svg").write_text(svg(style,title,(i+1)/n,values),encoding="utf-8")
-            if progress and (i+1)%fps==0: progress(i+1,n+2,"Prepared motion frames")
+            if progress and (i+1)%fps==0: progress(i+1,n,"Preparing SVG frames")
         pattern = "frame-%05d.svg"
         if backend == "resvg":
-            if progress: progress(n,n+2,"Rasterizing generated frames")
+            if progress: progress(None,None,"Rasterizing generated frames")
             subprocess.run(["node", ROOT / "studio-web/rasterize.mjs", d, str(n)],
                            check=True, capture_output=True, text=True, timeout=600)
             pattern = "frame-%05d.png"
-        if progress: progress(n+1,n+2,"Encoding motion")
+        if progress: progress(None,None,"Encoding motion")
         tmp=d/"preview.mp4"
         subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-n","-framerate",str(fps),"-i",str(d/pattern),"-c:v","libx264","-pix_fmt","yuv420p","-movflags","+faststart",str(tmp)],check=True,timeout=600)
         info=json.loads(subprocess.run(["ffprobe","-v","error","-show_streams","-of","json",str(tmp)],capture_output=True,text=True,check=True,timeout=30).stdout)

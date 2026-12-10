@@ -1,12 +1,15 @@
-"""Local-only Creative Lab V8 HTTP application."""
+"""Local-only Creative Lab Studio HTTP application."""
 import asyncio
+import hashlib
 import json
 import os
 import secrets
 import shutil
 import subprocess
 import tempfile
+import time
 from contextlib import asynccontextmanager
+from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
@@ -164,6 +167,7 @@ def write_text(path, text):
             temp.unlink(missing_ok=True)
 
 
+@lru_cache(maxsize=1)
 def catalog():
     return {
         "styles": read_json(ROOT / "resources/styles.json"),
@@ -224,7 +228,7 @@ def create_app(database=None):
             valid_host = False
         origin = request.headers.get("origin")
         if (not valid_host or (origin and origin != f"{request.url.scheme}://{host}")
-                or request.headers.get("sec-fetch-site") == "cross-site"):
+                or request.headers.get("sec-fetch-site", "none") not in {"same-origin", "none"}):
             return JSONResponse({"detail": "Use the local Studio origin"}, status_code=403)
         path = request.url.path
         if path.startswith("/api/") and not secrets.compare_digest(request.cookies.get("studio_session", ""), token):
@@ -262,12 +266,20 @@ def create_app(database=None):
             response = JSONResponse({"detail": "Build the frontend with npm run build in studio-web"}, status_code=503)
         else:
             response = FileResponse(DIST / "index.html", headers={"Cache-Control": "no-store"})
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; media-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+        )
         response.set_cookie("studio_session", token, httponly=True, samesite="strict")
         return response
 
+    @lru_cache(maxsize=1)
+    def catalog_bytes():
+        return json.dumps(catalog(), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
     @app.get("/api/catalog")
     def get_catalog():
-        return catalog()
+        return Response(catalog_bytes(), media_type="application/json")
 
     @app.get("/api/motion-previews/{style}")
     def motion_preview(style: str):
@@ -276,15 +288,26 @@ def create_app(database=None):
         return Response(motion.svg(style, "", values=(12, 24, 36)), media_type="image/svg+xml",
                         headers={"Content-Security-Policy": "sandbox; default-src 'none'"})
 
-    @app.get("/api/engines")
-    def engines():
-        return {**engine_manager.doctor(), "operations": {name: {
-            "available": all(shutil.which(tool) for tool in render.TOOLS.get(name, ()))
+    @app.get("/api/operations")
+    def operations():
+        available = {tool: bool(shutil.which(tool)) for tool in ("ffmpeg", "ffprobe")}
+        return {name: {
+            "available": all(available[tool] for tool in render.TOOLS.get(name, ()))
                          and (name != "motion" or bool(motion.motion_backend())),
             "requires": [*render.TOOLS.get(name, ()), *(["an SVG decoder or installed Studio frontend dependencies"]
                          if name == "motion" else [])],
-        } for name in sorted(set(render.SUFFIXES) - {"svg-raster"})},
-            "optional": {name: bool(shutil.which(name)) for name in ("piper", "whisper-cli", "blender", "inkscape")}}
+        } for name in sorted(set(render.SUFFIXES) - {"svg-raster"})}
+
+    @lru_cache(maxsize=1)
+    def engine_snapshot(window):
+        return {**engine_manager.doctor(), "operations": operations(),
+                "optional": {name: bool(shutil.which(name)) for name in ("piper", "whisper-cli", "blender", "inkscape")}}
+
+    @app.get("/api/engines")
+    def engines(refresh: bool = False):
+        if refresh:
+            engine_snapshot.cache_clear()
+        return engine_snapshot(int(time.monotonic() // 30))
 
     @app.get("/api/projects")
     def projects():
@@ -342,18 +365,21 @@ def create_app(database=None):
         target = safe_file(slug, "source", name)
         if target.suffix.lower() not in render.MEDIA or not file.size or file.size > MAX_UPLOAD:
             raise ValueError("Choose a supported image, video or audio file up to 256 MiB")
+        digest = hashlib.sha256()
         with tempfile.TemporaryDirectory(dir=target.parent) as directory:
             temporary = Path(directory) / name
             with temporary.open("xb") as handle:
-                shutil.copyfileobj(file.file, handle)
+                for chunk in iter(lambda: file.file.read(1024 * 1024), b""):
+                    handle.write(chunk)
+                    digest.update(chunk)
             check_media(temporary)
             os.link(temporary, target)
-        return {"name": name, "bytes": target.stat().st_size, "sha256": production.digest(target)}
+        return {"name": name, "bytes": file.size, "sha256": digest.hexdigest()}
 
     @app.delete("/api/projects/{slug}/assets/{name}")
     def remove_asset(slug: str, name: str):
         with queue().lock:
-            if any(job["project"] == slug and job["status"] in {"queued", "running"} for job in queue().list()):
+            if queue().has_active(slug):
                 raise ValueError("Wait for active project renders before removing assets")
             manifest = timeline(slug)
             if any(row.file == name for row in [*manifest.clips, *manifest.audio]):
@@ -395,12 +421,10 @@ def create_app(database=None):
     @app.post("/api/projects/{slug}/validate")
     def validate(slug: str):
         with queue().lock:
-            if any(job["project"] == slug and job["status"] in {"queued", "running"} for job in queue().list()):
+            if queue().has_active(slug):
                 raise ValueError("Wait for active renders before validation")
-            for path in studio.directory(local_project(slug), "exports").iterdir():
-                safe_file(slug, "exports", path.name)
-            report = studio.validate(slug)
-        return report
+            files = [safe_file(slug, "exports", item["name"]) for item in file_list(slug, "exports")]
+        return studio.validate(slug, files=files)
 
     @app.get("/api/projects/{slug}/records")
     def records(slug: str):
@@ -426,15 +450,19 @@ def create_app(database=None):
     @app.get("/api/jobs/events")
     async def events(request: Request):
         async def stream():
-            previous = ""
+            previous = -1
+            last_sent = time.monotonic()
             while not await request.is_disconnected():
-                data = json.dumps(await asyncio.to_thread(jobs))
-                if data != previous:
+                revision = queue().revision
+                if revision != previous:
+                    data = json.dumps(await asyncio.to_thread(jobs), separators=(",", ":"))
                     yield f"data: {data}\n\n"
-                    previous = data
-                else:
+                    previous = revision
+                    last_sent = time.monotonic()
+                elif time.monotonic() - last_sent >= 15:
                     yield ": keepalive\n\n"
-                await asyncio.sleep(.75)
+                    last_sent = time.monotonic()
+                await asyncio.sleep(.35)
         return StreamingResponse(stream(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"})
 
     def submit(slug, data, stored_manifest=None):
@@ -446,10 +474,13 @@ def create_app(database=None):
         missing = [tool for tool in render.TOOLS.get(operation, ()) if not shutil.which(tool)]
         if missing:
             raise ValueError("Install required tools and restart Studio: " + ", ".join(missing))
+        verify = None
         if operation == "timeline":
             manifest = Timeline.model_validate(stored_manifest) if stored_manifest else timeline(slug)
-            verify_timeline(slug, manifest, ready=True)
             params["timeline"] = manifest.model_dump()
+
+            def verify():
+                verify_timeline(slug, manifest, ready=True)
         elif operation == "motion":
             if data.style not in motion.STYLES or data.seconds > 30:
                 raise ValueError("Choose a bundled style and a duration of 1–30 seconds")
@@ -462,8 +493,9 @@ def create_app(database=None):
             if data.preset not in studio.PRESETS:
                 raise ValueError("Unknown platform preset")
         else:
-            check_media(safe_file(slug, "source", data.source))
-        return queue().submit(slug, {"operation": operation, "output": data.output, "params": params})
+            def verify():
+                check_media(safe_file(slug, "source", data.source))
+        return queue().submit(slug, {"operation": operation, "output": data.output, "params": params}, verify=verify)
 
     @app.post("/api/projects/{slug}/jobs", status_code=201)
     def start_job(slug: str, data: Job):

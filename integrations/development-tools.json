@@ -1,0 +1,138 @@
+{
+  "tools": [
+    {
+      "id": "impeccable",
+      "source": "https://github.com/pbakaus/impeccable",
+      "revision": "bd7958fb298fbef62e3810e09b40800268edbfde",
+      "license": "Apache-2.0",
+      "skill_path": ".agents/skills/impeccable",
+      "install": "Pinned source directory in .agents/skills",
+      "assistants": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "intended_use": "Accessibility, critique and responsive review",
+      "verification": "Installed; Node for optional upstream helpers"
+    },
+    {
+      "id": "review-animations",
+      "source": "https://github.com/emilkowalski/skills",
+      "revision": "8191efe18fc813cc77854c0b7dc10960d18130fa",
+      "license": "MIT",
+      "skill_path": "skills/review-animations",
+      "install": "Pinned source directory in .agents/skills",
+      "assistants": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "intended_use": "Interaction timing, performance and reduced motion",
+      "verification": "Installed; Markdown guidance"
+    },
+    {
+      "id": "context7",
+      "source": "https://github.com/upstash/context7",
+      "revision": "02e1bc114027159b90cdc106daf17b17babe87fc",
+      "license": "MIT",
+      "skill_path": null,
+      "install": "Reference or existing editor support",
+      "assistants": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "intended_use": "Version-specific library research",
+      "verification": "Public FastAPI and Playwright index reviewed; CLI requires Node 22.13+ and network"
+    },
+    {
+      "id": "ponytail",
+      "source": "https://github.com/DietrichGebert/ponytail",
+      "revision": "2f9ecb8af28c4a9382bf2004710a1b1078dc1ffb",
+      "license": "MIT",
+      "skill_path": "skills/ponytail",
+      "install": "Pinned source directory in .agents/skills",
+      "assistants": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "intended_use": "Reuse-first implementation and engineering review",
+      "verification": "Installed; Markdown guidance; no hooks or session logging"
+    },
+    {
+      "id": "e2e-testing",
+      "source": "https://github.com/affaan-m/ECC",
+      "revision": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "skill_path": "skills/e2e-testing",
+      "install": "Pinned source directory in .agents/skills",
+      "assistants": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "intended_use": "Browser workflow, regressions and evidence",
+      "verification": "Installed; selected testing workflow only; Playwright and Chromium for tests"
+    },
+    {
+      "id": "ui-ux-pro-max",
+      "source": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+      "revision": "95b29e8302d486bb41278b3e0d3602637d7e059a",
+      "license": "MIT",
+      "skill_path": ".claude/skills/ui-ux-pro-max",
+      "install": "Pinned source directory in .agents/skills",
+      "assistants": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "intended_use": "Design density, typography, contrast and control consistency",
+      "verification": "Installed; optional local search uses Python; assets have separate rights"
+    },
+    {
+      "id": "taste-skill",
+      "source": "https://github.com/Leonxlnx/taste-skill",
+      "revision": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+      "license": "MIT",
+      "skill_path": null,
+      "install": "Reference or existing editor support",
+      "assistants": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "intended_use": "Visual hierarchy and browser review",
+      "verification": "Pinned guidance reviewed; broader browser kit overlaps local tools and needs Node and Chromium"
+    },
+    {
+      "id": "graphify",
+      "source": "https://pypi.org/project/graphifyy/",
+      "revision": "0.9.129",
+      "license": "Apache-2.0",
+      "install": "Optional isolated Python environment without extras",
+      "assistants": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "intended_use": "Offline dependency analysis",
+      "verification": "Code-only extraction verified from 17 staged source files; Python 3.11.5–3.14"
+    },
+    {
+      "id": "typescript-language-server",
+      "source": "https://github.com/typescript-language-server/typescript-language-server",
+      "revision": "636002ef881026440c0c9df4168123e9e15a3764",
+      "license": "Apache-2.0",
+      "skill_path": null,
+      "install": "Reference or existing editor support",
+      "assistants": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "intended_use": "TypeScript diagnostics and navigation",
+      "verification": "Workspace TypeScript and tsc verified; VS Code provides built-in support; standalone LSP needs Node"
+    }
+  ]
+}

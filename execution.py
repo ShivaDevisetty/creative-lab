@@ -66,10 +66,10 @@ def timeline(project,manifest,output,*,progress=None):
             vf=f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps},tpad=stop_mode=clone:stop_duration={seconds}"
             ff(args+["-map","0:v:0","-vf",vf,"-t",str(seconds),"-an","-c:v","libx264","-threads","2","-pix_fmt","yuv420p",part])
             names.append(part.name)
-            if progress: progress(i+1,len(clips)+2,"Prepared clip "+str(i+1))
+            if progress: progress(i+1,len(clips),"Preparing clips ("+str(i+1)+"/"+str(len(clips))+")")
         (d/"concat.txt").write_text("".join("file '"+n+"'\n" for n in names),encoding="utf-8")
         ff(["-f","concat","-safe","1","-i","concat.txt","-c","copy","joined.mp4"],cwd=d)
-        if progress: progress(len(clips)+1,len(clips)+2,"Assembled clips")
+        if progress: progress(None,None,"Mixing audio and encoding final video")
         args=["-i","joined.mp4"];filters=[];audio=[]
         tracks=manifest.get("audio",[])
         if len(tracks)>16: raise ValueError("Maximum 16 audio tracks")

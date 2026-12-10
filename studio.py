@@ -93,10 +93,10 @@ def render(name, preset, seconds=3, fmt="mp4"):
     run(args+[str(target)])
     return target
 
-def validate(name):
+def validate(name, *, files=None):
     p=existing(name)
     result=[]
-    for f in sorted(directory(p,"exports").iterdir()):
+    for f in sorted(directory(p,"exports").iterdir() if files is None else files):
         if f.is_symlink() or not f.is_file():
             raise ValueError("Unexpected export entry")
         if f.suffix.lower() in (".mp4",".mov",".webm",".gif",".png",".jpg",".jpeg",".webp",".wav",".mp3"):

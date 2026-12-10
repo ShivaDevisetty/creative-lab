@@ -11,7 +11,7 @@ httpx==0.28.1
 idna==3.21
 pydantic==2.14.4
 pydantic_core==2.50.5
-python-multipart==0.0.22
+python-multipart==0.0.34
 starlette==1.10.0
 typing-inspection==0.4.5
 typing_extensions==4.16.0

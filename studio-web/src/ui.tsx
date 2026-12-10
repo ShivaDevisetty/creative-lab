@@ -4,7 +4,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { AlertCircle, LoaderCircle, X } from 'lucide-react';
-import type { ComponentProps, ReactNode } from 'react';
+import { useRef, type ComponentProps, type ReactNode } from 'react';
 
 function cn(...inputs: ClassValue[]) { return twMerge(clsx(inputs)); }
 
@@ -24,13 +24,34 @@ export function Button({ asChild, variant, busy, className, disabled, children, 
 export function Modal({ title, description, children, open, onOpenChange }: {
   title: string; description: string; children: ReactNode; open: boolean; onOpenChange: (open: boolean) => void;
 }) {
+  const opener = useRef<HTMLElement | null>(null);
   return <Dialog.Root open={open} onOpenChange={onOpenChange}>
-    <Dialog.Portal><Dialog.Overlay className="overlay" /><Dialog.Content className="modal">
+    <Dialog.Portal><Dialog.Overlay className="overlay" /><Dialog.Content className="modal"
+      onOpenAutoFocus={() => { opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; }}
+      onCloseAutoFocus={event => {
+        if (opener.current?.isConnected && !opener.current.matches(':disabled')) {
+          event.preventDefault();
+          opener.current.focus();
+        } else {
+          event.preventDefault();
+          document.getElementById('workspace-content')?.focus();
+        }
+      }}>
       <div className="flex items-center justify-between gap-4"><Dialog.Title>{title}</Dialog.Title>
         <Dialog.Close asChild><Button type="button" variant="ghost" aria-label="Close"><X size={18} /></Button></Dialog.Close></div>
       <Dialog.Description className="muted mb-4">{description}</Dialog.Description>{children}
     </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;
+}
+
+export function Loading({ children, loading, error, retry }: { children: ReactNode; loading: boolean; error?: string; retry: () => void }) {
+  if (loading) return <Skeleton />;
+  if (error) return <ErrorState message={error} retry={retry} />;
+  return <>{children}</>;
+}
+
+export function Skeleton() {
+  return <div aria-label="Loading content" role="status" className="stack compact"><div className="skeleton" /><div className="skeleton" /></div>;
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {

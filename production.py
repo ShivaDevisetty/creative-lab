@@ -28,7 +28,9 @@ def digest(path):
         return h.hexdigest()
 
 def filename(name):
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", name) or ".." in name:
+    if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", name) or ".." in name
+            or name.endswith(".")
+            or re.fullmatch(r"CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9]", name.split(".")[0], re.IGNORECASE)):
         raise ValueError("Invalid filename")
     return name
 

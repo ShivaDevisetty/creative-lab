@@ -25,6 +25,16 @@ jobs:
       - run: python setup_manager.py --help
 
       - run: npm ci --prefix studio-web
+      - run: npm run lint --prefix studio-web
       - run: npm run build --prefix studio-web
+      - run: npm audit --prefix studio-web --audit-level=high
       - run: npm exec --prefix studio-web -- playwright install --with-deps chromium
       - run: npm test --prefix studio-web
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-v81-browser-evidence
+          path: |
+            studio-web/test-results/**/*.png
+            studio-web/test-results/**/error-context.md
+          if-no-files-found: ignore

@@ -1,17 +1,11 @@
-# V6 acceptance ledger
+# Creative Lab roadmap
 
-| Area | Code added | Remaining |
-|---|---|---|
-| Engine execution | Blender smoke, Piper, whisper.cpp, HyperFrames, Remotion, ComfyUI adapters | Verify each pinned runtime; Motion Canvas adapter; richer scenes |
-| Dependency/model | Offline approved wheels, SHA256 model checks | Model download manager, full lockfiles, model/config provenance |
-| GPU | NVIDIA inventory and cooperating advisory reservation | Integrate scheduler, AMD/Apple/CPU routing, resource limits |
-| Reel | Sequential clips, stills, audio mixing, timed captions, speech and transcript adapters | Automatic beat/word alignment, music generation, creative planning execution |
-| Timeline | Local editable manifest UI | Live multitrack composition, drag/drop, scrubbing, transitions |
-| MCP | Opt-in local compose and queue execution | Client integration and authorization tests |
-| QA | Synthetic audiovisual smoke test, unit tests | Visual inspection, full external integration tests |
-| Security and license | Explicit approval, hash checks, no implicit install/download | Independent audit, dependency scan and per-version rights verification |
+| Area | V8.1 baseline | Remaining scope |
+| --- | --- | --- |
+| Studio | Browser project-to-export flow, CLI compatibility, responsive navigation, keyboard checks and persistent preferences | Broader assistive-technology and browser codec verification |
+| Queue | Single worker, fixed render specifications, live state, cancellation, retry and staged publication | Resource-aware parallel scheduling and deeper interruption testing |
+| Media | Deterministic local image, motion, video, audio and social workflows | Realtime multitrack composition, transitions and automatic beat or word alignment |
+| Optional engines | Discovery and reviewed model records and CLI adapters | Runtime verification of additional pinned tools and models |
+| Quality | Python tests, frontend lint and build, real-media Playwright workflow, automated accessibility and dependency checks | Independent security review and broad performance measurements |
 
-No external model or renderer is deemed verified by code presence alone.
-
-## V7 additions
-Local hook heuristics, script timing, silence detection, mild SDR grade, measured loudness normalization, contact sheets, SVG social cards and illustrative feed preview added. Retake detection, multi-camera sync, rotoscoping, advanced animated captions and complete upstream skill installation remain pending. Verify runtime and license evidence independently.
+A catalog entry is a starting point for review. Engine and model support require runtime evidence for the relevant configuration. Technical, visual and rights reviews serve separate purposes.
