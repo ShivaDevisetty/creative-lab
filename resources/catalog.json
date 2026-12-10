@@ -1,0 +1,527 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "name": "Google Fonts",
+      "category": "font-sources",
+      "url": "https://github.com/google/fonts",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Fontsource",
+      "category": "font-sources",
+      "url": "https://github.com/fontsource/fontsource",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Open Font Library",
+      "category": "font-sources",
+      "url": "https://fontlibrary.org/",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "The League of Moveable Type",
+      "category": "font-sources",
+      "url": "https://www.theleagueofmoveabletype.com/",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Lucide",
+      "category": "icons",
+      "url": "https://github.com/lucide-icons/lucide",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Tabler",
+      "category": "icons",
+      "url": "https://github.com/tabler/tabler-icons",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Phosphor",
+      "category": "icons",
+      "url": "https://github.com/phosphor-icons/core",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Heroicons",
+      "category": "icons",
+      "url": "https://github.com/tailwindlabs/heroicons",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Material Symbols",
+      "category": "icons",
+      "url": "https://github.com/google/material-design-icons",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Solar",
+      "category": "icons",
+      "url": "https://github.com/480-Design/Solar-Icon-Set",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Iconoir",
+      "category": "icons",
+      "url": "https://github.com/iconoir-icons/iconoir",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Bootstrap Icons",
+      "category": "icons",
+      "url": "https://github.com/twbs/icons",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Feather",
+      "category": "icons",
+      "url": "https://github.com/feathericons/feather",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Radix Icons",
+      "category": "icons",
+      "url": "https://github.com/radix-ui/icons",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Iconify",
+      "category": "icons",
+      "url": "https://github.com/iconify/icon-sets",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Octicons",
+      "category": "icons",
+      "url": "https://github.com/primer/octicons",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Fluent UI System Icons",
+      "category": "icons",
+      "url": "https://github.com/microsoft/fluentui-system-icons",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Font Awesome Free",
+      "category": "icons",
+      "url": "https://github.com/FortAwesome/Font-Awesome",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Remix Icon",
+      "category": "icons",
+      "url": "https://github.com/Remix-Design/RemixIcon",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Simple Icons",
+      "category": "brand-logos",
+      "url": "https://github.com/simple-icons/simple-icons",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": true
+    },
+    {
+      "name": "SVG Logos",
+      "category": "brand-logos",
+      "url": "https://github.com/gilbarbara/logos",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": true
+    },
+    {
+      "name": "Devicon",
+      "category": "brand-logos",
+      "url": "https://github.com/devicons/devicon",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": true
+    },
+    {
+      "name": "Wikimedia Commons logos",
+      "category": "brand-logos",
+      "url": "https://commons.wikimedia.org/wiki/Category:Logos",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": true
+    },
+    {
+      "name": "Openverse",
+      "category": "pictures",
+      "url": "https://openverse.org/",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Wikimedia Commons",
+      "category": "pictures",
+      "url": "https://commons.wikimedia.org/",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Smithsonian Open Access",
+      "category": "pictures",
+      "url": "https://www.si.edu/openaccess",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "The Met Open Access",
+      "category": "pictures",
+      "url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "NASA Images",
+      "category": "pictures",
+      "url": "https://images.nasa.gov/",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Unsplash",
+      "category": "pictures",
+      "url": "https://unsplash.com/license",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Pexels",
+      "category": "pictures",
+      "url": "https://www.pexels.com/license/",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Pixabay",
+      "category": "pictures",
+      "url": "https://pixabay.com/service/license-summary/",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Open Doodles",
+      "category": "illustrations",
+      "url": "https://www.opendoodles.com/about",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "unDraw",
+      "category": "illustrations",
+      "url": "https://undraw.co/license",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Open Peeps",
+      "category": "illustrations",
+      "url": "https://www.openpeeps.com/",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Humaaans",
+      "category": "illustrations",
+      "url": "https://www.humaaans.com/",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "OpenMoji",
+      "category": "illustrations",
+      "url": "https://github.com/hfg-gmuend/openmoji",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Twemoji",
+      "category": "illustrations",
+      "url": "https://github.com/jdecked/twemoji",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Openclipart",
+      "category": "illustrations",
+      "url": "https://openclipart.org/",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "DiceBear",
+      "category": "illustrations",
+      "url": "https://github.com/dicebear/dicebear",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Poly Haven",
+      "category": "textures-3d",
+      "url": "https://polyhaven.com/license",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "ambientCG",
+      "category": "textures-3d",
+      "url": "https://ambientcg.com/",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Kenney",
+      "category": "textures-3d",
+      "url": "https://kenney.nl/assets",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "OpenGameArt",
+      "category": "textures-3d",
+      "url": "https://opengameart.org/",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Material Design",
+      "category": "design-systems",
+      "url": "https://m3.material.io/",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "IBM Carbon",
+      "category": "design-systems",
+      "url": "https://github.com/carbon-design-system/carbon",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Fluent UI",
+      "category": "design-systems",
+      "url": "https://github.com/microsoft/fluentui",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "GitHub Primer",
+      "category": "design-systems",
+      "url": "https://github.com/primer/css",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Radix Themes",
+      "category": "design-systems",
+      "url": "https://github.com/radix-ui/themes",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "shadcn/ui",
+      "category": "design-systems",
+      "url": "https://github.com/shadcn-ui/ui",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Ant Design",
+      "category": "design-systems",
+      "url": "https://github.com/ant-design/ant-design",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Bootstrap",
+      "category": "design-systems",
+      "url": "https://github.com/twbs/bootstrap",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "USWDS",
+      "category": "design-systems",
+      "url": "https://github.com/uswds/uswds",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Open Color",
+      "category": "palettes",
+      "url": "https://github.com/yeun/open-color",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Radix Colors",
+      "category": "palettes",
+      "url": "https://github.com/radix-ui/colors",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Tailwind CSS",
+      "category": "palettes",
+      "url": "https://github.com/tailwindlabs/tailwindcss",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "ColorBrewer",
+      "category": "palettes",
+      "url": "https://colorbrewer2.org/",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Catppuccin",
+      "category": "palettes",
+      "url": "https://github.com/catppuccin/palette",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    },
+    {
+      "name": "Nord",
+      "category": "palettes",
+      "url": "https://github.com/nordtheme/nord",
+      "review": "required",
+      "download": "manual",
+      "license": "verify exact asset and version",
+      "trademark_review": false
+    }
+  ]
+}

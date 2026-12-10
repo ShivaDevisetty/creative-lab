@@ -12,3 +12,6 @@ Run `python engine_manager.py route <skill>` before choosing optional tools. Rea
 
 ## Production runtime
 Use `python production.py --help` for local jobs, adapters, assets, models and approvals. Use `python production.py preview` to inspect job records locally; no public bind. Read docs/PRODUCTION.md. A catalog entry is not an executable adapter. Do not mark any external model verified without runtime evidence.
+
+## Design resources
+Before visual production, consult resources/README.md and run resource_manager.py to select fonts, pictures, icons and original style presets. Record exact asset rights with templates/asset-license.json. Third-party logos are references, not identity templates. Preview original palette cards in preview-studio/styles.html.

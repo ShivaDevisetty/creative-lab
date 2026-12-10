@@ -23,3 +23,6 @@ Run `python engine_manager.py list`, `python engine_manager.py route reels-produ
 
 ## Production runtime (v0.3)
 See [production guide](docs/PRODUCTION.md). Run `python production.py --help`, `python production.py adapters`, `python production.py doctor`, and `python production.py preview`. Optional MCP server: install the reviewed MCP SDK in an isolated environment, then `python mcp_server.py`. Engine adapters and model integrations require local verification.
+
+## Design resources
+Explore [resource library](resources/README.md), `python resource_manager.py list`, `python resource_manager.py fonts`, `python resource_manager.py styles`, `python resource_manager.py logos`. Open preview-studio/styles.html directly in a browser for the palette gallery.

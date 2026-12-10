@@ -1,0 +1,366 @@
+{
+  "source": "https://fonts.google.com/",
+  "note": "Candidate families; check exact font license and reserved names before use or redistribution.",
+  "families": [
+    {
+      "name": "Inter",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Inter",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Roboto",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Roboto",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Open Sans",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Open+Sans",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Lato",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Lato",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Montserrat",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Montserrat",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Poppins",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Poppins",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Manrope",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Manrope",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "DM Sans",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/DM+Sans",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Plus Jakarta Sans",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Plus+Jakarta+Sans",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Outfit",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Outfit",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Space Grotesk",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Space+Grotesk",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Work Sans",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Work+Sans",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "IBM Plex Sans",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/IBM+Plex+Sans",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Source Sans 3",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Source+Sans+3",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Nunito",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Nunito",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Urbanist",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Urbanist",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Raleway",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Raleway",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Figtree",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Figtree",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Sora",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Sora",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Lexend",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Lexend",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Playfair Display",
+      "category": "serif",
+      "url": "https://fonts.google.com/specimen/Playfair+Display",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Lora",
+      "category": "serif",
+      "url": "https://fonts.google.com/specimen/Lora",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Merriweather",
+      "category": "serif",
+      "url": "https://fonts.google.com/specimen/Merriweather",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Libre Baskerville",
+      "category": "serif",
+      "url": "https://fonts.google.com/specimen/Libre+Baskerville",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Cormorant Garamond",
+      "category": "serif",
+      "url": "https://fonts.google.com/specimen/Cormorant+Garamond",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Source Serif 4",
+      "category": "serif",
+      "url": "https://fonts.google.com/specimen/Source+Serif+4",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Bodoni Moda",
+      "category": "serif",
+      "url": "https://fonts.google.com/specimen/Bodoni+Moda",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "DM Serif Display",
+      "category": "serif",
+      "url": "https://fonts.google.com/specimen/DM+Serif+Display",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "JetBrains Mono",
+      "category": "mono",
+      "url": "https://fonts.google.com/specimen/JetBrains+Mono",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Fira Code",
+      "category": "mono",
+      "url": "https://fonts.google.com/specimen/Fira+Code",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "IBM Plex Mono",
+      "category": "mono",
+      "url": "https://fonts.google.com/specimen/IBM+Plex+Mono",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Space Mono",
+      "category": "mono",
+      "url": "https://fonts.google.com/specimen/Space+Mono",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Source Code Pro",
+      "category": "mono",
+      "url": "https://fonts.google.com/specimen/Source+Code+Pro",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Inconsolata",
+      "category": "mono",
+      "url": "https://fonts.google.com/specimen/Inconsolata",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Bebas Neue",
+      "category": "display",
+      "url": "https://fonts.google.com/specimen/Bebas+Neue",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Anton",
+      "category": "display",
+      "url": "https://fonts.google.com/specimen/Anton",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Oswald",
+      "category": "display",
+      "url": "https://fonts.google.com/specimen/Oswald",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Archivo Black",
+      "category": "display",
+      "url": "https://fonts.google.com/specimen/Archivo+Black",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Orbitron",
+      "category": "display",
+      "url": "https://fonts.google.com/specimen/Orbitron",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Cinzel",
+      "category": "display",
+      "url": "https://fonts.google.com/specimen/Cinzel",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Righteous",
+      "category": "display",
+      "url": "https://fonts.google.com/specimen/Righteous",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Syne",
+      "category": "display",
+      "url": "https://fonts.google.com/specimen/Syne",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Caveat",
+      "category": "handwriting",
+      "url": "https://fonts.google.com/specimen/Caveat",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Dancing Script",
+      "category": "handwriting",
+      "url": "https://fonts.google.com/specimen/Dancing+Script",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Pacifico",
+      "category": "handwriting",
+      "url": "https://fonts.google.com/specimen/Pacifico",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Patrick Hand",
+      "category": "handwriting",
+      "url": "https://fonts.google.com/specimen/Patrick+Hand",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Noto Sans",
+      "category": "multilingual",
+      "url": "https://fonts.google.com/specimen/Noto+Sans",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Noto Serif",
+      "category": "multilingual",
+      "url": "https://fonts.google.com/specimen/Noto+Serif",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Noto Sans Devanagari",
+      "category": "multilingual",
+      "url": "https://fonts.google.com/specimen/Noto+Sans+Devanagari",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Noto Sans Telugu",
+      "category": "multilingual",
+      "url": "https://fonts.google.com/specimen/Noto+Sans+Telugu",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Noto Sans Kannada",
+      "category": "multilingual",
+      "url": "https://fonts.google.com/specimen/Noto+Sans+Kannada",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Noto Sans Tamil",
+      "category": "multilingual",
+      "url": "https://fonts.google.com/specimen/Noto+Sans+Tamil",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Noto Sans Malayalam",
+      "category": "multilingual",
+      "url": "https://fonts.google.com/specimen/Noto+Sans+Malayalam",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Noto Sans Arabic",
+      "category": "multilingual",
+      "url": "https://fonts.google.com/specimen/Noto+Sans+Arabic",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Noto Sans Hebrew",
+      "category": "multilingual",
+      "url": "https://fonts.google.com/specimen/Noto+Sans+Hebrew",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Noto Sans JP",
+      "category": "multilingual",
+      "url": "https://fonts.google.com/specimen/Noto+Sans+JP",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Noto Sans KR",
+      "category": "multilingual",
+      "url": "https://fonts.google.com/specimen/Noto+Sans+KR",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Noto Sans SC",
+      "category": "multilingual",
+      "url": "https://fonts.google.com/specimen/Noto+Sans+SC",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Hind",
+      "category": "multilingual",
+      "url": "https://fonts.google.com/specimen/Hind",
+      "license_status": "verify family license"
+    },
+    {
+      "name": "Mukta",
+      "category": "multilingual",
+      "url": "https://fonts.google.com/specimen/Mukta",
+      "license_status": "verify family license"
+    }
+  ]
+}

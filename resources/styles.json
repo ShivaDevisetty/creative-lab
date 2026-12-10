@@ -1,0 +1,354 @@
+[
+  {
+    "id": "minimal",
+    "description": "Clean grids, restrained colors, generous whitespace",
+    "colors": {
+      "background": "#FAFAFA",
+      "foreground": "#171717",
+      "accent": "#64748B"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "luxury",
+    "description": "Editorial serif, restrained gold accent, generous spacing",
+    "colors": {
+      "background": "#111111",
+      "foreground": "#F5EBDD",
+      "accent": "#B99455"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "glassmorphism",
+    "description": "Layered translucent surfaces, subtle gradients, accessible text",
+    "colors": {
+      "background": "#E9EFFB",
+      "foreground": "#202B46",
+      "accent": "#7868E6"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "neumorphism",
+    "description": "Soft shadows and raised surfaces; maintain visible controls",
+    "colors": {
+      "background": "#E5E9F0",
+      "foreground": "#253044",
+      "accent": "#5373A8"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "brutalism",
+    "description": "Bold grid, hard edges and strong typography",
+    "colors": {
+      "background": "#FFFBEA",
+      "foreground": "#111111",
+      "accent": "#FF5C35"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "neo-brutalism",
+    "description": "Heavy outlines, offset shadows, saturated accents",
+    "colors": {
+      "background": "#FFF4D0",
+      "foreground": "#161616",
+      "accent": "#8B5CF6"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "bento",
+    "description": "Modular cards, clear grid, varied emphasis",
+    "colors": {
+      "background": "#F5F6FA",
+      "foreground": "#202433",
+      "accent": "#5165E8"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "corporate",
+    "description": "Structured professional hierarchy and consistent grids",
+    "colors": {
+      "background": "#F3F6FA",
+      "foreground": "#183153",
+      "accent": "#2764B4"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "cinematic",
+    "description": "Wide framing, controlled contrast, film-inspired lighting",
+    "colors": {
+      "background": "#101820",
+      "foreground": "#E8DFD1",
+      "accent": "#E09C48"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "editorial",
+    "description": "Strong typographic hierarchy and asymmetric composition",
+    "colors": {
+      "background": "#F7F2E8",
+      "foreground": "#1C1B19",
+      "accent": "#9E3B35"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "retro",
+    "description": "Period-inspired typography and warm muted tones",
+    "colors": {
+      "background": "#F6E7CA",
+      "foreground": "#442D26",
+      "accent": "#D65F39"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "vaporwave",
+    "description": "Pastel neon gradient, retro digital motifs",
+    "colors": {
+      "background": "#251D49",
+      "foreground": "#FFF0FB",
+      "accent": "#F98CCC"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "cyberpunk",
+    "description": "Dark surfaces, neon accents, restrained technical motifs",
+    "colors": {
+      "background": "#10121C",
+      "foreground": "#EBF6FF",
+      "accent": "#00D4D8"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "futuristic",
+    "description": "Precision geometry, clear spacing, metallic accents",
+    "colors": {
+      "background": "#141B28",
+      "foreground": "#EAF1FF",
+      "accent": "#79A9FF"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "organic",
+    "description": "Natural textures, soft shapes, earthy colors",
+    "colors": {
+      "background": "#F3EFE4",
+      "foreground": "#304332",
+      "accent": "#7D9B76"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "flat",
+    "description": "Simple vector shapes and consistent color blocks",
+    "colors": {
+      "background": "#F8FAFC",
+      "foreground": "#243447",
+      "accent": "#F59E0B"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "material",
+    "description": "Layered surfaces, tonal roles, clear state feedback",
+    "colors": {
+      "background": "#F7F4FC",
+      "foreground": "#242038",
+      "accent": "#6750A4"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "gradient",
+    "description": "Controlled multi-stop gradients with readable foreground",
+    "colors": {
+      "background": "#EDE9FE",
+      "foreground": "#211B40",
+      "accent": "#EC4899"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "monochrome",
+    "description": "One hue family, contrast through value",
+    "colors": {
+      "background": "#F8F8F8",
+      "foreground": "#171717",
+      "accent": "#777777"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "illustrative",
+    "description": "Original stylized illustrations and expressive layouts",
+    "colors": {
+      "background": "#FFF7ED",
+      "foreground": "#30253F",
+      "accent": "#EA580C"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "isometric",
+    "description": "Consistent 3D projection and geometric forms",
+    "colors": {
+      "background": "#EAF3FA",
+      "foreground": "#1B3B5A",
+      "accent": "#41A8A1"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "clay",
+    "description": "Soft rounded 3D forms and diffuse lighting",
+    "colors": {
+      "background": "#FFF0F5",
+      "foreground": "#382B45",
+      "accent": "#F29CBB"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "watercolor",
+    "description": "Soft pigment textures and restrained contrast",
+    "colors": {
+      "background": "#FAF6EC",
+      "foreground": "#364A4D",
+      "accent": "#80B5B0"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "anime",
+    "description": "Original cel-shaded character designs and expressive composition",
+    "colors": {
+      "background": "#FFF2E7",
+      "foreground": "#342643",
+      "accent": "#F27885"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "pixel-art",
+    "description": "Pixel-aligned shapes and limited palette",
+    "colors": {
+      "background": "#22263A",
+      "foreground": "#F7F4E8",
+      "accent": "#7BC96F"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "documentary",
+    "description": "Natural framing, authentic imagery and neutral grading",
+    "colors": {
+      "background": "#E9E5DC",
+      "foreground": "#252825",
+      "accent": "#7A856D"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "sports",
+    "description": "Dynamic layout, high contrast and energetic typography",
+    "colors": {
+      "background": "#151A20",
+      "foreground": "#F2F5F7",
+      "accent": "#D5F542"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "finance",
+    "description": "Clear numeric hierarchy, restrained contrast, trustworthy presentation",
+    "colors": {
+      "background": "#F3F7F5",
+      "foreground": "#153C35",
+      "accent": "#16806D"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "mythological",
+    "description": "Original symbolic imagery, dramatic lighting, rich jewel tones",
+    "colors": {
+      "background": "#201A32",
+      "foreground": "#F4E5C4",
+      "accent": "#D5A64B"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "scandinavian",
+    "description": "Natural palette, quiet typography and simple forms",
+    "colors": {
+      "background": "#F7F5EF",
+      "foreground": "#313833",
+      "accent": "#A7B5A2"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "dark-mode",
+    "description": "Low-glare dark surfaces and readable contrast",
+    "colors": {
+      "background": "#171B24",
+      "foreground": "#EDF1F9",
+      "accent": "#8DA4FF"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  },
+  {
+    "id": "light-mode",
+    "description": "Bright neutral surfaces and clear hierarchy",
+    "colors": {
+      "background": "#FFFFFF",
+      "foreground": "#20242C",
+      "accent": "#4263EB"
+    },
+    "status": "original-style-preset",
+    "accessibility": "Check contrast for actual text size and interactive states."
+  }
+]
