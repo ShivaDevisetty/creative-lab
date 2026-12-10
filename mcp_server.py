@@ -15,5 +15,16 @@ def list_adapters() -> dict:
 def job_status(project: str) -> list:
     """Read local project job status."""
     return production.jobs(project)
+import os
+if os.environ.get("CREATIVE_LAB_ENABLE_EXECUTION")=="1":
+    import execution
+    @mcp.tool()
+    def compose_timeline(project: str, manifest: dict, output: str) -> dict:
+        """Compose local project assets using an explicit timeline manifest."""
+        return execution.timeline(project,manifest,output)
+    @mcp.tool()
+    def run_project_queue(project: str) -> list:
+        """Execute pending fixed local adapter jobs."""
+        return production.work(project)
 if __name__=="__main__":
     mcp.run(transport="stdio")

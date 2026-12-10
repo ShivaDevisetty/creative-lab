@@ -4,7 +4,7 @@
 
 Creative Lab is a project-independent, local-first framework for producing logos, images, videos, Instagram Reels, motion graphics, animations, audio and branded digital media. It combines shared agent instructions, creative skills, optional engine discovery, original procedural renderers, reusable resources, project workspaces and production tooling.
 
-> **Development status:** V5 foundation. The repository contains executable local tooling as well as candidate engines, planning templates and reference catalogs. Registered tools are not necessarily installed, integrated, licensed for your use or runtime-tested. Full AI image/video generation and automated audiovisual reel production are not yet implemented.
+> **Development status:** V6 execution foundation. The repository contains executable local tooling as well as candidate engines, planning templates and reference catalogs. Registered tools are not necessarily installed, integrated, licensed for your use or runtime-tested. Local audiovisual composition and optional engine adapter code are available; generative model runtime validation and full automatic reel generation remain incomplete.
 
 ## What you can use it for
 
@@ -131,7 +131,7 @@ Supply an actual local input.png. Fixed adapter operations: image resize, video 
 
 Candidate tools include ComfyUI, Diffusers, FLUX, Wan, LTX, HyperFrames, FFmpeg, Blender, Motion Canvas, Remotion, MoviePy, Inkscape, OpenCut, Whisper, Kokoro, Real-ESRGAN and many others. See the [complete catalog](docs/ENGINE-CATALOG.md).
 
-HyperFrames, Lemo-Opuscar and Claude Video Effects are registered optional integrations; executable adapters and licensing review remain pending. ReelFactory and Higgsfield are disabled external providers. Do not install remote scripts, download model weights, connect accounts, upload assets or spend credits without appropriate approval.
+HyperFrames has an optional local adapter; Lemo-Opuscar and Claude Video Effects remain registered candidates. Runtime and license review remain pending. ReelFactory and Higgsfield are disabled external providers. Do not install remote scripts, download model weights, connect accounts, upload assets or spend credits without appropriate approval.
 
 ### Motion and reel styles
 
@@ -139,7 +139,7 @@ The 12 dedicated skills are hologram, ink-doodle, deep-time, blue-grid, neon-sil
 
 The supplied motion prototypes use shared procedural SVG families, not 58 distinct professional renderers. Map-route is an abstract diagram and teardown is illustrative unless custom factual assets are supplied.
 
-See [motion styles](motion-styles/registry.json), [effect recipes](effects/registry.json), [reel workflows](reel-factory/README.md) and [prompt references](prompt-library/README.md). Narration, word-timed captions, beat sync and sound cues have planning support; automated audiovisual assembly is pending.
+See [motion styles](motion-styles/registry.json), [effect recipes](effects/registry.json), [reel workflows](reel-factory/README.md) and [prompt references](prompt-library/README.md). Narration, word-timed captions, beat sync and sound cues have planning support; local timeline assembly is implemented; automatic beat detection and music generation remain pending.
 
 ### Design resources
 
@@ -161,7 +161,7 @@ Open http://127.0.0.1:8765 for the local read-only job dashboard and file playba
 - [Visual palette gallery](preview-studio/styles.html)
 - [Motion style catalog](preview-studio/motion-gallery.html)
 
-These pages are basic review tools, not a full editing timeline or professional visual editor.
+These pages are basic review tools. The [timeline manifest editor](preview-studio/timeline.html) supports ordered clips, trimming, audio offsets and caption edits; it is not a full real-time NLE.
 
 ## Give your AI assistant a requirement
 
@@ -223,14 +223,14 @@ creative-lab/
 | Local queue, asset hashing, caching and recovery | Code implemented; runtime verification required |
 | Media conversion adapters | Six fixed operations; local tools required |
 | Preview dashboard | Basic read-only implementation |
-| MCP | Optional read-only discovery and job status |
+| MCP | Discovery plus explicitly opt-in local execution |
 | CI and tests | Configuration and test code present; results not asserted |
-| Generative image/video inference | Pending executable integration |
-| HyperFrames, Blender and other engine adapters | Pending |
-| Dependency/model installation and GPU scheduling | Pending |
-| Full audiovisual reel automation | Pending |
-| Advanced editor and timeline | Pending |
-| End-to-end tests and security/license audit | Pending |
+| Generative image/video inference | Local ComfyUI client implemented; runtime validation pending |
+| HyperFrames, Blender and other engine adapters | HyperFrames, Blender, Remotion, Piper, whisper.cpp and ComfyUI code added; external runtime tests pending |
+| Dependency/model installation and GPU scheduling | Offline approved wheel installation, model hash checks and advisory NVIDIA reservation; full scheduling pending |
+| Full audiovisual reel automation | Local clip/audio/caption composition implemented; automated creative generation and sync pending |
+| Advanced editor and timeline | Editable timeline manifest UI implemented; real-time multitrack editing pending |
+| End-to-end tests and security/license audit | Synthetic media integration test and checks added; actual evidence and full audit pending |
 
 See [acceptance roadmap](docs/ROADMAP.md), [production guide](docs/PRODUCTION.md), [motion guide](docs/MOTION-PRODUCTION.md), [engine integration contract](docs/ENGINE-INTEGRATION.md) and [capability boundaries](docs/CAPABILITIES.md).
 
@@ -241,3 +241,7 @@ Creative Lab is local-first. Generated projects are ignored by Git; keep private
 ## Contributing
 
 Read [CREATIVE.md](CREATIVE.md) and the [integration contract](docs/ENGINE-INTEGRATION.md). Keep one canonical skill per capability, isolate optional dependencies, use explicit adapters and preserve existing outputs. Run the tests and provide real smoke-test evidence before marking an integration operational.
+
+## V6 execution commands
+
+See [execution guide](docs/EXECUTION.md). Use `python execution.py --help`, `python optional_engines.py --help`, `python setup_manager.py --help` and open `preview-studio/timeline.html`.

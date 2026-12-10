@@ -1,0 +1,3 @@
+# Local engine adapters
+
+The Blender smoke scene, Piper speech and whisper.cpp transcription are executable adapters in execution.py. All require reviewed local installations. The HyperFrames and ComfyUI adapters in optional_engines.py require explicit local authorization and version-specific validation. Motion Canvas and Remotion can render through reviewed, prebuilt local projects using the same adapter. Do not run untrusted HTML, JS, Python, custom nodes or blend files. No sandbox is supplied by this repo. See docs/EXECUTION.md.

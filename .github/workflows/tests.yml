@@ -10,6 +10,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m unittest discover -s tests
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: python -m compileall -q -x '/projects/' .
+      - run: python -m unittest discover -s tests -v
       - run: python production.py adapters
-      - run: python engine_manager.py route reels-production
+      - run: python execution.py --help
+      - run: python optional_engines.py --help
+      - run: python setup_manager.py --help

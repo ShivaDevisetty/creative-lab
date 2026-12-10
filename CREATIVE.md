@@ -18,3 +18,6 @@ Before visual production, consult resources/README.md and run resource_manager.p
 
 ## Motion production
 Read docs/MOTION-PRODUCTION.md and motion-styles/registry.json. Use motion.py for original procedural prototypes; do not present them as full AI films. Use reel-factory/ for briefs, cue planning and batch CSV. External integrations default disabled; no paid generation without explicit approval.
+
+## V6 execution
+Read docs/EXECUTION.md. Use execution.py for local audiovisual composition, narration, transcription and Blender smoke rendering; optional_engines.py only with reviewed local approvals. Use setup_manager.py for offline approved wheels and model verification. Never run untrusted engine code. MCP execution requires explicit local opt-in.
