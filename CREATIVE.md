@@ -15,3 +15,6 @@ Use `python production.py --help` for local jobs, adapters, assets, models and a
 
 ## Design resources
 Before visual production, consult resources/README.md and run resource_manager.py to select fonts, pictures, icons and original style presets. Record exact asset rights with templates/asset-license.json. Third-party logos are references, not identity templates. Preview original palette cards in preview-studio/styles.html.
+
+## Motion production
+Read docs/MOTION-PRODUCTION.md and motion-styles/registry.json. Use motion.py for original procedural prototypes; do not present them as full AI films. Use reel-factory/ for briefs, cue planning and batch CSV. External integrations default disabled; no paid generation without explicit approval.

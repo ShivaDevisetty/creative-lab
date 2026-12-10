@@ -1,0 +1,52 @@
+[
+  {
+    "id": "hyperframes",
+    "name": "HyperFrames",
+    "url": "https://github.com/heygen-com/hyperframes",
+    "mode": "local optional",
+    "note": "Review exact release and dependency licenses; use approved pinned local installation.",
+    "enabled": false,
+    "execution": "not verified",
+    "mcp_endpoint": null
+  },
+  {
+    "id": "lemo-opuscar",
+    "name": "Lemo-Opuscar",
+    "url": "https://github.com/lemomo-ai/lemo-opuscar",
+    "mode": "local optional",
+    "note": "Mixed license materials require separate review; no copying style pack.",
+    "enabled": false,
+    "execution": "not verified",
+    "mcp_endpoint": null
+  },
+  {
+    "id": "claude-video-effects",
+    "name": "Claude Video Effects",
+    "url": "https://github.com/Vibha-Ramprakash/claude-video-effects",
+    "mode": "local optional",
+    "note": "Review code, license and installation scripts before use.",
+    "enabled": false,
+    "execution": "not verified",
+    "mcp_endpoint": null
+  },
+  {
+    "id": "reelfactory",
+    "name": "ReelFactory",
+    "url": "https://reelfactory.dev/",
+    "mode": "external optional",
+    "note": "Account and terms required; no automated installer.",
+    "enabled": false,
+    "execution": "not verified",
+    "mcp_endpoint": null
+  },
+  {
+    "id": "higgsfield",
+    "name": "Higgsfield",
+    "url": "https://higgsfield.ai/",
+    "mode": "external paid optional",
+    "note": "Requires explicit connection, current credit quote and spending approval.",
+    "enabled": false,
+    "execution": "not verified",
+    "mcp_endpoint": "https://mcp.higgsfield.ai/mcp"
+  }
+]

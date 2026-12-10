@@ -1,0 +1,102 @@
+[
+  {
+    "id": "zoom",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "match-cut",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "mask-reveal",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "wipe",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "glitch",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "morph",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "orbit",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "floating-overlay",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "kinetic-typography",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "word-highlight",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "particle-reveal",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "parallax",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "camera-pan",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "callout",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "foreground-mask",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "background-composite",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "subject-tracking",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "beat-sync",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "sound-cue",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  },
+  {
+    "id": "crossfade",
+    "status": "recipe-only",
+    "note": "Use appropriate reviewed renderer; tracking and semantic compositing require additional tools."
+  }
+]

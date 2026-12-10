@@ -1060,6 +1060,66 @@
       "license_status": "unverified",
       "version": null,
       "automatic_install": false
+    },
+    {
+      "id": "hyperframes",
+      "name": "HyperFrames",
+      "upstream": "https://github.com/heygen-com/hyperframes",
+      "category": "motion-graphics",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false,
+      "mode": "local optional",
+      "note": "Review exact release and dependency licenses; use approved pinned local installation."
+    },
+    {
+      "id": "lemo-opuscar",
+      "name": "Lemo-Opuscar",
+      "upstream": "https://github.com/lemomo-ai/lemo-opuscar",
+      "category": "motion-graphics",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false,
+      "mode": "local optional",
+      "note": "Mixed license materials require separate review; no copying style pack."
+    },
+    {
+      "id": "claude-video-effects",
+      "name": "Claude Video Effects",
+      "upstream": "https://github.com/Vibha-Ramprakash/claude-video-effects",
+      "category": "video-editing",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false,
+      "mode": "local optional",
+      "note": "Review code, license and installation scripts before use."
+    },
+    {
+      "id": "reelfactory",
+      "name": "ReelFactory",
+      "upstream": "https://reelfactory.dev/",
+      "category": "video-editing",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false,
+      "mode": "external optional",
+      "note": "Account and terms required; no automated installer."
+    },
+    {
+      "id": "higgsfield",
+      "name": "Higgsfield",
+      "upstream": "https://higgsfield.ai/",
+      "category": "video-generation",
+      "status": "candidate",
+      "license_status": "unverified",
+      "version": null,
+      "automatic_install": false,
+      "mode": "external paid optional",
+      "note": "Requires explicit connection, current credit quote and spending approval."
     }
   ]
 }

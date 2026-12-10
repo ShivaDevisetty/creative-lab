@@ -1,0 +1,466 @@
+[
+  {
+    "id": "hologram",
+    "family": "systems",
+    "description": "Cyan wireframe nodes, pulse connections and sequential reveal",
+    "input": "nodes and edges",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "ink-doodle",
+    "family": "doodle",
+    "description": "Black line sketches on warm paper, draw-on strokes",
+    "input": "three story beats",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "deep-time",
+    "family": "timeline",
+    "description": "Cosmic rings, chronological markers, slow expansion",
+    "input": "verified milestones",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "blue-grid",
+    "family": "systems",
+    "description": "Blueprint grid, labeled geometry, technical line reveal",
+    "input": "labeled schematic",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "neon-silhouette",
+    "family": "silhouette",
+    "description": "Dark silhouette, neon horizon, atmospheric parallax",
+    "input": "scene and lighting",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "pov-doodle",
+    "family": "doodle",
+    "description": "First-person stick figure sketches and sequential beats",
+    "input": "first-person script",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "map-route",
+    "family": "route",
+    "description": "Abstract coordinate plot with animated route and stops",
+    "input": "verified coordinates; abstract route is not navigation",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "headline",
+    "family": "paper",
+    "description": "Editorial title, highlight and article-like layout",
+    "input": "sourced excerpt",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "ink-wash",
+    "family": "landscape",
+    "description": "Layered mountain silhouettes and sunrise",
+    "input": "landscape brief",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "teardown",
+    "family": "layers",
+    "description": "Separated schematic layers and sequential labels",
+    "input": "approved component diagram",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "paper-desk",
+    "family": "paper",
+    "description": "Research cards, annotations and highlighted notes",
+    "input": "sourced notes",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "stat-chart",
+    "family": "chart",
+    "description": "Animated bars from supplied numerical data",
+    "input": "verified numeric series",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "whiteboard-explainer",
+    "family": "doodle",
+    "description": "Sketch sequence and plain-language labels",
+    "input": "three beats",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "corporate-keynote",
+    "family": "type",
+    "description": "Clean keynote stage and restrained typography",
+    "input": "message",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "pitch-deck",
+    "family": "chart",
+    "description": "Evidence-led slide transitions",
+    "input": "verified metrics",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "dark-tech-keynote",
+    "family": "type",
+    "description": "Dark stage and luminous typography",
+    "input": "feature list",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "terminal-animation",
+    "family": "systems",
+    "description": "Monospace text and system flows",
+    "input": "verified commands",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "architecture-flow",
+    "family": "systems",
+    "description": "Connected nodes and sequential data flow",
+    "input": "architecture nodes",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "product-showcase",
+    "family": "layers",
+    "description": "Layered product framing and clean labels",
+    "input": "approved assets",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "device-mockup",
+    "family": "layers",
+    "description": "Device frame and screen composition",
+    "input": "approved screenshot",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "product-reveal",
+    "family": "type",
+    "description": "Progressive title reveal",
+    "input": "product name",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "film-grain",
+    "family": "silhouette",
+    "description": "Muted film-inspired framing",
+    "input": "scene",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "parallax",
+    "family": "landscape",
+    "description": "Separated depth planes",
+    "input": "scene",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "dramatic-lighting",
+    "family": "silhouette",
+    "description": "High contrast rim lighting",
+    "input": "scene",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "watercolor-brush",
+    "family": "landscape",
+    "description": "Soft color bands and organic shapes",
+    "input": "story",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "charcoal",
+    "family": "doodle",
+    "description": "Rough monochrome sketch aesthetic",
+    "input": "story",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "oil-painting",
+    "family": "landscape",
+    "description": "Warm layered painterly composition",
+    "input": "scene",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "paper-cutout",
+    "family": "layers",
+    "description": "Stacked paper-like shapes",
+    "input": "scene",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "kinetic-text",
+    "family": "type",
+    "description": "Staggered animated words",
+    "input": "script",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "word-captions",
+    "family": "type",
+    "description": "Timed word highlights",
+    "input": "word timestamps",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "lyric-style",
+    "family": "type",
+    "description": "Rhythmic original text animation",
+    "input": "original or authorized text",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "clay-3d",
+    "family": "layers",
+    "description": "Rounded layered forms; 2D prototype not true 3D",
+    "input": "scene",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "glass-3d",
+    "family": "layers",
+    "description": "Translucent layered forms; 2D prototype",
+    "input": "scene",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "metallic-3d",
+    "family": "layers",
+    "description": "Metallic palette; 2D prototype",
+    "input": "scene",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "wireframe",
+    "family": "systems",
+    "description": "Geometric line connections",
+    "input": "diagram",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "isometric",
+    "family": "systems",
+    "description": "Isometric-inspired geometric network",
+    "input": "diagram",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "animated-diagram",
+    "family": "systems",
+    "description": "Sequential conceptual graph",
+    "input": "nodes",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "science-simulation",
+    "family": "systems",
+    "description": "Illustrative schematic; not numerical simulation",
+    "input": "verified facts",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "podcast-clip",
+    "family": "type",
+    "description": "Speaker quote and animated title",
+    "input": "authorized transcript",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "faceless-reel",
+    "family": "type",
+    "description": "Bold copy-led short video",
+    "input": "script",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "listicle",
+    "family": "paper",
+    "description": "Numbered editorial cards",
+    "input": "list",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "saas-launch",
+    "family": "type",
+    "description": "Feature headline sequence",
+    "input": "verified product claims",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "promo-trailer",
+    "family": "silhouette",
+    "description": "Dramatic title sequence",
+    "input": "script",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "feature-demo",
+    "family": "layers",
+    "description": "Layered feature callouts",
+    "input": "approved assets",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "vhs",
+    "family": "silhouette",
+    "description": "Retro palette and framing",
+    "input": "scene",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "pixel-art",
+    "family": "systems",
+    "description": "Grid-based simple geometric motifs",
+    "input": "scene",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "comic-book",
+    "family": "paper",
+    "description": "Panel framing and captions",
+    "input": "story",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "vintage-film",
+    "family": "silhouette",
+    "description": "Muted warm tones and title",
+    "input": "scene",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "animated-counter",
+    "family": "chart",
+    "description": "Metric progression",
+    "input": "verified values",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "dashboard",
+    "family": "chart",
+    "description": "Animated numerical overview",
+    "input": "verified metrics",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "comparison",
+    "family": "chart",
+    "description": "Comparable bars and explicit labels",
+    "input": "verified values",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "logo-reveal",
+    "family": "type",
+    "description": "Animated brand name reveal; not actual logo animation",
+    "input": "approved brand name",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "logo-morph",
+    "family": "layers",
+    "description": "Shape transition prototype",
+    "input": "approved vector shapes",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "particles",
+    "family": "systems",
+    "description": "Moving point accents",
+    "input": "composition",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "animated-wordmark",
+    "family": "type",
+    "description": "Typography reveal",
+    "input": "approved wordmark text",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "mythological",
+    "family": "landscape",
+    "description": "Symbolic landscape and jewel tones",
+    "input": "original scene",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "documentary",
+    "family": "paper",
+    "description": "Sourced title and factual cards",
+    "input": "verified notes",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  },
+  {
+    "id": "character-story",
+    "family": "doodle",
+    "description": "Sequential sketch narrative",
+    "input": "character and script",
+    "implementation": "original procedural SVG prototype",
+    "review": "visual and rights review required"
+  }
+]

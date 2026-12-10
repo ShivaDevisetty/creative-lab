@@ -26,3 +26,6 @@ See [production guide](docs/PRODUCTION.md). Run `python production.py --help`, `
 
 ## Design resources
 Explore [resource library](resources/README.md), `python resource_manager.py list`, `python resource_manager.py fonts`, `python resource_manager.py styles`, `python resource_manager.py logos`. Open preview-studio/styles.html directly in a browser for the palette gallery.
+
+## Motion production
+See [motion guide](docs/MOTION-PRODUCTION.md). Run `python motion.py styles` and create a preview in an existing project. See integrations/registry.json for optional providers and prompt-library/ for reference sources.
