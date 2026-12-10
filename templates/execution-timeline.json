@@ -1,0 +1,31 @@
+{
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "clips": [
+    {
+      "file": "clip.mp4",
+      "start": 0,
+      "duration": 5
+    }
+  ],
+  "audio": [
+    {
+      "file": "voice.wav",
+      "gain": 1,
+      "offset": 0
+    },
+    {
+      "file": "music.wav",
+      "gain": 0.15,
+      "offset": 0
+    }
+  ],
+  "captions": [
+    {
+      "start": 0,
+      "end": 2,
+      "text": "Your opening line"
+    }
+  ]
+}
