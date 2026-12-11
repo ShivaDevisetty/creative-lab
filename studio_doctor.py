@@ -8,7 +8,9 @@ import shutil
 import subprocess
 import sys
 
+import local_engines
 import local_providers
+import studio  # noqa: F401  refreshes a stale Windows PATH before tools are probed
 
 
 def probe(command, *, timeout=4, lines=3):
@@ -68,6 +70,7 @@ def doctor(*, providers=False):
             "gpu": gpu, "browser": browser(),
             "optional": {"whisper_cpp": bool(paths["whisper-cli"]), "piper": bool(paths["piper"]),
                          "blender": bool(paths["blender"]), "node_build_ready": node_ok},
+            "local_engines": local_engines.status(),
             "providers": [local_providers.status(name) for name in local_providers.PROVIDERS] if providers else [],
             "remediation": {"ffmpeg": "Install FFmpeg with ffprobe, H.264 and subtitles support and restart Studio.",
                             "studio_build": "Run npm ci --prefix studio-web and npm run build --prefix studio-web.",

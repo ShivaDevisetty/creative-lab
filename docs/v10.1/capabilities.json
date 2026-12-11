@@ -184,6 +184,36 @@
         "Playwright browser suite"
       ],
       "result": "Branch comparison, backup restore and regression commands."
+    },
+    "AUTO": {
+      "implementation": [
+        "auto_editor.py",
+        "execution.py",
+        "studio_api.py",
+        "studio_jobs.py",
+        "studio-web/src/auto-editor.tsx"
+      ],
+      "tests": [
+        "tests/test_auto_editor.py",
+        "studio-web/e2e/auto-editor.spec.ts",
+        "tests/acceptance_auto_editor.py"
+      ],
+      "result": "Word-level analysis, evidence-backed cut plan, revisioned edit, approval gate, word captions and a probed 1080 × 1920 export from a synthetic speech fixture."
+    },
+    "ENGINES": {
+      "implementation": [
+        "local_engines.py",
+        "setup_manager.py",
+        "engines/faster_whisper_runner.py",
+        "studio.py",
+        "studio_doctor.py",
+        "engines/registry.json"
+      ],
+      "tests": [
+        "tests/test_auto_editor.py",
+        "docs/auto-editor.md"
+      ],
+      "result": "Pinned isolated Faster Whisper, yt-dlp and HyperFrames runtimes with Doctor readiness, Windows PATH refresh and measured local renders."
     }
   },
   "items": [
@@ -284,11 +314,12 @@
     {
       "id": "A09",
       "status": "partial",
-      "implemented": "Ollama/local image coordination, resource gates, unload and queue staging.",
+      "implemented": "Ollama/local image coordination, resource gates, unload and queue staging. Transcription uses the GPU only with 1.2 GB free VRAM and records any CPU fallback.",
       "source": "V10.1 brief §2 and V10 Ollama verification",
       "evidence": [
         "AI",
-        "PLAN"
+        "PLAN",
+        "AUTO"
       ],
       "remaining": [
         "Unified reservations and peak GPU/RAM measurements across all engines are open."
@@ -696,14 +727,15 @@
     },
     {
       "id": "T01",
-      "status": "not implemented",
-      "implemented": "Reviewed HyperFrames public runtime and license metadata.",
+      "status": "partial",
+      "implemented": "HyperFrames 0.10.35 pinned from a lock file, isolated under .local-runtime with telemetry off, system Chrome, a required CSP and --refuse-outside-files. Real MP4 and alpha WebM renders were measured.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
+        "ENGINES",
         "UPSTREAM"
       ],
       "remaining": [
-        "Pin and isolate an authored composition runtime with safe seek, capture and cancellation."
+        "Studio job integration with cancellation and a process sandbox for authored compositions remain open."
       ]
     },
     {
@@ -922,37 +954,40 @@
     },
     {
       "id": "V07",
-      "status": "blocked",
-      "implemented": "Existing reviewed whisper.cpp adapter contract remains available when configured.",
+      "status": "partial",
+      "implemented": "Faster Whisper 1.2.1 with the approved small model in an isolated environment; word timestamps refined against measured silence. Synthetic English fixture: 1.6% WER, 96.7% of word starts within 150 ms, 3.4 s on the RTX 4050.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "OPTIONAL"
+        "AUTO",
+        "ENGINES"
       ],
       "remaining": [
-        "No approved installed transcription runtime and word model were verified here."
+        "Acceptance on human-recorded speech, accents and noisy rooms remains open."
       ]
     },
     {
       "id": "V08",
       "status": "partial",
-      "implemented": "Measured silence intervals, threshold/minimum duration and separate waveform/trim editor.",
+      "implemented": "Speech-aware trim: cuts only measured silence between kept words, protects ranges and kept words, frame-aligns and reports clipped words. Editable retakes and pauses.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "LEVEL",
-        "EDIT"
+        "AUTO",
+        "LEVEL"
       ],
       "remaining": [
-        "Word-safe auto trim, holds and editable retakes are open."
+        "Deliberate hold authoring and real talking-head footage acceptance remain open."
       ]
     },
     {
       "id": "V09",
-      "status": "not implemented",
-      "implemented": "No new word timestamp or hold map authoring.",
+      "status": "partial",
+      "implemented": "Word timestamps are remapped through every cut and verified by transcribing the final render again (0% WER on the kept script).",
       "source": "V10.1 brief and talking-head motion guide",
-      "evidence": [],
+      "evidence": [
+        "AUTO"
+      ],
       "remaining": [
-        "Recompute shifts against final speech and verify words and holds."
+        "A hold map editor remains open."
       ]
     },
     {
@@ -1075,12 +1110,13 @@
     {
       "id": "S08",
       "status": "partial",
-      "implemented": "H.264/AAC, transparent intermediates, three canvases and actual stream/frame validation.",
+      "implemented": "H.264/AAC, transparent intermediates, three canvases, actual stream/frame validation and an approved 1080 × 1920 Auto Video Editor export.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
         "FILM",
         "KEY",
-        "LONG"
+        "LONG",
+        "AUTO"
       ],
       "remaining": [
         "Audio-only lossless stream copy and the full custom delivery matrix are open."
@@ -1291,13 +1327,14 @@
     {
       "id": "I06",
       "status": "partial",
-      "implemented": "Existing provider/model discovery and settings; V10.1 capability status linked from About.",
+      "implemented": "Provider/model discovery and settings, V10.1 status linked from About, and Doctor readiness for the local transcription, download and composition engines.",
       "source": "V10.1 brief, original V10 inventory and references",
       "evidence": [
-        "AI"
+        "AI",
+        "ENGINES"
       ],
       "remaining": [
-        "Expanded guarantees, benchmark filters and optional engine verification remain open."
+        "Expanded guarantees and benchmark filters remain open."
       ]
     },
     {
@@ -1458,14 +1495,15 @@
     {
       "id": "P12",
       "status": "partial",
-      "implemented": "Existing actual local reference analysis and optional image model.",
+      "implemented": "Existing local reference analysis and optional image model, plus guarded yt-dlp reference acquisition: HTTPS, public addresses only, no cookies or playlists, size and duration caps, a rights basis and a provenance record.",
       "source": "V10.1 brief crosswalk to original V10 packages",
       "evidence": [
         "PLAN",
-        "AI"
+        "AI",
+        "ENGINES"
       ],
       "remaining": [
-        "Authorized remote capture, word timings and advanced style measurements are open."
+        "Advanced style measurements remain open."
       ]
     },
     {
@@ -1546,27 +1584,28 @@
     {
       "id": "P19",
       "status": "partial",
-      "implemented": "Measured audio and pause report plus existing waveform editing.",
+      "implemented": "Measured audio and pause report, existing waveform editing and word-safe automatic trimming.",
       "source": "V10.1 brief crosswalk to original V10 packages",
       "evidence": [
         "EDIT",
-        "LEVEL"
+        "LEVEL",
+        "AUTO"
       ],
       "remaining": [
-        "Word-safe trim and beat automation remain open."
+        "Beat automation remains open."
       ]
     },
     {
       "id": "P20",
-      "status": "blocked",
-      "implemented": "Optional transcription command and manual subtitle paths remain available.",
+      "status": "partial",
+      "implemented": "Word-by-word ASS captions with a highlighted spoken word, remapped after trimming and editable in Video Editor; final re-transcription matched 100% of 53 checked boundaries within 150 ms.",
       "source": "V10.1 brief crosswalk to original V10 packages",
       "evidence": [
-        "OPTIONAL",
+        "AUTO",
         "EDIT"
       ],
       "remaining": [
-        "Requires installed approved word-timing weights and verified captions."
+        "Human-recorded footage acceptance and kinetic caption presets remain open."
       ]
     },
     {
@@ -1838,10 +1877,11 @@
     {
       "id": "P43",
       "status": "partial",
-      "implemented": "Ollama role/model settings and measurements retained.",
+      "implemented": "Ollama role/model settings and measurements, plus measured Faster Whisper CPU (7.9 s) and GPU (3.4 s, 795 MB peak VRAM) transcription of a 30 s fixture.",
       "source": "V10.1 brief crosswalk to original V10 packages",
       "evidence": [
-        "AI"
+        "AI",
+        "ENGINES"
       ],
       "remaining": [
         "Full performance and hardware matrix is open."
@@ -1850,10 +1890,11 @@
     {
       "id": "P44",
       "status": "partial",
-      "implemented": "Existing registry and public selected source metadata reviewed.",
+      "implemented": "Existing registry and source metadata, plus pinned lock files, licences and versions for Faster Whisper, CTranslate2, yt-dlp, HyperFrames and the small model revision.",
       "source": "V10.1 brief crosswalk to original V10 packages",
       "evidence": [
-        "UPSTREAM"
+        "UPSTREAM",
+        "ENGINES"
       ],
       "remaining": [
         "Complete transitive terms and general runtime provenance remain open."
@@ -1961,10 +2002,11 @@
     {
       "id": "E01",
       "status": "partial",
-      "implemented": "Local isolated Windows build, SQLite backup restore and existing-tool verification.",
+      "implemented": "Local isolated Windows build, SQLite backup restore, existing-tool verification and stale Windows PATH refresh for FFmpeg.",
       "source": "V10.1 brief acceptance tests",
       "evidence": [
-        "BASE"
+        "BASE",
+        "ENGINES"
       ],
       "remaining": [
         "Fresh OS bootstrap and cross-platform manual validation are open."
@@ -2034,15 +2076,16 @@
     },
     {
       "id": "E07",
-      "status": "blocked",
-      "implemented": "Existing audio and optional speech adapters remain available.",
+      "status": "partial",
+      "implemented": "Approved local transcription with measured word timing on a synthetic fixture.",
       "source": "V10.1 brief acceptance tests",
       "evidence": [
-        "OPTIONAL",
+        "AUTO",
+        "ENGINES",
         "LEVEL"
       ],
       "remaining": [
-        "Approved model, word timing and consent-based voice/lip-sync evidence are required."
+        "Consent-based voice cloning and lip-sync evidence remain open."
       ]
     },
     {
@@ -2106,6 +2149,120 @@
       ],
       "remaining": [
         "Authored-content sandbox, all upstream dependencies and optional weight licenses are open."
+      ]
+    },
+    {
+      "id": "AE01",
+      "status": "partial",
+      "implemented": "Guided Auto Video Editor: footage, pacing preset, requirement note, analysis, editable plan, 8-second preview, explicit approval and final export.",
+      "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
+      "evidence": [
+        "AUTO"
+      ],
+      "remaining": [
+        "Named personal style profiles replace pacing presets in Slice 2. The requirement note is stored, not interpreted."
+      ]
+    },
+    {
+      "id": "AE02",
+      "status": "verified",
+      "implemented": "Rotation metadata and the legacy rotate tag are read; manual rotation, fill/fit framing and portrait, landscape or square output.",
+      "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
+      "evidence": [
+        "AUTO"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "AE03",
+      "status": "partial",
+      "implemented": "Restarted-sentence retakes, stutters, filler words and unheard words, each with transcript text, timestamps and rule evidence.",
+      "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
+      "evidence": [
+        "AUTO"
+      ],
+      "remaining": [
+        "Semantic mistake detection and acceptance on human-recorded footage remain open."
+      ]
+    },
+    {
+      "id": "AE04",
+      "status": "verified",
+      "implemented": "Suggestions are toggled, protected or added as manual cuts in a revisioned edit with archived versions, conflict checks and an approval reset on change.",
+      "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
+      "evidence": [
+        "AUTO"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "AE05",
+      "status": "not implemented",
+      "implemented": "No reference style measurement yet.",
+      "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
+      "evidence": [],
+      "remaining": [
+        "Measure cut frequency, pacing, colour and caption placement across several authorized references."
+      ]
+    },
+    {
+      "id": "AE06",
+      "status": "not implemented",
+      "implemented": "Pacing presets only.",
+      "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
+      "evidence": [],
+      "remaining": [
+        "Named style profiles compiled into render parameters that measurably change output, with history and rollback."
+      ]
+    },
+    {
+      "id": "AE07",
+      "status": "not implemented",
+      "implemented": "No feedback capture.",
+      "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
+      "evidence": [],
+      "remaining": [
+        "Approved feedback saved to a profile and reused in a second project."
+      ]
+    },
+    {
+      "id": "AE08",
+      "status": "not implemented",
+      "implemented": "No B-roll placement.",
+      "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
+      "evidence": [],
+      "remaining": [
+        "Semantic B-roll and authorized screenshots with reason, source and transcript segment."
+      ]
+    },
+    {
+      "id": "AE09",
+      "status": "not implemented",
+      "implemented": "No keyword zooms.",
+      "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
+      "evidence": [],
+      "remaining": [
+        "Keyword-triggered zooms that keep the subject framed."
+      ]
+    },
+    {
+      "id": "AE10",
+      "status": "not implemented",
+      "implemented": "No keyframe snapshots.",
+      "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
+      "evidence": [],
+      "remaining": [
+        "Keyframe snapshots and timestamp-specific revisions."
+      ]
+    },
+    {
+      "id": "AE11",
+      "status": "not implemented",
+      "implemented": "No hook enhancement.",
+      "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
+      "evidence": [],
+      "remaining": [
+        "Hook rewrite that preserves meaning and adds no claims."
       ]
     }
   ]

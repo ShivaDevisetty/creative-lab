@@ -4,9 +4,9 @@
     "name": "HyperFrames",
     "url": "https://github.com/heygen-com/hyperframes",
     "mode": "local optional",
-    "note": "Review exact release and dependency licenses; use approved pinned local installation.",
-    "enabled": false,
-    "execution": "not verified",
+    "note": "Pinned 0.10.35, Apache-2.0. Studio renders its own compositions with telemetry off, system Chrome and outside files refused.",
+    "enabled": true,
+    "execution": "verified locally",
     "mcp_endpoint": null
   },
   {

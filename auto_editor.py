@@ -1,0 +1,571 @@
+"""Auto Video Editor: measured transcription, speech-aware cuts, retakes and word captions.
+
+Source footage is never modified. Every automatic decision is a suggestion with evidence that
+the user can switch off before a timeline is built, and the timeline renders through the
+existing FFmpeg worker.
+"""
+import difflib
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field
+
+import execution
+import local_engines
+import production
+import studio
+import studio_documents
+import video_tools
+
+ROOT = Path(__file__).resolve().parent
+RUNNER = ROOT / "engines" / "faster_whisper_runner.py"
+FILLERS = {"um", "uh", "erm", "er", "ah", "hmm", "mm"}
+STATE = "auto-editor.json"
+MIN_CLIP = .2
+MAX_CLIPS = 200
+
+
+class Range(studio_documents.Document):
+    start: float = Field(ge=0, le=86400)
+    end: float = Field(gt=0, le=86400)
+    reason: str = Field(default="", max_length=200)
+
+
+class Captions(studio_documents.Document):
+    mode: Literal["word", "phrase", "off"] = "word"
+    max_words: int = Field(default=3, ge=1, le=8)
+    font: str = Field(default="Arial", pattern=r"^[A-Za-z0-9 ]{1,40}$")
+    size: int = Field(default=72, ge=24, le=200)
+    color: str = Field(default="#FFFFFF", pattern=r"^#[0-9A-Fa-f]{6}$")
+    highlight: str = Field(default="#FFD400", pattern=r"^#[0-9A-Fa-f]{6}$")
+    outline: str = Field(default="#000000", pattern=r"^#[0-9A-Fa-f]{6}$")
+    position: Literal["upper", "middle", "lower"] = "lower"
+    margin: int = Field(default=360, ge=0, le=1500)
+    uppercase: bool = False
+
+
+class Settings(studio_documents.Document):
+    language: str = Field(default="auto", pattern=r"^(auto|[a-z]{2,3})$")
+    pause_threshold: float = Field(default=.6, ge=.2, le=5)
+    keep_pause: float = Field(default=.25, ge=0, le=2)
+    lead: float = Field(default=.1, ge=0, le=.5)
+    tail: float = Field(default=.15, ge=0, le=.5)
+    silence_db: float = Field(default=-35, ge=-70, le=-10)
+    require_silence: bool = True
+    remove_retakes: bool = True
+    remove_stutters: bool = True
+    remove_fillers: bool = True
+    width: int = Field(default=1080, ge=64, le=3840, multiple_of=2)
+    height: int = Field(default=1920, ge=64, le=3840, multiple_of=2)
+    fps: int = Field(default=30, ge=12, le=60)
+    framing: Literal["fill", "fit"] = "fill"
+    rotate: Literal[0, 90, 180, 270] = 0
+    captions: Captions = Field(default_factory=Captions)
+
+
+class Edit(studio_documents.Document):
+    version: Literal[1] = 1
+    source: str = Field(default="", max_length=255)
+    analysis: str = Field(default="", max_length=255)
+    requirement: str = Field(default="", max_length=4000)
+    settings: Settings = Field(default_factory=Settings)
+    decisions: dict[str, bool] = Field(default_factory=dict, max_length=2000)
+    protected: list[Range] = Field(default_factory=list, max_length=200)
+    manual_cuts: list[Range] = Field(default_factory=list, max_length=200)
+    approved_revision: int | None = Field(default=None, ge=1)
+
+
+# ---------------------------------------------------------------- engine
+
+whisper_python = local_engines.whisper_python
+whisper_model = local_engines.whisper_model
+
+
+def whisper_status():
+    return local_engines.whisper_status()
+
+
+def free_vram_mb():
+    if not shutil.which("nvidia-smi"):
+        return 0
+    try:
+        raw = execution.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"], timeout=10).stdout
+        return max(int(line.strip()) for line in raw.splitlines() if line.strip())
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return 0
+
+
+def transcribe(audio, language="auto", device="auto"):
+    """Word timestamps from the isolated runner. Falls back to CPU when CUDA is unavailable."""
+    status = whisper_status()
+    if not status["ready"]:
+        raise ValueError(status["remediation"])
+    execution.verify_model(whisper_model() / "model.bin")
+    if device == "auto":
+        device = "cuda" if status["cuda_libraries"] and free_vram_mb() >= 1200 else "cpu"
+    attempts = [device] + (["cpu"] if device == "cuda" else [])
+    errors = []
+    for choice in attempts:
+        compute = "float16" if choice == "cuda" else "int8"
+        try:
+            result = execution.run([whisper_python(), "-I", RUNNER, whisper_model(), audio, "--language", language,
+                                    "--device", choice, "--compute-type", compute], timeout=3600)
+        except subprocess.CalledProcessError as error:
+            errors.append(f"{choice}: {(error.stderr or '').strip().splitlines()[-1:] or 'failed'}")
+            continue
+        data = json.loads(result.stdout)
+        data["fallback"] = errors
+        return data
+    raise ValueError("Transcription failed: " + "; ".join(errors))
+
+
+# ---------------------------------------------------------------- analysis (pure)
+
+def token(text):
+    return re.sub(r"[^\w']+", "", text.lower())
+
+
+def flatten(transcript):
+    words = []
+    for segment in transcript["segments"]:
+        for word in segment.get("words") or []:
+            if word["end"] > word["start"] and token(word["word"]):
+                words.append({"i": len(words), "word": word["word"], "start": word["start"], "end": word["end"],
+                              "probability": word.get("probability")})
+    return words
+
+
+def refine(words, silences):
+    """Snap word edges out of measured silence; flag words that lie wholly in silence."""
+    for word in words:
+        for gap in silences:
+            if gap["start"] <= word["start"] and word["end"] <= gap["end"]:
+                word["silent"] = True
+            elif word["start"] < gap["end"] < word["end"] and gap["start"] <= word["start"] + .02:
+                word["start"] = round(gap["end"], 3)
+            elif word["start"] < gap["start"] < word["end"] and gap["end"] >= word["end"] - .02:
+                word["end"] = round(gap["start"], 3)
+    return words
+
+
+def phrases(words, gap=.3):
+    groups, current = [], []
+    for word in words:
+        if current and (word["start"] - current[-1]["end"] >= gap or current[-1]["word"].rstrip()[-1:] in ".?!"):
+            groups.append(current)
+            current = []
+        current.append(word)
+    return groups + ([current] if current else [])
+
+
+def text_of(group):
+    return " ".join(word["word"] for word in group).strip()
+
+
+def suggestions(words, duration, settings):
+    """Evidence-backed removal suggestions; nothing here changes source media."""
+    rows = []
+    groups = phrases(words)
+    if settings.remove_retakes:
+        for index, first in enumerate(groups):
+            a = [token(w["word"]) for w in first]
+            for later in groups[index + 1:index + 3]:
+                b = [token(w["word"]) for w in later]
+                if later[0]["start"] - first[-1]["end"] > 15:
+                    break
+                prefix = len(a) >= 3 and len(a) < len(b) and b[:len(a)] == a
+                ratio = difflib.SequenceMatcher(a=a, b=b, autojunk=False).ratio()
+                if prefix or (len(a) >= 4 and ratio >= .75):
+                    rows.append({"id": f"retake-{first[0]['i']}", "kind": "retake", "action": "remove",
+                                 "start": first[0]["start"], "end": first[-1]["end"],
+                                 "words": [w["i"] for w in first], "evidence": {
+                                     "rule": "restarted sentence" if prefix else "repeated take",
+                                     "similarity": round(ratio, 3), "removed": text_of(first),
+                                     "removed_time": [first[0]["start"], first[-1]["end"]], "kept": text_of(later),
+                                     "kept_time": [later[0]["start"], later[-1]["end"]]}})
+                    break
+    taken = {i for row in rows for i in row["words"]}
+    if settings.remove_stutters:
+        for group in groups:
+            tokens = [token(w["word"]) for w in group]
+            for size in (3, 2, 1):
+                for start in range(len(tokens) - 2 * size + 1):
+                    span = [group[k]["i"] for k in range(start, start + size)]
+                    if tokens[start:start + size] == tokens[start + size:start + 2 * size] and not taken & set(span):
+                        first = group[start:start + size]
+                        rows.append({"id": f"stutter-{span[0]}", "kind": "stutter", "action": "remove",
+                                     "start": first[0]["start"], "end": first[-1]["end"], "words": span,
+                                     "evidence": {"rule": "immediate repetition", "removed": text_of(first),
+                                                  "context": text_of(group)}})
+                        taken |= set(span)
+    for word in words:
+        if word["i"] in taken:
+            continue
+        if settings.remove_fillers and token(word["word"]) in FILLERS:
+            rows.append({"id": f"filler-{word['i']}", "kind": "filler", "action": "remove", "start": word["start"],
+                         "end": word["end"], "words": [word["i"]], "evidence": {"rule": "filler word", "removed": word["word"]}})
+        elif word.get("silent"):
+            rows.append({"id": f"silent-{word['i']}", "kind": "unheard", "action": "remove", "start": word["start"],
+                         "end": word["end"], "words": [word["i"]],
+                         "evidence": {"rule": "transcribed word lies wholly in measured silence", "removed": word["word"]}})
+    edges = [(None, words[0] if words else None)] + list(zip(words, words[1:])) + [(words[-1] if words else None, None)]
+    for before, after in edges:
+        start = before["end"] if before else 0
+        end = after["start"] if after else duration
+        if end - start >= settings.pause_threshold:
+            key = "start" if before is None else "end" if after is None else str(before["i"])
+            rows.append({"id": f"pause-{key}", "kind": "pause", "action": "shorten", "start": round(start, 3),
+                         "end": round(end, 3), "words": [], "evidence": {"rule": "pause longer than threshold",
+                                                                        "seconds": round(end - start, 3)}})
+    return sorted(rows, key=lambda row: (row["start"], row["kind"]))
+
+
+def overlap(a0, a1, ranges):
+    return sum(max(0, min(a1, r["end"]) - max(a0, r["start"])) for r in ranges)
+
+
+def subtract(cuts, holes):
+    result = []
+    for start, end in cuts:
+        pieces = [(start, end)]
+        for hole in holes:
+            pieces = [part for s, e in pieces for part in ((s, min(e, hole[0])), (max(s, hole[1]), e)) if part[1] - part[0] > 1e-6]
+        result += pieces
+    return result
+
+
+def merge(ranges):
+    out = []
+    for start, end in sorted(ranges):
+        if out and start <= out[-1][1] + 1e-6:
+            out[-1] = (out[-1][0], max(out[-1][1], end))
+        else:
+            out.append((start, end))
+    return out
+
+
+def plan(words, duration, silences, rows, edit):
+    """Turn enabled suggestions into frame-aligned keep ranges that never clip a kept word."""
+    s = edit.settings
+    enabled = {row["id"]: edit.decisions.get(row["id"], True) for row in rows}
+    removed = {i for row in rows if row["action"] == "remove" and enabled[row["id"]] for i in row["words"]}
+    # A manual cut removes the words it mostly covers; a protected range keeps every word it touches.
+    for word in words:
+        span = word["end"] - word["start"]
+        if any(min(word["end"], r.end) - max(word["start"], r.start) > span / 2 for r in edit.manual_cuts):
+            removed.add(word["i"])
+        if any(word["start"] < r.end and word["end"] > r.start for r in edit.protected):
+            removed.discard(word["i"])
+    pauses = {row["id"] for row in rows if row["kind"] == "pause" and enabled[row["id"]]}
+    kept = [w for w in words if w["i"] not in removed]
+    half = s.keep_pause / 2
+    cuts = []
+    sequence = [None] + kept + [None]
+    for before, after in zip(sequence, sequence[1:]):
+        start = before["end"] if before else 0
+        end = after["start"] if after else duration
+        dropped = [w for w in words if w["i"] in removed and start - 1e-6 <= w["start"] and w["end"] <= end + 1e-6]
+        key = "pause-start" if before is None else "pause-end" if after is None else None
+        adjacent = before and after and after["i"] == before["i"] + 1
+        if adjacent:
+            key = f"pause-{before['i']}"
+        quiet = not s.require_silence or overlap(start, end, silences) >= .8 * (end - start)
+        if dropped or (key in pauses and quiet):
+            a = start + (max(s.tail, half) if before else 0)
+            b = end - (max(s.lead, half) if after else 0)
+            if b - a < .05 and dropped:
+                a, b = start, end
+            if b - a > .02:
+                cuts.append((a, b))
+    cuts += [(r.start, r.end) for r in edit.manual_cuts]
+    holes = [(r.start, r.end) for r in edit.protected]
+    holes += [(w["start"] - min(.04, s.lead), w["end"] + min(.04, s.tail)) for w in kept]
+    cuts = merge(subtract(merge(cuts), holes))
+    keeps, cursor = [], 0.0
+    for start, end in cuts:
+        if start > cursor:
+            keeps.append([cursor, start])
+        cursor = max(cursor, end)
+    if cursor < duration:
+        keeps.append([cursor, duration])
+    frame = 1 / s.fps
+    aligned = []
+    for start, end in keeps:
+        start = math.floor(start / frame + 1e-6) * frame
+        end = min(duration, math.ceil(end / frame - 1e-6) * frame)
+        if aligned and start <= aligned[-1][1] + 1e-6:
+            aligned[-1][1] = max(aligned[-1][1], end)
+        else:
+            aligned.append([start, end])
+    final = []
+    for start, end in aligned:
+        has_word = any(w["start"] < end and w["end"] > start for w in kept)
+        if end - start < MIN_CLIP and not has_word:
+            continue
+        if end - start < MIN_CLIP and final:
+            final[-1][1] = end
+        else:
+            final.append([start, end])
+    if final and final[0][1] - final[0][0] < MIN_CLIP:
+        final[0][1] = min(duration, final[0][0] + MIN_CLIP)
+    if len(final) > MAX_CLIPS:
+        raise ValueError(f"The edit has {len(final)} segments; raise the pause threshold to stay within {MAX_CLIPS}.")
+    clipped = [w["word"] for w in kept if not any(a - 1e-6 <= w["start"] and w["end"] <= b + 1e-6 for a, b in final)]
+    return {"keeps": [[round(a, 6), round(b, 6)] for a, b in final], "removed_words": sorted(removed),
+            "clipped_words": clipped, "source_seconds": round(duration, 3),
+            "output_seconds": round(sum(b - a for a, b in final), 3)}
+
+
+def remap(words, keeps):
+    """Output-time positions for words that survive the cut."""
+    out, offset = [], 0.0
+    for start, end in keeps:
+        for word in words:
+            if word["start"] >= start - 1e-6 and word["end"] <= end + 1e-6:
+                out.append({**word, "start": round(offset + word["start"] - start, 3),
+                            "end": round(offset + word["end"] - start, 3)})
+        offset += end - start
+    return out
+
+
+def caption_chunks(words, captions):
+    chunks, current = [], []
+    for word in words:
+        if current and (len(current) >= captions.max_words or word["start"] - current[-1]["end"] > .5
+                        or current[-1]["word"].rstrip()[-1:] in ".?!,"
+                        or len(" ".join(w["word"] for w in current + [word])) > 28):
+            chunks.append(current)
+            current = []
+        current.append(word)
+    if current:
+        chunks.append(current)
+    result = []
+    for index, chunk in enumerate(chunks):
+        following = chunks[index + 1][0]["start"] if index + 1 < len(chunks) else chunk[-1]["end"] + .3
+        end = round(min(chunk[-1]["end"] + .25, following), 3)
+        text = " ".join(w["word"].strip() for w in chunk)
+        result.append({"start": chunk[0]["start"], "end": max(end, chunk[0]["start"] + .05),
+                       "text": text.upper() if captions.uppercase else text,
+                       "words": [{"start": w["start"], "end": w["end"], "text": w["word"].strip().upper()
+                                  if captions.uppercase else w["word"].strip()} for w in chunk]})
+    return result
+
+
+def timeline(edit, analysis, result):
+    s = edit.settings
+    clips = [{"file": edit.source, "start": a, "duration": round(b - a, 6), "keep_audio": True, "rotate": s.rotate}
+             for a, b in result["keeps"]]
+    words = remap([w for w in analysis["words"] if w["i"] not in set(result["removed_words"])], result["keeps"])
+    captions = [] if s.captions.mode == "off" else caption_chunks(words, s.captions)
+    total = math.floor(sum(round(b - a, 6) for a, b in result["keeps"]) * 1000) / 1000
+    captions = [row | {"end": min(row["end"], total)} for row in captions if row["start"] < total - .05]
+    if s.captions.mode == "phrase":
+        captions = [{key: value for key, value in row.items() if key != "words"} for row in captions]
+    return {"version": 1, "width": s.width, "height": s.height, "fps": s.fps, "clips": clips, "audio": [],
+            "captions": captions, "overlays": [], "framing": s.framing, "look": "neutral",
+            "caption_style": "word" if s.captions.mode == "word" else "animated",
+            "caption_options": s.captions.model_dump(exclude={"mode", "max_words", "uppercase"})}
+
+
+# ---------------------------------------------------------------- job
+
+def orientation(info):
+    video = next((row for row in info["streams"] if row.get("codec_type") == "video"), None)
+    if not video:
+        raise ValueError("Choose footage with a video stream")
+    rotation = 0
+    for item in video.get("side_data_list") or []:
+        if "rotation" in item:
+            rotation = int(round(float(item["rotation"])))
+    rotation = int(video.get("tags", {}).get("rotate", rotation)) % 360
+    width, height = video["width"], video["height"]
+    if rotation in (90, 270, -90, -270):
+        width, height = height, width
+    return {"stored": [video["width"], video["height"]], "display": [width, height], "rotation_metadata": rotation,
+            "orientation": "portrait" if height > width else "landscape" if width > height else "square",
+            "autorotated": rotation % 180 != 0}
+
+
+def analyze(project, params, out, progress):
+    """Queue worker: probe, measure silence, transcribe, refine and suggest. Writes one JSON report."""
+    import time
+    started = time.perf_counter()
+    source = execution.src(project, params["source"])
+    settings = Settings.model_validate(params["settings"])
+    info = execution.probe(source)
+    if not any(row.get("codec_type") == "audio" for row in info["streams"]):
+        raise ValueError("The footage has no audio track to transcribe")
+    duration = float(info["format"]["duration"])
+    progress(.05, 1, "Measuring silence")
+    silences = video_tools.detect_silence(source, settings.silence_db, .1)["intervals"]
+    with tempfile.TemporaryDirectory() as folder:
+        wav = Path(folder) / "speech.wav"
+        execution.ff([*execution.media_input(source), "-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav])
+        progress(.15, 1, "Transcribing locally with Faster Whisper")
+        import ollama_inference
+        with ollama_inference.device():
+            transcript = transcribe(wav, settings.language)
+    progress(.85, 1, "Detecting pauses, retakes and repeated words")
+    words = refine(flatten(transcript), silences)
+    rows = suggestions(words, duration, settings)
+    report = {"version": 1, "source": params["source"], "source_sha256": production.digest(source),
+              "duration": round(duration, 3), "orientation": orientation(info), "settings": settings.model_dump(),
+              "engine": {key: transcript[key] for key in ("engine", "language", "language_probability", "device",
+                                                         "compute_type", "timing", "fallback")} | {
+                  "model": whisper_model().name, **{k: whisper_status()[k] for k in ("license", "version")}},
+              "silences": silences, "segments": [{k: seg[k] for k in ("start", "end", "text", "avg_logprob", "no_speech_prob")}
+                                                 for seg in transcript["segments"]],
+              "words": words, "suggestions": rows, "measured": {
+                  "silence": "FFmpeg silencedetect", "words": "Faster Whisper word timestamps refined to measured silence edges",
+                  "inferred": "Retake and repeated-word suggestions are text heuristics; review before applying."},
+              "seconds": round(time.perf_counter() - started, 3)}
+    with out.open("x", encoding="utf-8") as handle:
+        json.dump(report, handle)
+
+
+# ---------------------------------------------------------------- routes
+
+def state_path(project):
+    return production.state(project) / STATE
+
+
+def load(project):
+    data = production.read(state_path(project), None)
+    return data or {"revision": 0, "edit": Edit().model_dump()}
+
+
+def read_analysis(project, name):
+    path = production.local_file(studio.directory(studio.existing(project), "exports"), name)
+    if path.resolve() != path or not path.is_file() or path.suffix != ".json" or path.stat().st_size > 64 * 1024 * 1024:
+        raise ValueError("Run the analysis first")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("version") != 1 or "words" not in data:
+        raise ValueError("The analysis file is not an Auto Editor report")
+    return data
+
+
+def build(project, edit):
+    analysis = read_analysis(project, edit.analysis)
+    if analysis["source"] != edit.source:
+        raise ValueError("The analysis belongs to different footage; analyze this footage first")
+    if production.digest(execution.src(project, edit.source)) != analysis["source_sha256"]:
+        raise ValueError("The footage changed after analysis; analyze it again")
+    result = plan(analysis["words"], analysis["duration"], analysis["silences"], analysis["suggestions"], edit)
+    return analysis, result, timeline(edit, analysis, result)
+
+
+def register(app, queue, local_project, apply_timeline, submit_timeline):
+    from fastapi import HTTPException
+    from pydantic import BaseModel, ConfigDict
+
+    class Save(BaseModel):
+        model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+        revision: int = Field(ge=0)
+        edit: Edit
+
+    class Analyze(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        source: str = Field(min_length=1, max_length=255)
+        settings: Settings = Field(default_factory=Settings)
+
+    class Render(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        revision: int = Field(ge=1)
+        output: str = Field(min_length=5, max_length=120)
+        preview_seconds: float | None = Field(default=None, gt=0, le=60)
+
+    def current(slug, revision):
+        stored = load(slug)
+        if stored["revision"] != revision:
+            raise HTTPException(409, "The edit changed in another window; reload it")
+        return stored, Edit.model_validate(stored["edit"])
+
+    class Acquire(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        url: str = Field(min_length=12, max_length=2000)
+        rights: Literal["own", "licensed", "creative-commons", "public-domain", "permission"]
+        platform_terms: bool
+        note: str = Field(default="", max_length=500)
+
+    @app.get("/api/auto-editor/engines")
+    def engines():
+        found = local_engines.status()
+        return {"transcription": found["faster_whisper"], "yt_dlp": found["yt_dlp"], "hyperframes": found["hyperframes"],
+                "ffmpeg": bool(shutil.which("ffmpeg") and shutil.which("ffprobe")), "rights": local_engines.RIGHTS}
+
+    @app.post("/api/projects/{slug}/references/acquire", status_code=201)
+    def acquire_reference(slug: str, body: Acquire):
+        """Explicit, user-attested download of one reference video; nothing is fetched automatically."""
+        local_project(slug)
+        status = local_engines.ytdlp_status()
+        if not status["ready"]:
+            raise ValueError(status["remediation"])
+        host, _ = local_engines.rights_check(body.url, body.rights, body.platform_terms)
+        name = "reference-" + re.sub(r"[^a-z0-9]+", "-", host)[:30].strip("-") + "-" + os.urandom(3).hex() + ".mp4"
+        return queue().submit(slug, {"operation": "acquire-reference", "output": name, "params": body.model_dump()})
+
+    @app.get("/api/projects/{slug}/auto-editor")
+    def get_edit(slug: str):
+        local_project(slug)
+        return load(slug)
+
+    @app.put("/api/projects/{slug}/auto-editor")
+    def save_edit(slug: str, body: Save):
+        local_project(slug)
+        with queue().lock:
+            stored, _ = current(slug, body.revision)
+            if stored["revision"]:
+                production.save(production.state(slug) / f"auto-editor-{stored['revision']}.json", stored)
+            edit = body.edit
+            if edit.approved_revision is not None and edit.approved_revision != stored["revision"] + 1:
+                edit = edit.model_copy(update={"approved_revision": None})
+            saved = {"revision": stored["revision"] + 1, "edit": edit.model_dump()}
+            production.save(state_path(slug), saved)
+        return saved
+
+    @app.post("/api/projects/{slug}/auto-editor/analyze", status_code=201)
+    def start_analysis(slug: str, body: Analyze):
+        local_project(slug)
+        status = whisper_status()
+        if not status["ready"]:
+            raise ValueError(status["remediation"])
+        execution.src(slug, body.source)
+        name = "auto-analysis-" + re.sub(r"[^a-z0-9]+", "-", Path(body.source).stem.lower()).strip("-")[:40] + \
+               "-" + os.urandom(3).hex() + ".json"
+        return queue().submit(slug, {"operation": "auto-analyze", "output": name,
+                                     "params": {"source": body.source, "settings": body.settings.model_dump()}},
+                              verify=lambda: execution.src(slug, body.source))
+
+    @app.post("/api/projects/{slug}/auto-editor/plan")
+    def preview_plan(slug: str, body: Save):
+        local_project(slug)
+        analysis, result, built = build(slug, body.edit)
+        return {"plan": result, "timeline": built, "suggestions": analysis["suggestions"],
+                "orientation": analysis["orientation"], "engine": analysis["engine"]}
+
+    @app.post("/api/projects/{slug}/auto-editor/timeline")
+    def send_timeline(slug: str, body: Save):
+        stored, edit = current(slug, body.revision)
+        _, result, built = build(slug, edit)
+        if result["clipped_words"]:
+            raise ValueError("Protected words would be clipped: " + ", ".join(result["clipped_words"][:8]))
+        apply_timeline(slug, built)
+        return {"timeline": built, "plan": result}
+
+    @app.post("/api/projects/{slug}/auto-editor/render", status_code=201)
+    def render(slug: str, body: Render):
+        stored, edit = current(slug, body.revision)
+        _, result, built = build(slug, edit)
+        if body.preview_seconds is None and edit.approved_revision != stored["revision"]:
+            raise ValueError("Approve this edit plan before the final export")
+        frames = None
+        if body.preview_seconds is not None:
+            frames = (0, max(1, min(int(body.preview_seconds * edit.settings.fps), int(result["output_seconds"] * edit.settings.fps))))
+        return submit_timeline(slug, body.output, built, frames)

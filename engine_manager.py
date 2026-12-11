@@ -3,6 +3,7 @@ import json
 import platform
 import shutil
 import subprocess
+import studio  # noqa: F401  refreshes a stale Windows PATH
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent

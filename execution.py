@@ -46,7 +46,7 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
     out=dest(project,output)
     if out.suffix.lower()!=".mp4": raise ValueError("MP4 output required")
     clips=manifest["clips"]
-    if not isinstance(clips,list) or not 1<=len(clips)<=50: raise ValueError("Use 1-50 clips")
+    if not isinstance(clips,list) or not 1<=len(clips)<=200: raise ValueError("Use 1-200 clips")
     w=int(number(manifest.get("width",1080),64,3840));h=int(number(manifest.get("height",1920),64,3840))
     fps=int(number(manifest.get("fps",30),12,60))
     if w%2 or h%2: raise ValueError("Even dimensions required")
@@ -82,7 +82,9 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
             # Normalize each clip and hold its last frame if source is shorter.
             resize = (f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}" if framing == "fill"
                       else f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2")
-            vf=f"setpts=(PTS-STARTPTS)/{speed},{resize},setsar=1,fps={fps},tpad=stop_mode=clone:stop_duration={seconds}"
+            turn = {0: "", 90: "transpose=1,", 180: "hflip,vflip,", 270: "transpose=2,"}.get(c.get("rotate", 0))
+            if turn is None: raise ValueError("Rotate clips by 0, 90, 180 or 270 degrees")
+            vf=f"setpts=(PTS-STARTPTS)/{speed},{turn}{resize},setsar=1,fps={fps},tpad=stop_mode=clone:stop_duration={seconds}"
             if fade:
                 vf += f",fade=t=in:st=0:d={fade},fade=t=out:st={seconds-fade}:d={fade}"
             ff(args+["-map","0:v:0","-vf",vf,"-t",str(seconds),"-an","-c:v","libx264","-threads","2","-pix_fmt","yuv420p",part])
@@ -137,6 +139,9 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
             style = manifest.get("caption_style", "plain")
             if style == "animated":
                 write_animated_captions(d / "captions.ass", captions)
+                filters.append(f"{video}ass=captions.ass[vout]")
+            elif style == "word":
+                write_word_captions(d / "captions.ass", captions, manifest.get("caption_options") or {}, w, h)
                 filters.append(f"{video}ass=captions.ass[vout]")
             elif style == "plain":
                 filters.append(f"{video}subtitles=captions.srt[vout]")
@@ -203,6 +208,40 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
         end = timestamp(caption["end"]).replace(",", ".")[:-1]
         text = caption["text"].replace("\\", "／").replace("{", "｛").replace("}", "｝").replace("\n", r"\N")
         rows.append(f"Dialogue: 0,{start},{end},Main,,0,0,0,," + r"{\fad(120,120)}" + text + "\n")
+    path.write_text("".join(rows), encoding="utf-8")
+
+
+def ass_color(value):
+    if not isinstance(value, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", value): raise ValueError("Use #RRGGBB caption colours")
+    return "&H00" + value[5:7] + value[3:5] + value[1:3] + "&"
+def ass_text(value):
+    return value.replace("\\", "／").replace("{", "｛").replace("}", "｝").replace("\n", " ")
+def write_word_captions(path, captions, options, width, height):
+    """Word-by-word captions: each chunk stays on screen and the spoken word is highlighted."""
+    font = options.get("font", "Arial")
+    if not isinstance(font, str) or not re.fullmatch(r"[A-Za-z0-9 ]{1,40}", font): raise ValueError("Invalid caption font")
+    size = int(number(options.get("size", 72), 24, 200)); margin = int(number(options.get("margin", 360), 0, 1500))
+    align = {"lower": 2, "middle": 5, "upper": 8}.get(options.get("position", "lower"))
+    if align is None: raise ValueError("Invalid caption position")
+    base, hot, edge = (ass_color(options.get(k, d)) for k, d in (("color", "#FFFFFF"), ("highlight", "#FFD400"), ("outline", "#000000")))
+    rows = ["[Script Info]\nScriptType: v4.00+\n", f"PlayResX: {width}\nPlayResY: {height}\nWrapStyle: 0\nScaledBorderAndShadow: yes\n",
+            "[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,"
+            "ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\n",
+            f"Style: Word,{font},{size},{base[:-1]},{base[:-1]},{edge[:-1]},&H64000000,-1,0,0,0,100,100,0,0,1,{max(2, size // 14)},2,{align},60,60,{margin},1\n",
+            "[Events]\nFormat: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n"]
+    clock = lambda v: timestamp(v).replace(",", ".")[:-1]
+    for caption in captions:
+        words = caption.get("words") or []
+        if not words:
+            rows.append(f"Dialogue: 0,{clock(caption['start'])},{clock(caption['end'])},Word,,0,0,0,,{ass_text(caption['text'])}\n")
+            continue
+        for k, word in enumerate(words):
+            start = caption["start"] if k == 0 else word["start"]
+            end = words[k + 1]["start"] if k + 1 < len(words) else caption["end"]
+            if end <= start: continue
+            text = " ".join(("{\\c" + hot + "}" + ass_text(w["text"]) + "{\\c" + base + "}") if j == k else ass_text(w["text"])
+                            for j, w in enumerate(words))
+            rows.append(f"Dialogue: 0,{clock(start)},{clock(end)},Word,,0,0,0,,{text}\n")
     path.write_text("".join(rows), encoding="utf-8")
 
 

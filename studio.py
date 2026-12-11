@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -9,8 +10,42 @@ from pathlib import Path
 from xml.parsers import expat
 from xml.sax.saxutils import escape
 
+def registry_paths():
+    """Windows machine and user PATH values as currently saved, not as inherited."""
+    if os.name != "nt":
+        return []
+    import winreg
+    values = []
+    for hive, key in ((winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),
+                      (winreg.HKEY_CURRENT_USER, "Environment")):
+        try:
+            with winreg.OpenKey(hive, key) as handle:
+                values.append(winreg.QueryValueEx(handle, "Path")[0])
+        except OSError:
+            continue
+    return values
+
+
+def refresh_path():
+    """Append saved PATH entries a stale process lacks, e.g. tools installed after the shell started."""
+    current = [entry for entry in os.environ.get("PATH", "").split(os.pathsep) if entry]
+    known = {os.path.normcase(entry.rstrip("\\/")) for entry in current}
+    added = []
+    for value in registry_paths():
+        for entry in os.path.expandvars(value).split(os.pathsep):
+            key = os.path.normcase(entry.rstrip("\\/"))
+            if entry and key not in known and os.path.isdir(entry):
+                known.add(key)
+                added.append(entry)
+    if added:
+        os.environ["PATH"] = os.pathsep.join(current + added)
+    return added
+
+
+refresh_path()
+
 ROOT = Path(__file__).resolve().parent
-PRESETS = json.loads((ROOT / "presets/platforms.json").read_text())
+PRESETS =json.loads((ROOT / "presets/platforms.json").read_text())
 SKILLS = json.loads((ROOT / "registry.json").read_text())["skills"]
 
 def workspace(name):

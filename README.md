@@ -14,6 +14,8 @@ Creative Lab is a local-first studio for assembling creative briefs, graphics, s
 
 ![Finishing Studio with rendered chroma-key and composite jobs](docs/v10.1/screenshots/v101-finishing.png)
 
+![Auto Video Editor reviewing a detected retake with transcript evidence](docs/v10.1/screenshots/auto-editor-plan.png)
+
 ## Creative studios
 
 | Studio | Use it for |
@@ -24,6 +26,7 @@ Creative Lab is a local-first studio for assembling creative briefs, graphics, s
 | Finishing Studio | Render keyed PNG and WebM, composite over an imported background, test 2D plate motion, and measure loudness and quiet intervals. |
 | Story Audit | Import comparable local analytics, inspect transcript evidence, and save script revisions. |
 | Image and Logo | Compose text, shapes and image layers. Resize assets, create geometric logo starters, and export SVG or raster files. |
+| Auto Video Editor | Transcribe talking-head footage locally, review suggested retake, filler and pause cuts with evidence, add word-by-word captions and export an approved vertical MP4. [Guide](docs/auto-editor.md) |
 | Video Editor | Sequence and trim clips, split at the playhead, add separate audio tracks and timed captions, then render a frame range or the full composition. Import and export SRT or VTT. |
 | Motion Graphics | Preview bundled motion styles and render procedural scenes locally. |
 | Audio Studio | Inspect decoded WaveSurfer waveforms, trim and master audio, extract audio from video, and render seeded sound cues. Optional reviewed local speech tools add narration and segment transcription. |
@@ -33,7 +36,7 @@ Creative Lab is a local-first studio for assembling creative briefs, graphics, s
 | Social Media Studio | Export editable SVG social cards and preview the feed. |
 | AI Workflow Studio | Build a React Flow diagram of validated reference analysis, waveform measurements or optional local text steps. |
 
-The local planner identifies supported deliverables and proposes compatible tools using capability rules. Its measured reference analysis uses FFmpeg. You can generate four playable reels, compare their edits and looks, and open a compatible version in Video Editor. Advanced editors, automatic beat alignment, avatar and lip sync, remote reference acquisition and local generative video remain open. [Implementation status](docs/v10/status.md)
+The local planner identifies supported deliverables and proposes compatible tools using capability rules. Its measured reference analysis uses FFmpeg. You can generate four playable reels, compare their edits and looks, and open a compatible version in Video Editor. Advanced editors, automatic beat alignment, avatar and lip sync and local generative video remain open. [Implementation status](docs/v10/status.md)
 
 ## Install and start on Windows
 
@@ -48,6 +51,8 @@ npm.cmd ci --prefix studio-web
 npm.cmd run build --prefix studio-web
 .\.venv\Scripts\python.exe studio_api.py
 ```
+
+For Auto Video Editor, install the pinned local engines with `setup_manager.py` as described in the [Auto Video Editor guide](docs/auto-editor.md#install-the-local-engines).
 
 Open [Studio](http://127.0.0.1:8765/). Press **Ctrl+C** in the server terminal to stop it. To restart, run the last command again. On macOS or Linux, use `.venv/bin/python` and `npm`.
 

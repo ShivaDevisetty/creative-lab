@@ -35,6 +35,7 @@ const WritingAssist = lazy(() => import('./ollama-settings').then(module => ({ d
 const InferenceHistory = lazy(() => import('./ollama-settings').then(module => ({ default: module.InferenceHistory })));
 const AnimatedFilm = lazy(() => import('./v101-film').then(module => ({ default: module.AnimatedFilm })));
 const FinishingStudio = lazy(() => import('./v101-tools').then(module => ({ default: module.FinishingStudio })));
+const AutoEditor = lazy(() => import('./auto-editor').then(module => ({ default: module.AutoEditor })));
 const StoryAudit = lazy(() => import('./v101-tools').then(module => ({ default: module.StoryAudit })));
 
 const descriptions: Record<Page, string> = {
@@ -45,6 +46,7 @@ const descriptions: Record<Page, string> = {
   'Image Studio': 'Compose layered graphics, resize existing images and export locally.',
   'Logo Studio': 'Design an editable logo or render a geometric SVG starter.',
   'Video Editor': 'Assemble a timeline with trimmed clips, separate audio tracks and timed captions.',
+  'Auto Video Editor': 'Transcribe footage locally, review suggested cuts and retakes, add word captions and export.',
   'Motion Graphics': 'Render an original procedural motion style from the bundled collection.',
   'Audio Studio': 'Extract audio from footage or master an audio file.',
   'Social Media Studio': 'Create editable social cards and preview exported images as a feed.',
@@ -95,7 +97,8 @@ function App() {
   const settings = useResource<Preferences>('/preferences');
   const project = projects.data?.find(item => item.slug === prefs.project && !item.archived);
   const slug = project?.slug || '';
-  const usesDocuments = ['Storyboards', 'Data Visualization', 'AI Workflows', 'Production Planner', 'Animated Short Film', 'Finishing Studio'].includes(page);
+  const usesDocuments = ['Storyboards', 'Data Visualization', 'AI Workflows', 'Production Planner', 'Animated Short Film', 'Finishing Studio',
+    'Auto Video Editor'].includes(page);
   const files = useResource<Media[]>(slug ? projectPath(slug) + '/assets' : null, useTools || usesDocuments);
 
   function navigate(next: Page, settings?: SettingsSection) {
@@ -239,6 +242,7 @@ function App() {
     case 'Writing Studio': content = requiresProject(<WritingAssist key={slug} slug={slug} />); break;
     case 'Animated Short Film': content = requiresProject(withAssets(<AnimatedFilm key={slug} slug={slug} assets={files.data || []} />)); break;
     case 'Finishing Studio': content = requiresProject(withAssets(<FinishingStudio key={slug} slug={slug} assets={files.data || []} />)); break;
+    case 'Auto Video Editor': content = requiresProject(withAssets(<AutoEditor key={slug} slug={slug} assets={files.data || []} />)); break;
     case 'Story Audit': content = requiresProject(<StoryAudit key={slug} slug={slug} />); break;
     case 'Motion Graphics': content = <div className="stack">{renderForm(['motion'])}{catalogView([{ title: 'Motion gallery', key: 'motion', entries: catalog.data?.motion || [] }])}</div>; break;
     case 'Audio Studio': content = <div className="stack">{renderForm(['master', 'audio-extract'])}{requiresProject(withAssets(<AudioWorkspace key={slug} {...workspaceProps} operations={operations.data} />))}</div>; break;

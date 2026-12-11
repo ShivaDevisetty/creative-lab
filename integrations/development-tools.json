@@ -133,6 +133,36 @@
       ],
       "intended_use": "TypeScript diagnostics and navigation",
       "verification": "Workspace TypeScript and tsc verified; VS Code provides built-in support; standalone LSP needs Node"
+    },
+    {
+      "id": "hyperframes",
+      "source": "https://github.com/heygen-com/hyperframes",
+      "revision": "01415e27c87b93f167ad17b7b84b7a2fca2f04cd",
+      "license": "Apache-2.0",
+      "skill_path": ".agents/skills/hyperframes",
+      "install": "Pinned v0.10.35 sparse checkout of skills/hyperframes without its scripts/ folder",
+      "assistants": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "intended_use": "Authoring guidance for HTML video compositions rendered by Studio's pinned runtime",
+      "verification": "Reviewed: upstream scripts excluded (unpinned npm runner, remote map tiles, cloud vision API); renders use local_engines.hyperframes_render"
+    },
+    {
+      "id": "hyperframes-cli",
+      "source": "https://github.com/heygen-com/hyperframes",
+      "revision": "01415e27c87b93f167ad17b7b84b7a2fca2f04cd",
+      "license": "Apache-2.0",
+      "skill_path": ".agents/skills/hyperframes-cli",
+      "install": "Pinned v0.10.35 sparse checkout of skills/hyperframes-cli without its scripts/ folder",
+      "assistants": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "intended_use": "Reference for HyperFrames render, lint and inspect options",
+      "verification": "Reviewed: upstream scripts excluded (unpinned npm runner, remote map tiles, cloud vision API); renders use local_engines.hyperframes_render"
     }
   ]
 }

@@ -3,8 +3,10 @@ import argparse,json,re,tempfile,subprocess
 from pathlib import Path
 import execution,studio,production
 def silence(project,source,threshold=-35,minimum=.5):
+    return detect_silence(execution.src(project,source),threshold,minimum)
+def detect_silence(path,threshold=-35,minimum=.5):
+    """Measured FFmpeg silence intervals for a local media file."""
     execution.number(threshold,-80,-5);execution.number(minimum,.1,10)
-    path=execution.src(project,source)
     r=execution.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","info",*execution.media_input(path),"-vn","-af",f"silencedetect=noise={threshold}dB:d={minimum}","-f","null","-"])
     out=[];start=None
     for line in r.stderr.splitlines():

@@ -4,7 +4,7 @@ V10.1 Preview 1 starts from GitHub `main` at `8e9e84b`, the verified V10.0 Previ
 
 | Verified | Partial | Blocked | Unimplemented | Total |
 | ---: | ---: | ---: | ---: | ---: |
-| 13 | 114 | 12 | 20 | 159 |
+| 15 | 121 | 9 | 25 | 170 |
 
 The [machine-readable ledger](capabilities.json) gives every numbered item an implementation scope, evidence references and remaining acceptance work. Blocked items also name the required engine, weight or approval. See [verification](verification.md) and the [source review](source-review.md).
 
@@ -20,7 +20,7 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | A06 | verified | Structured opt-in Qwen planning with deterministic engine eligibility checks. | — |
 | A07 | partial | Original prompt, revisioned plan, alternatives and configurable previews persist. | Fully general model-derived constraints and every pipeline override are open. |
 | A08 | partial | Installed model discovery, eligibility, preferences and measured inference telemetry. | Cross-engine saved pipelines and comparable benchmarks are open. |
-| A09 | partial | Ollama/local image coordination, resource gates, unload and queue staging. | Unified reservations and peak GPU/RAM measurements across all engines are open. |
+| A09 | partial | Ollama/local image coordination, resource gates, unload and queue staging. Transcription uses the GPU only with 1.2 GB free VRAM and records any CPU fallback. | Unified reservations and peak GPU/RAM measurements across all engines are open. |
 | A10 | partial | Loopback and cloud-off checks, authenticated project routes and bounded requests. | Independent process-wide egress enforcement is open. |
 | A11 | partial | Shared local project formats and CLI with Codex, Claude and Gemini instructions. | External assistant clients and intentional handoff remain user-operated. |
 
@@ -69,7 +69,7 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 
 | ID | Status | Delivered scope | Remaining acceptance work |
 | --- | --- | --- | --- |
-| T01 | not implemented | Reviewed HyperFrames public runtime and license metadata. | Pin and isolate an authored composition runtime with safe seek, capture and cancellation. |
+| T01 | partial | HyperFrames 0.10.35 pinned from a lock file, isolated under .local-runtime with telemetry off, system Chrome, a required CSP and --refuse-outside-files. Real MP4 and alpha WebM renders were measured. | Studio job integration with cancellation and a process sandbox for authored compositions remain open. |
 | T02 | partial | Studio's bundled licensed local Inter font and existing graphics text controls. | Inter Tight and the requested kinetic heading preset remain open. |
 | T03 | not implemented | Existing motion presets remain available. | Seek-safe split text, blur and easing authoring are open. |
 | T04 | not implemented | Existing motion style catalog remains available. | Talking-head scene presets with editable geometry and transitions are open. |
@@ -94,9 +94,9 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | V04 | partial | RGBA PNG, selectable key color, softness, despill, and decoded-alpha/browser checks. | Manual cleanup, edge recovery and separate floor-shadow extraction are open. |
 | V05 | partial | Transparent VP9 WebM with bounded clip length and sampled alpha checks. | Temporal stabilization, separate shadow matte and per-edge tracking are open. |
 | V06 | partial | Actual background replacement with foreground alpha on three export canvases. | Automatic non-chroma segmentation, trackable masks and text-behind layers are open. |
-| V07 | blocked | Existing reviewed whisper.cpp adapter contract remains available when configured. | No approved installed transcription runtime and word model were verified here. |
-| V08 | partial | Measured silence intervals, threshold/minimum duration and separate waveform/trim editor. | Word-safe auto trim, holds and editable retakes are open. |
-| V09 | not implemented | No new word timestamp or hold map authoring. | Recompute shifts against final speech and verify words and holds. |
+| V07 | partial | Faster Whisper 1.2.1 with the approved small model in an isolated environment; word timestamps refined against measured silence. Synthetic English fixture: 1.6% WER, 96.7% of word starts within 150 ms, 3.4 s on the RTX 4050. | Acceptance on human-recorded speech, accents and noisy rooms remains open. |
+| V08 | partial | Speech-aware trim: cuts only measured silence between kept words, protects ranges and kept words, frame-aligns and reports clipped words. Editable retakes and pauses. | Deliberate hold authoring and real talking-head footage acceptance remain open. |
+| V09 | partial | Word timestamps are remapped through every cut and verified by transcribing the final render again (0% WER on the kept script). | A hold map editor remains open. |
 | V10 | blocked | Existing optional Piper adapter remains available when configured. | Approved installed local voice models and verified Kokoro/Chatterbox flows are open. |
 | V11 | blocked | No consent-based active lip-sync and alignment runtime. | Requires an authorized working model, timed words and mouth/audio evidence. |
 | V12 | partial | Existing Writing Studio can use the configured local model. | Dedicated timing-driven voice script template and validation are open. |
@@ -112,7 +112,7 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | S05 | partial | Existing FFmpeg look and grading controls remain available. | Requested enhancement sequence and adjustable grading and skin checks are open. |
 | S06 | blocked | No additional weights were approved or installed. | Review and approve compatible restoration, segmentation and interpolation models and test their artifacts. |
 | S07 | not implemented | Existing local renders and real alpha composites are available. | Secure authored HTML timeline rendering and fine-grained frame comparison are open. |
-| S08 | partial | H.264/AAC, transparent intermediates, three canvases and actual stream/frame validation. | Audio-only lossless stream copy and the full custom delivery matrix are open. |
+| S08 | partial | H.264/AAC, transparent intermediates, three canvases, actual stream/frame validation and an approved 1080 × 1920 Auto Video Editor export. | Audio-only lossless stream copy and the full custom delivery matrix are open. |
 | S09 | partial | Project drafts, revision lineage, queue artifacts and current document bundles. | Full stems, voice/hold maps and redistribution checks per export remain open. |
 | S10 | partial | Existing beat detection and measured audio paths plus pause reports. | Confidence-based snapping, automatic aligned cuts and ducking remain open. |
 
@@ -139,9 +139,27 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | I03 | partial | Versioned typed film and audit manifests, source fingerprints and existing queue artifacts. | Fully generalized typed DAG, masks, stems and restartable caching remain open. |
 | I04 | partial | Existing prompt resources, canonical skills and film prompt export. | General standalone prompt versioning and executable presets are open. |
 | I05 | not implemented | Existing local Writing Studio and script editing remain available. | Complementary reviewed Humanizer workflows and brand claims checks are open. |
-| I06 | partial | Existing provider/model discovery and settings; V10.1 capability status linked from About. | Expanded guarantees, benchmark filters and optional engine verification remain open. |
+| I06 | partial | Provider/model discovery and settings, V10.1 status linked from About, and Doctor readiness for the local transcription, download and composition engines. | Expanded guarantees and benchmark filters remain open. |
 | I07 | partial | Shared themes, commands, accessibility controls and new desktop-first workspaces. | Editor-wide resizing, undo, large-project performance and full manual accessibility are open. |
 | I08 | partial | Loopback, authenticated sessions, bounded typed input and approved source snapshots. | Process sandbox for authored HTML/JS and full external engine review remain open. |
+
+## Auto Video Editor
+
+New IDs from the [consolidated plan](auto-editor-plan.md). See the [Auto Video Editor guide](../auto-editor.md).
+
+| ID | Status | Delivered scope | Remaining acceptance work |
+| --- | --- | --- | --- |
+| AE01 | partial | Guided Auto Video Editor: footage, pacing preset, requirement note, analysis, editable plan, 8-second preview, explicit approval and final export. | Named personal style profiles replace pacing presets in Slice 2. The requirement note is stored, not interpreted. |
+| AE02 | verified | Rotation metadata and the legacy rotate tag are read; manual rotation, fill/fit framing and portrait, landscape or square output. | — |
+| AE03 | partial | Restarted-sentence retakes, stutters, filler words and unheard words, each with transcript text, timestamps and rule evidence. | Semantic mistake detection and acceptance on human-recorded footage remain open. |
+| AE04 | verified | Suggestions are toggled, protected or added as manual cuts in a revisioned edit with archived versions, conflict checks and an approval reset on change. | — |
+| AE05 | not implemented | No reference style measurement yet. | Measure cut frequency, pacing, colour and caption placement across several authorized references. |
+| AE06 | not implemented | Pacing presets only. | Named style profiles compiled into render parameters that measurably change output, with history and rollback. |
+| AE07 | not implemented | No feedback capture. | Approved feedback saved to a profile and reused in a second project. |
+| AE08 | not implemented | No B-roll placement. | Semantic B-roll and authorized screenshots with reason, source and transcript segment. |
+| AE09 | not implemented | No keyword zooms. | Keyword-triggered zooms that keep the subject framed. |
+| AE10 | not implemented | No keyframe snapshots. | Keyframe snapshots and timestamp-specific revisions. |
+| AE11 | not implemented | No hook enhancement. | Hook rewrite that preserves meaning and adds no claims. |
 
 ## Original V10 package crosswalk
 
@@ -158,15 +176,15 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | P09 | partial | Existing deterministic renderer eligibility. | Feedback-driven weights and evaluated rankings are open. |
 | P10 | verified | FFmpeg Fit/Fill, compatible variants and editable timeline handoff retained. | — |
 | P11 | partial | Existing project manifest, immutable render snapshots and versioned film documents. | General external planner imports and restartable stage graph are open. |
-| P12 | partial | Existing actual local reference analysis and optional image model. | Authorized remote capture, word timings and advanced style measurements are open. |
+| P12 | partial | Existing local reference analysis and optional image model, plus guarded yt-dlp reference acquisition: HTTPS, public addresses only, no cookies or playlists, size and duration caps, a rights basis and a provenance record. | Advanced style measurements remain open. |
 | P13 | partial | Editable style bible, look controls and separate rendering settings. | Free-form interpretation across all renderers remains open. |
 | P14 | partial | Local writing inference and editable revisions. | Formal semantic comparison and reviewed Humanizer workflows are open. |
 | P15 | partial | Existing measured local video paths. | Runtime integration with third-party real-video tools and rich annotations are open. |
 | P16 | not implemented | Motion source review only for the selected candidate. | Motlab installation, verified sandbox and authored rendering are open. |
 | P17 | partial | Existing graphic/SVG editor and raster outputs. | Full professional vector/canvas editing and interchange remain open. |
 | P18 | partial | Existing editor and FFmpeg timeline retained. | Track overlap, crossfades and interchange are open. |
-| P19 | partial | Measured audio and pause report plus existing waveform editing. | Word-safe trim and beat automation remain open. |
-| P20 | blocked | Optional transcription command and manual subtitle paths remain available. | Requires installed approved word-timing weights and verified captions. |
+| P19 | partial | Measured audio and pause report, existing waveform editing and word-safe automatic trimming. | Beat automation remains open. |
+| P20 | partial | Word-by-word ASS captions with a highlighted spoken word, remapped after trimming and editable in Video Editor; final re-transcription matched 100% of 53 checked boundaries within 150 ms. | Human-recorded footage acceptance and kinetic caption presets remain open. |
 | P21 | partial | Existing mixing and waveform editor plus real loudness reports. | Full buses, mastering targets and cue editing are open. |
 | P22 | partial | Existing beat measurement utilities retained. | Actual timeline beat confidence and alignment are open. |
 | P23 | partial | Existing procedural motion renders and new plate tests. | Safe authored scene/keyframe runtime is open. |
@@ -189,8 +207,8 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | P40 | partial | Current project packages and skill prompts preserved. | Cross-project pipeline presets and exchange are open. |
 | P41 | partial | Existing prompt registry and revisioned film handoff. | Standalone prompt revisioning and generic execution remain open. |
 | P42 | partial | Canonical local project skills and companion source review. | Full skill-pack review and source-by-source tests are open. |
-| P43 | partial | Ollama role/model settings and measurements retained. | Full performance and hardware matrix is open. |
-| P44 | partial | Existing registry and public selected source metadata reviewed. | Complete transitive terms and general runtime provenance remain open. |
+| P43 | partial | Ollama role/model settings and measurements, plus measured Faster Whisper CPU (7.9 s) and GPU (3.4 s, 795 MB peak VRAM) transcription of a 30 s fixture. | Full performance and hardware matrix is open. |
+| P44 | partial | Existing registry and source metadata, plus pinned lock files, licences and versions for Faster Whisper, CTranslate2, yt-dlp, HyperFrames and the small model revision. | Complete transitive terms and general runtime provenance remain open. |
 | P45 | partial | Existing local model coordination retained. | Full VRAM reservations and contention benchmark are open. |
 | P46 | partial | Queue staging, cancellation and retry, plus source-fingerprinted finishing reuse. | Resumable stage cache across every workflow is open. |
 | P47 | partial | Fixed media readers, typed boundaries and available supply-chain scans. | All optional dependencies and model license reviews are open. |
@@ -204,13 +222,13 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 
 | ID | Status | Delivered scope | Remaining acceptance work |
 | --- | --- | --- | --- |
-| E01 | partial | Local isolated Windows build, SQLite backup restore and existing-tool verification. | Fresh OS bootstrap and cross-platform manual validation are open. |
+| E01 | partial | Local isolated Windows build, SQLite backup restore, existing-tool verification and stale Windows PATH refresh for FFmpeg. | Fresh OS bootstrap and cross-platform manual validation are open. |
 | E02 | partial | Real installed model integration and existing controls/tests retained. | Full ad/film prompt matrix, malformed responses, restarts and resource contention matrix are open. |
 | E03 | partial | Edited shot planner, guided and optional local AI outline, approved references, timestamped prompt and CLI. | Automated plate generation, engine mapping and detailed visual continuity are open. |
 | E04 | partial | Twelve genuine plate renders and an actual 12-shot, 60-second 1080p assembly using synthetic imported motion. | Reference-controlled actor motion, on-twos and event-timed sound remain open. |
 | E05 | not implemented | Existing video and motion paths remain available. | Full editable talking-head motion reel, safety areas and sound package are open. |
 | E06 | partial | Actual still/video keying, decoded alpha, composite and cache reuse. | Floor shadow, robust temporal/matte evaluation and production footage are open. |
-| E07 | blocked | Existing audio and optional speech adapters remain available. | Approved model, word timing and consent-based voice/lip-sync evidence are required. |
+| E07 | partial | Approved local transcription with measured word timing on a synthetic fixture. | Consent-based voice cloning and lip-sync evidence remain open. |
 | E08 | partial | Browser CSV, cohorts, actual script edit/reopen and Python JSON, timed evidence and invalid/duplicate/mismatched items. | Measured retention and richer uncertainty and story analysis remain open. |
 | E09 | partial | Production browser regression exercises real previews, combinations, timeline editing and delivery. | Full interruption recovery, frame/region selection and broader model/fixture matrix are open. |
 | E10 | partial | Existing unit and browser coverage regressed; old manifests and output behavior retained. | New advanced editors and interchange coverage remain open. |

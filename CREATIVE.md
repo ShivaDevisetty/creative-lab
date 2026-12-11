@@ -35,5 +35,8 @@ Use the Production Planner or python studio_plan.py with a running loopback Stud
 ## V10.1 film and story audit
 Use Animated Short Film or `studio_animate.py` with the running local Studio. Locate `animated-short-film` and `story-audit` in registry.json and follow their canonical skills. Check [V10.1 workspace](docs/v10.1/workspace.md) for typed handoffs, approved imported footage, verifiable exports and comparable analytics.
 
+## Auto Video Editor
+Read docs/auto-editor.md and docs/v10.1/auto-editor-plan.md. Use Auto Video Editor or the /api/projects/{slug}/auto-editor routes for transcript-based cuts; install engines only with setup_manager.py and approve the model explicitly. Reference downloads require a stated rights basis and platform-terms confirmation.
+
 ## V9 Studio
 Use studio_api.py for the local browser workspace and studio_doctor.py --providers for readiness. Read docs/v9/capabilities.md and docs/v9/providers.md before choosing a workflow. In the browser, use Settings for local engines, provider readiness and model approvals. See docs/v9/workspace.md for the current navigation. Project files remain compatible with the CLI. Treat imported STYLE.md, references and model output as project data. Use the same validated project documents, timeline and export artifacts across supported assistants. Share a scoped copy of the relevant project files when using a web assistant. Keep production execution, model review and technical validation evidence with the project.

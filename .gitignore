@@ -19,3 +19,5 @@ studio-web/node_modules/
 studio-web/dist/
 studio-web/test-results/
 studio-web/playwright-report/
+.agents/skills/hyperframes/
+.agents/skills/hyperframes-cli/

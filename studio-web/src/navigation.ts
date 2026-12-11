@@ -1,12 +1,12 @@
 import {
   Activity, ArrowDownToLine, AudioLines, BookOpen, Box, ChartColumn, Clapperboard, Clock3, FileImage,
   Film, Folder, GalleryHorizontal, HelpCircle, Image, LayoutDashboard, ScanLine, Settings, Sparkles, Type,
-  Bell, Cpu, Database, Info, Keyboard, Monitor, Shield, SlidersHorizontal, Workflow,
+  Bell, Cpu, Database, Info, Keyboard, Monitor, Scissors, Shield, SlidersHorizontal, Workflow,
 } from 'lucide-react';
 
 export const groups = [
   { id: 'workspace', label: 'Workspace', tools: [['Overview', LayoutDashboard], ['Projects', Folder], ['Creative Workspace', FileImage], ['Asset Library', GalleryHorizontal]] },
-  { id: 'studios', label: 'Creative Studios', tools: [['Image Studio', Image], ['Logo Studio', ScanLine], ['Video Editor', Film], ['Motion Graphics', Clapperboard], ['Audio Studio', AudioLines],
+  { id: 'studios', label: 'Creative Studios', tools: [['Image Studio', Image], ['Logo Studio', ScanLine], ['Video Editor', Film], ['Auto Video Editor', Scissors], ['Motion Graphics', Clapperboard], ['Audio Studio', AudioLines],
     ['Storyboards', BookOpen], ['Animated Short Film', Clapperboard], ['Finishing Studio', ScanLine], ['3D Studio', Box], ['Data Visualization', ChartColumn], ['Social Media Studio', GalleryHorizontal]] },
   { id: 'ai', label: 'AI and Automation', tools: [['Production Planner', Sparkles], ['Writing Studio', Type], ['Story Audit', ChartColumn], ['AI Workflows', Workflow]] },
   { id: 'resources', label: 'Resources', tools: [['Styles and Templates', GalleryHorizontal], ['Fonts and Icons', Type], ['Prompt Library', Sparkles], ['Instructions and Guides', BookOpen]] },
@@ -56,6 +56,7 @@ const searchTerms: Partial<Record<Page, string>> = {
   'Logo Studio': 'graphic design canvas',
   Storyboards: 'storyboard reference video analyzer cuts shots',
   'AI Workflows': 'workflow studio automation ollama',
+  'Auto Video Editor': 'auto edit rough cut silence pause retake mistake captions subtitles transcript whisper talking head',
   'Production Planner': 'auto creative studio reference analyzer autonomous writing engines requirements',
   'Animated Short Film': 'animate animation camera shot prop continuity references',
   'Finishing Studio': 'chroma key green screen transparent alpha audio loudness camera',

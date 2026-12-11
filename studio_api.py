@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_serializer
 
 import engine_manager
 import execution
@@ -35,6 +35,7 @@ import studio_orchestrator
 import studio_production_api
 import studio_production_media
 import studio_v101
+import auto_editor
 import v9_media
 import production
 import studio
@@ -71,6 +72,7 @@ class Clip(Model):
     speed: float = Field(default=1, ge=.5, le=2)
     fade: float = Field(default=0, ge=0, le=1)
     keep_audio: bool = False
+    rotate: Literal[0, 90, 180, 270] = 0
 
 
 class Overlay(Model):
@@ -90,10 +92,34 @@ class Track(Model):
     gain: float = Field(default=1, ge=0, le=2)
 
 
+class CaptionWord(Model):
+    start: float = Field(ge=0, le=600)
+    end: float = Field(gt=0, le=600)
+    text: str = Field(min_length=1, max_length=60)
+
+
 class Caption(Model):
     start: float = Field(ge=0, le=600)
     end: float = Field(gt=0, le=600)
     text: str = Field(min_length=1, max_length=300)
+    words: list[CaptionWord] = Field(default_factory=list, max_length=40)
+
+    @model_serializer(mode="wrap")
+    def omit_empty_words(self, handler):
+        data = handler(self)
+        if not data.get("words"):
+            data.pop("words", None)
+        return data
+
+
+class CaptionOptions(Model):
+    font: str = Field(default="Arial", pattern=r"^[A-Za-z0-9 ]{1,40}$")
+    size: int = Field(default=72, ge=24, le=200)
+    color: str = Field(default="#FFFFFF", pattern=r"^#[0-9A-Fa-f]{6}$")
+    highlight: str = Field(default="#FFD400", pattern=r"^#[0-9A-Fa-f]{6}$")
+    outline: str = Field(default="#000000", pattern=r"^#[0-9A-Fa-f]{6}$")
+    position: Literal["upper", "middle", "lower"] = "lower"
+    margin: int = Field(default=360, ge=0, le=1500)
 
 
 class Timeline(Model):
@@ -101,13 +127,14 @@ class Timeline(Model):
     width: int = Field(default=1080, ge=64, le=3840, multiple_of=2)
     height: int = Field(default=1920, ge=64, le=3840, multiple_of=2)
     fps: int = Field(default=30, ge=12, le=60)
-    clips: list[Clip] = Field(default_factory=list, max_length=50)
+    clips: list[Clip] = Field(default_factory=list, max_length=200)
     audio: list[Track] = Field(default_factory=list, max_length=16)
     captions: list[Caption] = Field(default_factory=list, max_length=2000)
     overlays: list[Overlay] = Field(default_factory=list, max_length=8)
     framing: Literal["fit", "fill"] = "fit"
     look: Literal["neutral", "warm", "cool", "monochrome", "vivid", "soft"] = "neutral"
-    caption_style: Literal["plain", "animated"] = "plain"
+    caption_style: Literal["plain", "animated", "word"] = "plain"
+    caption_options: CaptionOptions | None = None
 
 
 class Job(Model):
@@ -244,7 +271,7 @@ def catalog():
 def verify_timeline(slug, timeline, ready=False):
     length = sum(clip.duration for clip in timeline.clips)
     if length > 600 or (ready and not timeline.clips):
-        raise ValueError("Render needs 1–50 clips and a total duration of at most 600 seconds")
+        raise ValueError("Render needs 1–200 clips and a total duration of at most 600 seconds")
     for overlay in timeline.overlays:
         if (overlay.x + overlay.width > timeline.width or overlay.y + overlay.height > timeline.height
                 or (ready and overlay.offset + overlay.duration > length + .001)):
@@ -819,6 +846,11 @@ def create_app(database=None):
                 studio_finishing.verify_sources(project, params["sources"])
 
             return queue().submit(project, old["spec"], verify=verify)
+        if old["spec"]["operation"] == "auto-analyze":
+            source = old["spec"]["params"]["source"]
+            return queue().submit(old["project"], old["spec"], verify=lambda: execution.src(old["project"], source))
+        if old["spec"]["operation"] == "acquire-reference":
+            return queue().submit(old["project"], old["spec"])
         if old["spec"]["operation"] in {"production-v10", "reference-v10"}:
             project = old["project"]
             params = old["spec"]["params"]
@@ -873,6 +905,24 @@ def create_app(database=None):
     studio_ollama.register(app, local_project)
     studio_production_api.register(app, queue, local_project, load_production_timeline)
     studio_v101.register(app, queue, local_project)
+
+    def apply_auto_timeline(slug, data):
+        manifest = Timeline.model_validate(data)
+        with queue().lock:
+            verify_timeline(slug, manifest, ready=True)
+            current = project_file(slug, "timeline-v8.json")
+            if current.exists():
+                production.save(production.state(slug) / ("timeline-before-auto-" + uuid.uuid4().hex + ".json"),
+                                read_json(current))
+            production.save(current, manifest.model_dump())
+        return manifest
+
+    def submit_auto_timeline(slug, output, data, frames):
+        job = Job(operation="range-preview" if frames else "timeline", output=output,
+                  preview_start_frame=frames[0] if frames else 0, preview_end_frame=frames[1] if frames else 0)
+        return submit(slug, job, Timeline.model_validate(data).model_dump())
+
+    auto_editor.register(app, queue, local_project, apply_auto_timeline, submit_auto_timeline)
     if (DIST / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="frontend")
     if (DIST / "brand").is_dir():

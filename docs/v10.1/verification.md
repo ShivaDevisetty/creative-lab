@@ -27,6 +27,24 @@ The Windows verification used Python 3.14.7, Node.js 26.9.0, Chrome 158.0.8127.1
 
 The local Python suite passed 52 tests. The portable Chrome run passed all six applicable workflows. The separate Ollama run passed both configuration and installed-model tests.
 
+## Auto Video Editor (slices 0 and 1)
+
+These checks follow the [consolidated plan](auto-editor-plan.md). The fixture is a 32.6-second Windows System.Speech voice over a synthetic test card, with a deliberately restarted sentence. Its source text is the reference transcript, and its speech events give the reference word times.
+
+| Check | Evidence |
+| --- | --- |
+| Engines | FFmpeg 9.1 is found after the Windows PATH refresh. Faster Whisper 1.2.1, CTranslate2 4.9.2, the approved `small` model, yt-dlp 2026.12.6 and HyperFrames 0.10.35 report ready in Doctor. |
+| Transcription | 1.6% WER. 96.7% of word starts fall within 150 ms (maximum 160 ms). GPU float16 takes 3.4 s, CPU int8 7.9 s, with a peak of 795 MB VRAM. |
+| Plan | The retake was removed with the text and times of both takes. The plan cut 32.6 s to 21.5 s in 6 segments, with no clipped words. |
+| Approval | The final export was refused before approval, and the approved render completed in 17.8 s. |
+| Output | 1080 × 1920 H.264/AAC, with 21.5 s of video and audio and no decode errors. Transcribing the export again matched the kept script with 0% WER, and 100% of 53 caption boundaries fell within 150 ms. |
+| Browser | Chrome ran footage selection, analysis, the evidence review, axe WCAG 2.2 AA, the preview, approval and the final export. A probe then confirmed the output. |
+| References and composition | yt-dlp downloaded a public-domain Wikimedia Commons file and wrote its provenance record. HyperFrames rendered a 1080 × 1920 VP9 alpha WebM, and a composition without the CSP was refused. |
+
+[Plan review](screenshots/auto-editor-plan.png) · [Approved export](screenshots/auto-editor-export.png) · [Guide and limitations](../auto-editor.md)
+
+CI runs on Ubuntu without the transcription engine. There it checks the planner, captions, rotation, API guards and the browser path for when the engine is not ready. The GPU acceptance script `tests/acceptance_auto_editor.py` runs only locally.
+
 ## Reproduction
 
 Run with the local Python environment and FFmpeg on `PATH`.

@@ -11,5 +11,8 @@ class EngineCatalogTests(unittest.TestCase):
     def test_no_auto_install(self):
         for e in m.ENTRIES:
             self.assertFalse(e["automatic_install"])
-            self.assertEqual(e["license_status"],"unverified")
+            if e["status"] == "verified":  # reviewed, pinned local runtime with evidence
+                self.assertTrue(e["license_status"].startswith("reviewed: ") and e["version"], e["id"])
+            else:
+                self.assertEqual(e["license_status"],"unverified")
             self.assertTrue(e["upstream"].startswith("https://"))

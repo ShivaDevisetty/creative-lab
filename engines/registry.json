@@ -676,10 +676,12 @@
       "name": "Faster Whisper",
       "category": "audio",
       "upstream": "https://github.com/SYSTRAN/faster-whisper",
-      "status": "candidate",
-      "license_status": "unverified",
-      "version": null,
-      "automatic_install": false
+      "status": "verified",
+      "license_status": "reviewed: MIT (package and Whisper small weights)",
+      "version": "1.2.1 with CTranslate2 4.9.2; model Systran/faster-whisper-small@536b066",
+      "automatic_install": false,
+      "mode": "local optional, isolated environment",
+      "note": "Word timestamps for the Auto Video Editor. Install with setup_manager.py install-faster-whisper; verified on RTX 4050 Laptop GPU and CPU (docs/auto-editor.md)."
     },
     {
       "id": "whisperx",
@@ -1066,12 +1068,12 @@
       "name": "HyperFrames",
       "upstream": "https://github.com/heygen-com/hyperframes",
       "category": "motion-graphics",
-      "status": "candidate",
-      "license_status": "unverified",
-      "version": null,
+      "status": "verified",
+      "license_status": "reviewed: Apache-2.0; telemetry disabled by environment",
+      "version": "0.10.35",
       "automatic_install": false,
       "mode": "local optional",
-      "note": "Review exact release and dependency licenses; use approved pinned local installation."
+      "note": "Render path verified locally with system Chrome, local FFmpeg, CSS animation and alpha WebM. GSAP and remote fonts are not used. Install with setup_manager.py install-hyperframes."
     },
     {
       "id": "lemo-opuscar",
@@ -1120,6 +1122,18 @@
       "automatic_install": false,
       "mode": "external paid optional",
       "note": "Requires explicit connection, current credit quote and spending approval."
+    },
+    {
+      "id": "yt-dlp",
+      "name": "yt-dlp",
+      "category": "reference-acquisition",
+      "upstream": "https://github.com/yt-dlp/yt-dlp",
+      "status": "verified",
+      "license_status": "reviewed: Unlicense",
+      "version": "2026.12.6",
+      "automatic_install": false,
+      "mode": "local optional, isolated environment, explicit user action",
+      "note": "Downloads one authorized reference per request: rights basis and site-terms confirmation required, no cookies, logins or playlists. Install with setup_manager.py install-yt-dlp."
     }
   ]
 }

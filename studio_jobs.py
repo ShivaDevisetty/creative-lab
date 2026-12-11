@@ -26,6 +26,8 @@ import production
 import social_tools
 import studio
 import video_tools
+import auto_editor
+import local_engines
 
 LOG = logging.getLogger(__name__)
 MEDIA = execution.MEDIA | {".gif"}
@@ -36,9 +38,10 @@ SUFFIXES = {**production.EXT, "timeline": {".mp4"}, "motion": {".mp4"}, "master"
             "range-preview": {".mp4"}, "reference-analysis": {".json"}, "audio-trim": {".wav", ".mp3"},
             "subtitle": {".srt", ".vtt"}, "sound-cues": {".wav"}, "workflow": {".json"},
             "graphic": {".svg", ".png", ".jpg", ".jpeg", ".webp"}, "storyboard": {".svg"}, "chart": {".svg", ".png"},
-            "project-bundle": {".zip"}, "local-image": {".png"}, "speech": {".wav"}, "transcribe": {".srt", ".vtt"}}
+            "project-bundle": {".zip"}, "local-image": {".png"}, "speech": {".wav"}, "transcribe": {".srt", ".vtt"},
+            "auto-analyze": {".json"}, "acquire-reference": {".mp4"}}
 TOOLS.update({name: ("ffmpeg", "ffprobe") for name in ("range-preview", "reference-analysis", "audio-trim", "local-image")})
-TOOLS.update({"speech": ("piper", "ffprobe"), "transcribe": ("whisper-cli", "ffmpeg")})
+TOOLS.update({"speech": ("piper", "ffprobe"), "transcribe": ("whisper-cli", "ffmpeg"), "auto-analyze": ("ffmpeg", "ffprobe"), "acquire-reference": ("ffmpeg", "ffprobe")})
 MODEL_ENV = {"speech": "STUDIO_PIPER_MODEL", "transcribe": "STUDIO_WHISPER_MODEL"}
 
 
@@ -87,6 +90,11 @@ def run_render(project, spec, stage):
         execution.narrate(project, params["text"], configured_model(operation), stage)
     elif operation == "transcribe":
         execution.transcribe(project, params["source"], configured_model(operation), stage, language=params["language"])
+    elif operation == "auto-analyze":
+        auto_editor.analyze(project, params, out, progress)
+    elif operation == "acquire-reference":
+        local_engines.acquire(params["url"], params["rights"], params["note"], out,
+                              record=file_path(project, "exports", spec["output"] + ".provenance.json"), progress=progress)
     elif operation == "project-bundle":
         bundle(project, out)
     elif operation == "production-v10":

@@ -13,6 +13,7 @@ import production
 import execution
 import studio
 import engine_manager
+import local_engines
 
 ROOT=Path(__file__).resolve().parent
 def verify(path,sha):
@@ -60,16 +61,53 @@ def reserve(min_mb):
         finally:lock.unlink()
         return
     raise ValueError("No available cooperating NVIDIA GPU reservation")
+def install_engine(name,cuda=False):
+    """Explicit pinned install into .local-runtime/engines/<name>. Downloads only when run; wheels only, no build scripts."""
+    target=local_engines.ENGINES/name
+    if target.is_symlink():raise ValueError("Symlink engine folder rejected")
+    if name in ("faster-whisper","yt-dlp"):
+        env=target/"venv"
+        if not env.exists():venv.EnvBuilder(with_pip=True).create(env)
+        python=local_engines.venv_python(name)
+        locks=[ROOT/"engines"/(name+"-requirements.txt")]+([ROOT/"engines"/"faster-whisper-cuda-requirements.txt"] if cuda else [])
+        execution.run([python,"-m","pip","install","--disable-pip-version-check","--only-binary=:all:",*[x for lock in locks for x in ("-r",lock)]],timeout=3600)
+        execution.run([python,"-m","pip","check"],timeout=120)
+    elif name=="hyperframes":
+        target.mkdir(parents=True,exist_ok=True)
+        for file in ("package.json","package-lock.json"):shutil.copyfile(ROOT/"engines"/"hyperframes"/file,target/file)
+        npm=shutil.which("npm")
+        if not npm:raise ValueError("Install Node.js 22.19 or newer first")
+        execution.run([npm,"ci","--ignore-scripts","--no-audit","--no-fund"],cwd=target,timeout=1800)
+    else:raise ValueError("Unknown engine")
+    return local_engines.status()
+def whisper_model(reviewer=None):
+    """Download the pinned Whisper small revision. The approval sidecar is written only for a named human reviewer."""
+    model=local_engines.whisper_model();python=local_engines.whisper_python()
+    if not python.is_file():raise ValueError("Run install-faster-whisper first")
+    code="import sys;from huggingface_hub import snapshot_download;snapshot_download(sys.argv[1],revision=sys.argv[2],local_dir=sys.argv[3])"
+    execution.run([python,"-I","-c",code,local_engines.PINS["whisper-model"],local_engines.PINS["whisper-revision"],model],timeout=3600)
+    weights=model/"model.bin"
+    record={"approved":bool(reviewer),"license":"MIT","version":local_engines.PINS["whisper-model"]+"@"+local_engines.PINS["whisper-revision"],
+            "reviewer":reviewer or "","sha256":production.digest(weights),"source":"https://huggingface.co/"+local_engines.PINS["whisper-model"],"bytes":weights.stat().st_size}
+    if reviewer:Path(str(weights)+".approval.json").write_text(json.dumps(record,indent=2),encoding="utf-8")
+    return record
 def main():
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest="cmd",required=True)
     s.add_parser("doctor");s.add_parser("gpus")
     a=s.add_parser("verify-model");a.add_argument("path")
     a=s.add_parser("install-wheels");a.add_argument("project");a.add_argument("manifest")
+    a=s.add_parser("install-faster-whisper");a.add_argument("--cuda",action="store_true",help="Add pinned NVIDIA cuBLAS/cuDNN wheels (about 1 GB)")
+    s.add_parser("install-yt-dlp");s.add_parser("install-hyperframes");s.add_parser("engines")
+    a=s.add_parser("whisper-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the MIT-licensed weights")
     a=p.parse_args()
     try:
         if a.cmd=="doctor":r=engine_manager.doctor()
         elif a.cmd=="gpus":r=gpus()
         elif a.cmd=="verify-model":r=execution.verify_model(Path(a.path).resolve())
+        elif a.cmd=="install-faster-whisper":r=install_engine("faster-whisper",a.cuda)
+        elif a.cmd in ("install-yt-dlp","install-hyperframes"):r=install_engine(a.cmd.removeprefix("install-"))
+        elif a.cmd=="whisper-model":r=whisper_model(a.approve_as)
+        elif a.cmd=="engines":r=local_engines.status()
         else:r=install_wheels(a.project,a.manifest)
         print(json.dumps(r,indent=2));return 0
     except (OSError,ValueError,KeyError,subprocess.SubprocessError) as e:
