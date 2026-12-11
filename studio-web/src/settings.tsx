@@ -4,6 +4,7 @@ import { defaults, preferences, projectPath, readableBytes, useResource, useStud
 import { Button, Empty, Field, Loading } from './ui';
 import { logo, palettes, themePreview, useResolvedTheme, type Palette } from './themes';
 import { DoctorPanel, ProviderPanel, useProvider } from './v9';
+import { OpenSourceIntegrations } from './production-resources';
 import { settingSections, type Page, type SettingsSection } from './navigation';
 import packageInfo from '../package.json';
 
@@ -151,8 +152,10 @@ export function SettingsWorkspace({ section, changeSection, projects, project, n
     case 'shortcuts': content = <SettingsPanel title="Keyboard Shortcuts"><dl className="shortcut-list">{shortcuts.map(([action, key]) =>
       <div className="setting-row" key={action}><dt>{action}</dt><dd><kbd>{key}</kbd></dd></div>)}</dl></SettingsPanel>; break;
     case 'diagnostics': content = <DoctorPanel />; break;
+    case 'integrations': content = <OpenSourceIntegrations />; break;
     case 'about': content = <SettingsPanel title="About Creative Lab">
       <div className="about-lockup"><img src={logo} alt="" width={64} height={64} /><div><strong>Creative Lab</strong><p className="muted">Version {packageInfo.version}</p></div></div>
+      <div><Button onClick={() => changeSection('integrations')}>Browse open-source integrations</Button></div>
       <DocLink path="">GitHub repository</DocLink><DocLink path="README.md">Documentation</DocLink><DocLink path="docs/v9/licenses.md">Third-party licenses and acknowledgments</DocLink>
     </SettingsPanel>; break;
   }

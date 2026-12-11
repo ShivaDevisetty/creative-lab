@@ -93,11 +93,17 @@ class Cues(Document):
         return self
 
 
+class GraphPosition(Document):
+    x: float = Field(ge=-10000, le=10000)
+    y: float = Field(ge=-10000, le=10000)
+
+
 class WorkflowNode(Document):
     id: str = Field(pattern=r"^[a-z][a-z0-9-]{0,31}$")
     operation: Literal["analyze", "waveform", "text"]
     depends_on: list[str] = Field(default_factory=list, max_length=8)
     config: dict[str, str] = Field(max_length=3)
+    position: GraphPosition | None = None
 
     @model_validator(mode="after")
     def check_configuration(self):

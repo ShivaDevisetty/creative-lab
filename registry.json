@@ -2,6 +2,12 @@
   "version": 1,
   "skills": [
     {
+      "id": "production-v10",
+      "scope": "master requirement, local production plan, media previews, comparison, final approval",
+      "engine": "ffmpeg",
+      "path": "skills/production-v10/SKILL.md"
+    },
+    {
       "id": "logo-design",
       "scope": "logo, wordmark, monogram, mascot, favicon, app icon",
       "engine": "svg",

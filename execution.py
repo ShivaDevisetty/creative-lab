@@ -28,7 +28,7 @@ def src(project,name):
     return path
 def dest(project,name):
     path=production.local_file(studio.directory(studio.existing(project),"exports"),name)
-    if path.exists(): raise ValueError("Output already exists")
+    if path.resolve() != path or path.exists(): raise ValueError("Output exists or uses a linked path")
     return path
 def publish(tmp,out):
     if not tmp.is_file() or not tmp.stat().st_size: raise ValueError("Missing output")
@@ -39,7 +39,7 @@ def media_input(path):
 def number(v,lo,hi):
     if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or not lo<=v<=hi: raise ValueError("Numeric value out of range")
     return v
-def timeline(project,manifest,output,*,progress=None,frame_range=None):
+def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=None):
     """Sequential trimmed clips, optional caption burn-in, narration/music/SFX mix."""
     out=dest(project,output)
     if out.suffix.lower()!=".mp4": raise ValueError("MP4 output required")
@@ -49,10 +49,25 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None):
     fps=int(number(manifest.get("fps",30),12,60))
     if w%2 or h%2: raise ValueError("Even dimensions required")
     duration=0
+    framing = manifest.get("framing", "fit")
+    if framing not in {"fit", "fill"}:
+        raise ValueError("Invalid framing mode")
+    look = manifest.get("look", "neutral")
+    looks = {"neutral": "", "warm": "colorbalance=rs=.06:bs=-.05", "cool": "colorbalance=rs=-.05:bs=.07",
+             "monochrome": "hue=s=0", "vivid": "eq=saturation=1.3:contrast=1.08", "soft": "eq=saturation=.78:contrast=.92"}
+    if look not in looks:
+        raise ValueError("Invalid color treatment")
+    generated = generated or {}
+    def asset(name):
+        return generated[name] if name in generated else src(project, name)
+
     with tempfile.TemporaryDirectory() as td:
-        d=Path(td);names=[]
+        d=Path(td);names=[];clip_sound=[]
         for i,c in enumerate(clips):
-            p=src(project,c["file"]);seconds=number(c["duration"],.2,120);start=number(c.get("start",0),0,86400)
+            p=asset(c["file"]);seconds=number(c["duration"],.2,120);start=number(c.get("start",0),0,86400)
+            offset = duration
+            speed = number(c.get("speed", 1), .5, 2)
+            fade = min(number(c.get("fade", 0), 0, 1), seconds / 2)
             duration+=seconds
             if duration>600: raise ValueError("Maximum timeline duration 600 seconds")
             part=d/("part-%03d.mp4"%i)
@@ -63,8 +78,17 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None):
             else: args=["-ss",str(start)]
             args+=media_input(p)
             # Normalize each clip and hold its last frame if source is shorter.
-            vf=f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps},tpad=stop_mode=clone:stop_duration={seconds}"
+            resize = (f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}" if framing == "fill"
+                      else f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2")
+            vf=f"setpts=(PTS-STARTPTS)/{speed},{resize},setsar=1,fps={fps},tpad=stop_mode=clone:stop_duration={seconds}"
+            if fade:
+                vf += f",fade=t=in:st=0:d={fade},fade=t=out:st={seconds-fade}:d={fade}"
             ff(args+["-map","0:v:0","-vf",vf,"-t",str(seconds),"-an","-c:v","libx264","-threads","2","-pix_fmt","yuv420p",part])
+            if c.get("keep_audio") and any(stream["codec_type"] == "audio" for stream in probe(p)["streams"]):
+                stem = d / f"audio-{i:03d}.wav"
+                ff(args + ["-map", "0:a:0", "-vn", "-af", f"atempo={speed}", "-ar", "48000", "-ac", "2",
+                           "-t", str(seconds), "-c:a", "pcm_s16le", stem])
+                clip_sound.append((stem, offset, 1))
             names.append(part.name)
             if progress: progress(i+1,len(clips),"Preparing clips ("+str(i+1)+"/"+str(len(clips))+")")
         (d/"concat.txt").write_text("".join("file '"+n+"'\n" for n in names),encoding="utf-8")
@@ -73,24 +97,57 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None):
         args=["-i","joined.mp4"];filters=[];audio=[]
         tracks=manifest.get("audio",[])
         if len(tracks)>16: raise ValueError("Maximum 16 audio tracks")
-        for i,a in enumerate(tracks,1):
-            path=src(project,a["file"]);args+=media_input(path)
-            gain=number(a.get("gain",1),0,2);delay=int(number(a.get("offset",0),0,duration)*1000)
+        sounds = [(asset(a["file"]), a.get("offset", 0), a.get("gain", 1)) for a in tracks] + clip_sound
+        for i, (path, offset, gain) in enumerate(sounds, 1):
+            args += media_input(path)
+            gain = number(gain, 0, 2)
+            delay = int(number(offset, 0, duration) * 1000)
             filters.append(f"[{i}:a:0]aresample=48000,aformat=channel_layouts=stereo,volume={gain},adelay={delay}:all=1,apad,atrim=duration={duration}[a{i}]")
             audio.append(f"[a{i}]")
         if audio:
             filters.append("".join(audio)+f"amix=inputs={len(audio)}:duration=longest:normalize=0,alimiter=limit=0.95[aout]")
-        captions=manifest.get("captions",[])
+        video = "[0:v]"
+        if looks[look]:
+            filters.append(f"{video}{looks[look]}[grade]")
+            video = "[grade]"
+        overlays = manifest.get("overlays", [])
+        if len(overlays) > 8:
+            raise ValueError("Use at most eight overlay layers")
+        for index, overlay in enumerate(overlays, len(sounds) + 1):
+            path = asset(overlay["file"])
+            width = int(number(overlay["width"], 16, w))
+            height = int(number(overlay["height"], 16, h))
+            x = int(number(overlay["x"], 0, w-width))
+            y = int(number(overlay["y"], 0, h-height))
+            begin = number(overlay["offset"], 0, duration)
+            seconds = number(overlay["duration"], .2, duration)
+            if begin + seconds > duration + .001:
+                raise ValueError("Overlay extends beyond the composition")
+            args += media_input(path)
+            alpha = number(overlay.get("opacity", 1), 0, 1)
+            filters.append(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,format=yuva420p,"
+                           f"colorchannelmixer=aa={alpha},setpts=PTS-STARTPTS+{begin}/TB[layer{index}]")
+            filters.append(f"{video}[layer{index}]overlay={x}:{y}:enable='between(t,{begin},{begin+seconds})'[with{index}]")
+            video = f"[with{index}]"
+        captions = manifest.get("captions", [])
         if captions:
-            write_srt(d/"captions.srt",captions,duration)
-            filters.append("[0:v]subtitles=captions.srt[vout]")
-        video_map = "[vout]" if captions else "0:v:0"
+            write_srt(d/"captions.srt", captions, duration)
+            style = manifest.get("caption_style", "plain")
+            if style == "animated":
+                write_animated_captions(d / "captions.ass", captions)
+                filters.append(f"{video}ass=captions.ass[vout]")
+            elif style == "plain":
+                filters.append(f"{video}subtitles=captions.srt[vout]")
+            else:
+                raise ValueError("Unsupported caption style")
+            video = "[vout]"
+        video_map = video if video != "[0:v]" else "0:v:0"
         audio_map = "[aout]"
         if frame_range is not None:
             first, last = frame_range
             if type(first) is not int or type(last) is not int or not 0 <= first < last <= int(duration * fps + 1e-7):
                 raise ValueError("Range exceeds the composition frame count")
-            filters.append(f"{video_map if captions else '[0:v]'}trim=start_frame={first}:end_frame={last},setpts=PTS-STARTPTS[previewv]")
+            filters.append(f"{video}trim=start_frame={first}:end_frame={last},setpts=PTS-STARTPTS[previewv]")
             video_map = "[previewv]"
             if audio:
                 start_sample = round(first * 48000 / fps)
@@ -98,11 +155,12 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None):
                 filters.append(f"[aout]atrim=start_sample={start_sample}:end_sample={end_sample},asetpts=PTS-STARTPTS[previewa]")
                 audio_map = "[previewa]"
             duration = (last - first) / fps
-        if filters: args+=["-filter_complex",";".join(filters)]
+        if filters: args+=["-filter_complex_threads","2","-filter_complex",";".join(filters)]
         args+=["-map",video_map]
         if audio: args+=["-map",audio_map,"-c:a","aac","-b:a","192k"]
         else: args+=["-an"]
-        args+=["-c:v","libx264","-threads","2","-pix_fmt","yuv420p","-t",str(duration),"-movflags","+faststart","final.mp4"]
+        crf = str(int(number(manifest.get("crf", 23), 15, 32)))
+        args+=["-c:v","libx264","-threads","2","-crf",crf,"-pix_fmt","yuv420p","-t",str(duration),"-movflags","+faststart","final.mp4"]
         ff(args,cwd=d)
         info=probe(d/"final.mp4")
         v=next(s for s in info["streams"] if s["codec_type"]=="video")
@@ -126,6 +184,26 @@ def write_srt(path,captions,duration):
         text=text.replace("<","").replace(">","").replace("{","").replace("}","")
         lines.append(f"{i}\n{timestamp(start)} --> {timestamp(end)}\n{text}\n")
     path.write_text("\n".join(lines),encoding="utf-8")
+def write_animated_captions(path, captions):
+    header = """[Script Info]
+ScriptType: v4.00+
+PlayResX: 384
+PlayResY: 288
+[V4+ Styles]
+Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding
+Style: Main,Arial,20,&H00FFFFFF,&H00FFFFFF,&H00171C25,&H00171C25,-1,0,0,0,100,100,0,0,1,2,0,2,22,22,28,1
+[Events]
+Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
+"""
+    rows = [header]
+    for caption in captions:
+        start = timestamp(caption["start"]).replace(",", ".")[:-1]
+        end = timestamp(caption["end"]).replace(",", ".")[:-1]
+        text = caption["text"].replace("\\", "／").replace("{", "｛").replace("}", "｝").replace("\n", r"\N")
+        rows.append(f"Dialogue: 0,{start},{end},Main,,0,0,0,," + r"{\fad(120,120)}" + text + "\n")
+    path.write_text("".join(rows), encoding="utf-8")
+
+
 def speech(project,textfile,model,output):
     """Local Piper CLI; explicitly approved local model only."""
     text=src(project,textfile).read_text(encoding="utf-8")
@@ -151,13 +229,17 @@ def verify_model(path):
     return rec
 def transcribe(project,audio,model,output,*,language="auto"):
     """Offline whisper.cpp CLI using a verified local model."""
-    out=dest(project,output)
+    return transcribe_file(src(project, audio), model, dest(project, output), language=language)
+
+
+def transcribe_file(source, model, out, *, language="auto", start=0, seconds=None):
     if out.suffix not in {".srt", ".vtt"}: raise ValueError("SRT or VTT required")
     if not re.fullmatch(r"auto|[a-z]{2,3}", language): raise ValueError("Invalid transcription language")
     model_path=Path(model).resolve();verify_model(model_path)
     with tempfile.TemporaryDirectory() as td:
         d=Path(td);wav=d/"input.wav"
-        ff(media_input(src(project,audio))+["-vn","-ar","16000","-ac","1","-c:a","pcm_s16le",wav])
+        duration = ["-t", str(seconds)] if seconds is not None else []
+        ff(["-ss", str(start), *media_input(source), *duration, "-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav])
         flag = "-osrt" if out.suffix == ".srt" else "-ovtt"
         run(["whisper-cli", "-m", model_path, "-f", wav, "-l", language, flag, "-of", d/"captions"], timeout=1800)
         publish(d/("captions" + out.suffix), out)

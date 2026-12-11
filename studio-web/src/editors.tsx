@@ -117,10 +117,10 @@ function TimelineForm({ slug, assets, original, operations, onQueued }: {
     } catch (error) { notify((error as Error).message, true); }
     finally { setExtraBusy(false); }
   }
-  function editRow<K extends 'clips' | 'audio' | 'captions'>(key: K, index: number, row: Timeline[K][number]) {
+  function editRow<K extends 'clips' | 'audio' | 'captions' | 'overlays'>(key: K, index: number, row: Timeline[K][number]) {
     change(key, value[key].map((item, i) => i === index ? row : item) as Timeline[K]);
   }
-  function remove<K extends 'clips' | 'audio' | 'captions'>(key: K, index: number) {
+  function remove<K extends 'clips' | 'audio' | 'captions' | 'overlays'>(key: K, index: number) {
     change(key, value[key].filter((_, i) => i !== index) as Timeline[K]);
     if (key === 'clips') choose(0);
   }
@@ -162,13 +162,20 @@ function TimelineForm({ slug, assets, original, operations, onQueued }: {
     <EditorPanels>
       <div className="preview-stage" aria-label="Clip preview">
         {current?.file ? <Preview key={selected + current.file} name={current.file} url={fileUrl(slug, 'source', current.file)}
-          start={current.start + Math.max(0, Math.min(current.duration - 1 / value.fps, playhead - selectedStart))} end={current.start + current.duration} /> :
+          start={current.start + Math.max(0, Math.min(current.duration - 1 / value.fps, playhead - selectedStart)) * (current.speed || 1)}
+          end={current.start + current.duration * (current.speed || 1)} /> :
           <Empty title="Clip preview" detail="Add a clip to preview its source and trim." />}
       </div>
       <div className="panel stack compact"><h2>Composition</h2>
         <Field label="Width"><Num value={value.width} change={v => change('width', v)} min={64} max={3840} step={2} /></Field>
         <Field label="Height"><Num value={value.height} change={v => change('height', v)} min={64} max={3840} step={2} /></Field>
         <Field label="Frames per second"><Num value={value.fps} change={v => change('fps', v)} min={12} max={60} step={1} /></Field>
+        <Field label="Frame filling"><select value={value.framing} onChange={event => change('framing', event.target.value as Timeline['framing'])}>
+          <option value="fit">Fit complete frame</option><option value="fill">Fill with centered crop</option>
+        </select></Field>
+        <Field label="Color treatment"><select value={value.look} onChange={event => change('look', event.target.value)}>
+          {['neutral', 'warm', 'cool', 'monochrome', 'vivid', 'soft'].map(look => <option value={look} key={look}>{titleCase(look)}</option>)}
+        </select></Field>
         <div className="muted">{duration.toFixed(2)} s · {value.clips.length} clips</div>
       </div>
     </EditorPanels>
@@ -198,21 +205,48 @@ function TimelineForm({ slug, assets, original, operations, onQueued }: {
         if (!current) return;
         const still = /\.(png|jpe?g|webp)$/i.test(current.file);
         change('clips', [...value.clips.slice(0,selected), { ...current, duration: splitAt },
-          { ...current, start: still ? 0 : current.start + splitAt, duration: current.duration - splitAt }, ...value.clips.slice(selected+1)]);
+          { ...current, start: still ? 0 : current.start + splitAt * (current.speed || 1), duration: current.duration - splitAt }, ...value.clips.slice(selected+1)]);
       }}>Split at playhead</Button></div>
       {!value.clips.length && <p className="muted">{clips.length ? 'Add a clip to start your composition.' : 'Import video or still images in Asset Library first.'}</p>}
-      {value.clips.map((clip, index) => <div className="edit-row" key={index}>
+      {value.clips.map((clip, index) => <div className="stack compact" key={index}><div className="edit-row">
         <Field label={'Clip ' + (index + 1)}><AssetSelect assets={clips} value={clip.file} change={file => editRow('clips', index, { ...clip, file })} /></Field>
         <Field label="Trim start (s)"><Num value={clip.start} change={start => editRow('clips', index, { ...clip, start })} /></Field>
         <Field label="Duration (s)"><Num value={clip.duration} min={.2} max={120} change={duration => editRow('clips', index, { ...clip, duration })} /></Field>
         <div className="actions"><Button type="button" variant="ghost" aria-label="Move clip earlier" disabled={!index} onClick={() => move(index, -1)}><ArrowUp size={16} /></Button>
           <Button type="button" variant="ghost" aria-label="Move clip later" disabled={index === value.clips.length - 1} onClick={() => move(index, 1)}><ArrowDown size={16} /></Button>
           <Button type="button" variant="ghost" aria-label="Remove clip" onClick={() => remove('clips', index)}><Trash2 size={16} /></Button></div>
+        </div>
+        <details><summary>Clip {index + 1} timing and sound</summary>
+          <div className="field-pair"><Field label="Speed"><Num value={clip.speed ?? 1} min={.5} max={2} step={.1}
+            change={speed => editRow('clips', index, { ...clip, speed })} /></Field>
+          <Field label="Fade (s)"><Num value={clip.fade ?? 0} max={1} step={.05}
+            change={fade => editRow('clips', index, { ...clip, fade })} /></Field></div>
+          <label className="check-label"><input type="checkbox" checked={clip.keep_audio ?? false}
+            onChange={event => editRow('clips', index, { ...clip, keep_audio: event.target.checked })} />Keep original clip audio</label>
+        </details>
       </div>)}
+    </section>
+    <section className="panel stack compact"><div className="section-heading"><h2>Overlay layers</h2>
+      <Button type="button" disabled={!clips.length || duration < .2 || value.overlays.length >= 8} onClick={() => change('overlays',
+        [...value.overlays, { file: clips[0].name, x: 0, y: 0, width: Math.max(16, Math.floor(value.width / 3)),
+          height: Math.max(16, Math.floor(value.height / 3)), offset: 0, duration: Math.min(2, duration), opacity: 1 }])}>
+        <Plus size={16} /> Add overlay layer</Button>
+    </div>
+    {!value.overlays.length && <p className="muted">Place an image or video above the base sequence and render a range to check the composite.</p>}
+    {value.overlays.map((layer, index) => <div className="stack compact production-details" key={index}>
+      <Field label={'Overlay ' + (index + 1)}><AssetSelect assets={clips} value={layer.file} change={file => editRow('overlays', index, { ...layer, file })} /></Field>
+      <div className="field-pair">{([
+        ['Overlay x', 'x', 0, 3840, 1], ['Overlay y', 'y', 0, 3840, 1], ['Overlay width', 'width', 16, 3840, 1],
+        ['Overlay height', 'height', 16, 3840, 1], ['Overlay start (s)', 'offset', 0, 600, .05],
+        ['Overlay length (s)', 'duration', .2, 120, .05], ['Overlay opacity', 'opacity', 0, 1, .05],
+      ] as const).map(([label, key, min, max, step]) => <Field label={label} key={key}><Num value={layer[key]} min={min} max={max} step={step}
+        change={next => editRow('overlays', index, { ...layer, [key]: next })} /></Field>)}</div>
+      <div><Button type="button" onClick={() => remove('overlays', index)}>Remove overlay</Button></div>
+    </div>)}
     </section>
     <section className="panel stack compact"><div className="section-heading"><h2>Audio tracks</h2>
       <Button type="button" disabled={!audio.length || value.audio.length >= 16} onClick={() => change('audio', [...value.audio, { file: audio[0].name, offset: 0, gain: 1 }])}><Plus size={16} /> Add track</Button></div>
-      {!value.audio.length && <p className="muted">Add tracks for narration, music or sound effects. Clip audio is muted during composition.</p>}
+      {!value.audio.length && <p className="muted">Add tracks for narration, music or sound effects. Enable original clip audio on individual clips when needed.</p>}
       {value.audio.map((track, index) => <div className="edit-row" key={index}>
         <Field label={'Track ' + (index + 1)}><AssetSelect assets={audio} value={track.file} change={file => editRow('audio', index, { ...track, file })} /></Field>
         <Field label="Offset (s)"><Num value={track.offset} max={600} change={offset => editRow('audio', index, { ...track, offset })} /></Field>
@@ -225,6 +259,9 @@ function TimelineForm({ slug, assets, original, operations, onQueued }: {
         const start = value.captions.at(-1)?.end || 0;
         change('captions', [...value.captions, { start, end: start + 1, text: '' }]);
       }}><Plus size={16} /> Add caption</Button></div>
+      <Field label="Caption motion"><select value={value.caption_style} onChange={event => change('caption_style', event.target.value as Timeline['caption_style'])}>
+        <option value="plain">Plain subtitles</option><option value="animated">Fade captions</option>
+      </select></Field>
       {!value.captions.length && <p className="muted">Add timed captions to burn into the MP4.</p>}
       {value.captions.map((caption, index) => <div className="edit-row" key={index}>
         <Field label={'Caption ' + (index + 1)}><input required maxLength={300} value={caption.text} onChange={event => editRow('captions', index, { ...caption, text: event.target.value })} /></Field>

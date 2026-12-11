@@ -1,0 +1,25 @@
+.production-layout { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: start; gap: var(--space); }
+.production-prompt { min-height: 170px; line-height: 1.55; }
+.production-details { border-top: 1px solid var(--line); padding-top: 6px; }
+.production-details[open] > :not(summary) { margin-top: 9px; }
+.production-files { display: grid; gap: 6px; max-height: 172px; overflow: auto; padding: 7px 9px; border: 1px solid var(--line); border-radius: var(--radius); }
+.production-files legend { color: var(--muted); padding-inline: 4px; font-size: 12px; font-weight: 650; }
+.production-files span { overflow-wrap: anywhere; }
+.production-stage { border-top: 1px solid var(--line); padding-top: 10px; }
+.production-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr)); gap: 8px; margin: 0; }
+.production-facts dt { color: var(--muted); font-size: 12px; }
+.production-facts dd { font-weight: 620; overflow-wrap: anywhere; }
+.production-evidence { list-style: none; margin: 0; padding: 0; }
+.production-evidence > li { border-top: 1px solid var(--line); padding: 7px 0; overflow-wrap: anywhere; }
+.production-color { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+.production-color i { width: 16px; height: 16px; border: 1px solid var(--control-line); border-radius: 4px; }
+.production-variants { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space); }
+.production-player, .production-image { width: 100%; aspect-ratio: 16/10; max-height: 56vh; object-fit: contain; background: var(--raised); border-radius: var(--radius); }
+.production-file-name { overflow-wrap: anywhere; }
+.production-toolbar { flex-wrap: wrap; }
+.workflow-graph { height: 340px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
+.workflow-graph .react-flow { --xy-node-background-color-default: var(--surface); --xy-node-color-default: var(--text); --xy-node-border-default: 1px solid var(--control-line); --xy-controls-button-background-color-default: var(--surface); --xy-controls-button-color-default: var(--text); --xy-controls-button-border-color-default: var(--line); --xy-controls-button-background-color-hover-default: var(--selected); }
+.workflow-graph .react-flow__attribution { background: var(--surface); }
+.workflow-graph .react-flow__attribution a { color: var(--accent); }
+@media (max-width: 880px) { .production-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 650px) { .production-variants { grid-template-columns: minmax(0, 1fr); } }

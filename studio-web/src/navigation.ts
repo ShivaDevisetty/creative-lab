@@ -8,9 +8,9 @@ export const groups = [
   { id: 'workspace', label: 'Workspace', tools: [['Overview', LayoutDashboard], ['Projects', Folder], ['Creative Workspace', FileImage], ['Asset Library', GalleryHorizontal]] },
   { id: 'studios', label: 'Creative Studios', tools: [['Image Studio', Image], ['Logo Studio', ScanLine], ['Video Editor', Film], ['Motion Graphics', Clapperboard], ['Audio Studio', AudioLines],
     ['Storyboards', BookOpen], ['3D Studio', Box], ['Data Visualization', ChartColumn], ['Social Media Studio', GalleryHorizontal]] },
-  { id: 'ai', label: 'AI and Automation', tools: [['AI Workflows', Workflow]] },
-  { id: 'resources', label: 'Resources', tools: [['Styles and Templates', GalleryHorizontal], ['Fonts and Icons', Type], ['Prompt Library', Sparkles]] },
-  { id: 'production', label: 'Production', tools: [['Render Queue', Activity], ['Exports', ArrowDownToLine], ['Production History', Clock3]] },
+  { id: 'ai', label: 'AI and Automation', tools: [['Production Planner', Sparkles], ['AI Workflows', Workflow]] },
+  { id: 'resources', label: 'Resources', tools: [['Styles and Templates', GalleryHorizontal], ['Fonts and Icons', Type], ['Prompt Library', Sparkles], ['Instructions and Guides', BookOpen]] },
+  { id: 'production', label: 'Production', tools: [['Preview Gallery', Film], ['Render Queue', Activity], ['Exports', ArrowDownToLine], ['Production History', Clock3]] },
   { id: 'system', label: 'System', tools: [['Settings', Settings], ['Help and Documentation', HelpCircle]] },
 ] as const;
 
@@ -28,6 +28,7 @@ export const settingSections = [
   ['shortcuts', 'Keyboard Shortcuts', Keyboard, 'search navigation fullscreen playback'],
   ['diagnostics', 'Diagnostics and Performance', Activity, 'doctor troubleshooting cpu gpu vram memory read readiness'],
   ['about', 'About', Info, 'version github documentation license'],
+  ['integrations', 'Open-Source Integrations', Box, 'open source license attribution dependency provenance'],
 ] as const;
 export type SettingsSection = typeof settingSections[number][0];
 
@@ -55,6 +56,8 @@ const searchTerms: Partial<Record<Page, string>> = {
   'Logo Studio': 'graphic design canvas',
   Storyboards: 'storyboard reference video analyzer cuts shots',
   'AI Workflows': 'workflow studio automation ollama',
+  'Production Planner': 'auto creative studio reference analyzer autonomous writing engines requirements',
+  'Preview Gallery': 'comparison synchronized playback variants final approval',
   Settings: 'engine manager local ai models appearance color themes shortcuts creative engines',
   'Help and Documentation': 'user guide doctor troubleshooting',
   'Production History': 'completed cancelled failed log',

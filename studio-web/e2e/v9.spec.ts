@@ -97,6 +97,14 @@ test('V9 studios round-trip editable project media and render delivery', async (
   await expect(page.getByRole('region', { name: 'Local providers' }).getByRole('status')).toBeVisible();
   await page.getByRole('button', { name: 'Add waveform' }).click();
   await page.getByRole('combobox', { name: 'Source media', exact: true }).selectOption('score.wav');
+  await page.getByRole('button', { name: 'Add waveform' }).click();
+  await page.getByRole('combobox', { name: 'Source media', exact: true }).nth(1).selectOption('score.wav');
+  const dependency = page.getByRole('group', { name: 'Run step-2 after' }).getByRole('checkbox', { name: 'step-1' });
+  await expect(dependency).toBeChecked();
+  await dependency.uncheck();
+  await expect(dependency).not.toBeChecked();
+  await dependency.check();
+  await expect(page.getByRole('heading', { name: 'Workflow graph' })).toBeVisible();
   await page.getByRole('button', { name: 'Run workflow', exact: true }).click();
   await done('workflow.json');
   await go('AI Workflows');
@@ -107,6 +115,11 @@ test('V9 studios round-trip editable project media and render delivery', async (
   await page.getByLabel('Waveform source').selectOption('score.wav');
   await page.getByRole('button', { name: 'Measure waveform' }).click();
   await expect(page.getByRole('img', { name: 'Measured audio waveform' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /decoded.*peak/ })).toBeVisible();
+  await page.getByLabel('Audio length (seconds)').fill('1.25');
+  await page.getByRole('button', { name: 'Render audio trim' }).click();
+  await done('audio-trim.wav');
+  await go('Audio Studio');
   await page.getByRole('button', { name: 'Add cue', exact: true }).click();
   await page.getByRole('button', { name: 'Render cue sheet', exact: true }).click();
   await done('cues.wav');

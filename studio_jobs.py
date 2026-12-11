@@ -16,6 +16,7 @@ from pathlib import Path
 import execution
 import local_providers
 import studio_documents
+import studio_production_media
 import v9_media
 import zipfile
 import motion
@@ -71,8 +72,9 @@ def run_render(project, spec, stage):
     elif operation == "audio-trim":
         src = file_path(project, "source", params["source"])
         encoding = "pcm_s16le" if out.suffix.lower() == ".wav" else "libmp3lame"
+        length = params.get("audio_length") or params["seconds"]
         execution.ff(["-ss", str(params["start"]), *execution.media_input(src), "-map", "0:a:0", "-vn",
-                      "-af", f'volume={params["gain"]}', "-t", str(params["seconds"]), "-c:a", encoding, out])
+                      "-af", f'volume={params["gain"]}', "-t", str(length), "-c:a", encoding, out])
         if not any(s.get("codec_type") == "audio" for s in execution.probe(out).get("streams", [])):
             raise ValueError("No decoded audio in the selected range")
     elif operation == "workflow":
@@ -84,6 +86,11 @@ def run_render(project, spec, stage):
         execution.transcribe(project, params["source"], configured_model(operation), stage, language=params["language"])
     elif operation == "project-bundle":
         bundle(project, out)
+    elif operation == "production-v10":
+        studio_production_media.render_variation(project, params["snapshot"], out, progress)
+    elif operation == "reference-v10":
+        studio_production_media.verify_snapshot(project, params["sources"])
+        studio_production_media.analyze_references(project, params["names"], out, progress)
     elif operation == "local-image":
         raw = local_providers.generate_image(params["text"], params["aspect"])
         with out.open("xb") as handle:
@@ -119,7 +126,8 @@ def configured_model(operation):
 def bundle(project, out):
     folder = studio.existing(project)
     names = {"brief.md", "STYLE.md", "brand.json", "storyboard.md", "timeline-v8.json",
-             "graphic-v9.json", "storyboard-v9.json", "chart-v9.json", "workflow-v9.json", "cues-v9.json"}
+             "graphic-v9.json", "storyboard-v9.json", "chart-v9.json", "workflow-v9.json", "cues-v9.json",
+             "production-v10.json"}
     files = [(folder / name, name) for name in sorted(names) if (folder / name).is_file()]
     for kind in ("source", "exports"):
         base = studio.directory(folder, kind)
@@ -217,26 +225,41 @@ class Queue:
             raise ValueError("Job not found")
         return self.decode(row)
 
+    def list_project(self, project):
+        with self.db() as db:
+            return [self.decode(row) for row in db.execute(
+                "SELECT * FROM jobs WHERE project=? ORDER BY created DESC", (project,))]
+
     def submit(self, project, spec, *, verify=None):
-        job = uuid.uuid4().hex
+        return self.submit_many(project, [spec], verify=verify)[0]
+
+    def submit_many(self, project, specs, *, verify=None):
+        if not 1 <= len(specs) <= 6:
+            raise ValueError("Queue one to six related jobs")
+        jobs = [uuid.uuid4().hex for _ in specs]
         try:
             with self.lock, self.db() as db:
                 if verify is not None:
                     verify()
-                if file_path(project, "exports", spec["output"]).exists():
-                    raise ValueError("Output already exists. Choose another filename.")
-                if os.name == "nt" and db.execute(
-                    "SELECT 1 FROM jobs WHERE project=? AND output=? COLLATE NOCASE AND status IN ('queued','running')",
-                    (project, spec["output"]),
-                ).fetchone():
-                    raise ValueError("Output already reserved by an active job")
-                db.execute("INSERT INTO jobs(id,project,spec,output,status,created) VALUES(?,?,?,?,?,?)",
-                           (job, project, json.dumps(spec), spec["output"], "queued", time.time()))
+                active = db.execute("SELECT COUNT(*) FROM jobs WHERE project=? AND status IN ('queued','running')",
+                                    (project,)).fetchone()[0]
+                if active + len(specs) > 48:
+                    raise ValueError("Wait for the active project jobs before queueing another batch")
+                for job, spec in zip(jobs, specs):
+                    if file_path(project, "exports", spec["output"]).exists():
+                        raise ValueError("Output already exists. Choose another filename.")
+                    if os.name == "nt" and db.execute(
+                        "SELECT 1 FROM jobs WHERE project=? AND output=? COLLATE NOCASE AND status IN ('queued','running')",
+                        (project, spec["output"]),
+                    ).fetchone():
+                        raise ValueError("Output already reserved by an active job")
+                    db.execute("INSERT INTO jobs(id,project,spec,output,status,created) VALUES(?,?,?,?,?,?)",
+                               (job, project, json.dumps(spec), spec["output"], "queued", time.time()))
         except sqlite3.IntegrityError as exc:
             raise ValueError("Output already reserved by an active job") from exc
         self.changed()
         self.wake.set()
-        return self.get(job)
+        return [self.get(job) for job in jobs]
 
     def stage(self, job):
         base = studio.directory(studio.existing(job["project"]), "exports")

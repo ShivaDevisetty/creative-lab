@@ -138,7 +138,7 @@ test('redesigned studio persists appearance and navigation and keeps every studi
   await page.getByRole('button', { name: 'Download report' }).click();
   expect((await report).suggestedFilename()).toBe('creative-lab-doctor.json');
   await settings.getByRole('button', { name: 'About', exact: true }).click();
-  await expect(page.getByText('Version 9.0.0')).toBeVisible();
+  await expect(page.getByText('Version 10.0.0-preview.1')).toBeVisible();
   await expect(page.locator('.about-lockup img')).toHaveJSProperty('naturalWidth', 512);
 
   const failures: string[] = [];

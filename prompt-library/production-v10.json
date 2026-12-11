@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "workspace",
+      "title": "Workspace setup",
+      "category": "Setup",
+      "text": "Create or validate my Creative Lab project. Organize approved footage, audio, brand assets and exports. Check FFmpeg, the browser, local engines and exact model readiness before selecting a workflow."
+    },
+    {
+      "id": "reference",
+      "title": "Learn a reference style",
+      "category": "Reference",
+      "text": "Analyze my selected references for candidate cuts, framing, pacing, sampled colors and audio timing. Record measured observations and unknowns separately. Draft an editable project style guide."
+    },
+    {
+      "id": "autonomous",
+      "title": "Four reel previews",
+      "category": "Production",
+      "text": "Create four vertical reel previews from my selected footage. Keep the source sequence recognizable, preserve approved dialogue, and use readable captions where available. Show the plan and render previews before final export."
+    },
+    {
+      "id": "cartoon",
+      "title": "Original cartoon",
+      "category": "Production",
+      "text": "Create a short original cartoon for a family audience. Animate a friendly character in a simple scene. Keep the action readable, and produce local previews."
+    },
+    {
+      "id": "advertisement",
+      "title": "Product advertisement",
+      "category": "Production",
+      "text": "Create a vertical product advertisement from my approved product assets. Use an animated title, a clear product shot and the provided call to action. Keep factual claims limited to my brief."
+    },
+    {
+      "id": "auto-edit",
+      "title": "Edit selected footage",
+      "category": "Production",
+      "text": "Edit my footage into a short video. Review measured cuts, preserve important dialogue, and choose an appropriate frame. Add the approved message as a caption, then render a preview."
+    },
+    {
+      "id": "avatar",
+      "title": "Talking avatar brief",
+      "category": "Planning",
+      "text": "Plan a talking avatar using my authorized portrait and approved script. Check voice consent, local speech, portrait motion and lip-sync engine readiness. Wait for approval before using face or voice assets."
+    },
+    {
+      "id": "engine",
+      "title": "Inspect an engine override",
+      "category": "Review",
+      "text": "Show compatible engines for my selected stage. Explain what the alternative changes, verify its readiness, and keep other approved stages as they are."
+    },
+    {
+      "id": "revision",
+      "title": "Revise a timed caption",
+      "category": "Review",
+      "text": "Revise only the caption in my marked time range. Keep previous variants, preserve the source media, and generate a new preview for review."
+    },
+    {
+      "id": "combine",
+      "title": "Combine previews",
+      "category": "Review",
+      "text": "Use the base timeline from one preview, the selected look from another, and my preferred captions and audio. Check timing and source alignment before rendering a combined preview."
+    },
+    {
+      "id": "review",
+      "title": "Review an export",
+      "category": "Verification",
+      "text": "Inspect the rendered media for playback, dimensions, duration, audio, captions and clipping. Record technical checks and any rights or visual review still needed."
+    },
+    {
+      "id": "final",
+      "title": "Approve and deliver",
+      "category": "Verification",
+      "text": "Render the selected, approved variant in the requested format. Retain the preview, production settings, source references and a technical validation report."
+    },
+    {
+      "id": "logo",
+      "title": "Wordmark and graphic",
+      "category": "Production",
+      "text": "Create an editable SVG logo named Daybreak Studio. Use a simple geometric mark with a clear wordmark for a brand presentation."
+    },
+    {
+      "id": "writing",
+      "title": "Edit prose carefully",
+      "category": "Writing",
+      "text": "Review my supplied text for awkward wording and long sentences. Keep names, figures, URLs, commands and quoted material intact. Flag uncertainty and give me the proposed text for review."
+    }
+  ]
+}

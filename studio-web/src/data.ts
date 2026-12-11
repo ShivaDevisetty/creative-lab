@@ -5,12 +5,18 @@ import { useCallback, useEffect, useState } from 'react';
 export interface Project { slug: string; title: string; selections: Record<string, string>; archived: number | boolean; modified?: number }
 export interface Media { name: string; bytes: number; modified?: number }
 export interface Job { id: string; project: string; output: string; spec: { operation: string }; status: string; progress: number | null; phase: string | null; error: string | null; started: number | null; created: number; finished: number | null }
-export interface Timeline { width: number; height: number; fps: number; clips: { file: string; start: number; duration: number }[]; audio: { file: string; offset: number; gain: number }[]; captions: { start: number; end: number; text: string }[] }
+export interface Timeline {
+  width: number; height: number; fps: number; framing: 'fit' | 'fill'; look: string; caption_style: 'plain' | 'animated';
+  clips: { file: string; start: number; duration: number; speed?: number; fade?: number; keep_audio?: boolean }[];
+  audio: { file: string; offset: number; gain: number }[];
+  captions: { start: number; end: number; text: string }[];
+  overlays: { file: string; x: number; y: number; width: number; height: number; offset: number; duration: number; opacity: number }[];
+}
 export interface Preferences {
   theme: 'light' | 'dark' | 'system'; collapsed: boolean; project: string;
   palette: Palette; custom_accent: string | null; density: 'comfortable' | 'compact';
   reduce_motion: boolean; render_notifications: boolean; editor_autosave: boolean;
-  inspector_width: number; hidden_groups: string[]; favorite_tools: string[]; recent_tools: string[];
+  inspector_width: number; hidden_groups: string[]; favorite_tools: string[]; recent_tools: string[]; favorite_prompts: string[];
 }
 export interface Entry { id?: string; name?: string; description?: string; category?: string; url?: string; colors?: Record<string, string>; recipe?: unknown; family?: string }
 export interface Catalog { styles: Entry[]; logos: Entry[]; fonts: { families: Entry[] }; icons: Entry[]; templates: Entry[]; motion: Entry[]; prompts: string; references: unknown; engines: Entry[]; presets: Record<string, { width: number; height: number; fps: number }> }
@@ -19,7 +25,7 @@ export interface Engines { executables: Record<string, string | null>; operation
 export const defaults: Preferences = {
   theme: 'system', collapsed: false, project: '', palette: 'telegram-blue', custom_accent: null,
   density: 'comfortable', reduce_motion: false, render_notifications: true, editor_autosave: false,
-  inspector_width: 280, hidden_groups: [], favorite_tools: [], recent_tools: [],
+  inspector_width: 280, hidden_groups: [], favorite_tools: [], recent_tools: [], favorite_prompts: [],
 };
 
 export async function api<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {

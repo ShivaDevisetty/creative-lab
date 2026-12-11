@@ -14,7 +14,7 @@ import studio
 ROOT=Path(__file__).resolve().parent
 STYLES={s["id"]:s for s in json.loads((ROOT/"motion-styles/registry.json").read_text())}
 def svg(style,title,t=1.0,values=()):
-    family=STYLES[style]["family"]
+    family = "character" if style == "character-arc" else STYLES[style]["family"]
     p=max(0,min(1,t))
     title=escape(title[:80])
     dark=family in ("systems","silhouette","chart","type","layers","timeline")
@@ -24,7 +24,22 @@ def svg(style,title,t=1.0,values=()):
     if style=="deep-time": accent="#ffb16c"
     parts=[f'<rect width="1080" height="1920" fill="{bg}"/>']
     def add(s): parts.append(s)
-    if family=="systems":
+    if family == "character":
+        x = 220 + p * 630
+        bounce = abs(math.sin(p * math.tau * 2))
+        y = 1110 - 170 * bounce
+        arm = math.sin(p * math.tau * 2) * 65
+        add('<rect width="1080" height="1920" fill="#102342"/>')
+        add('<circle cx="805" cy="500" r="132" fill="#FDD98B"/>')
+        add('<path d="M0 1330Q480 1220 1080 1360V1920H0Z" fill="#255775"/>')
+        add(f'<ellipse cx="{x}" cy="1375" rx="{88-32*bounce}" ry="18" fill="#152D4A"/>')
+        add(f'<g transform="translate({x} {y})" stroke-linecap="round"><path d="M-35 70l-48 124M35 70l48 124" stroke="#8FD8D1" stroke-width="30"/>'
+            f'<path d="M-56 0l-96 {arm}M56 0l96 {-arm}" stroke="#8FD8D1" stroke-width="22"/>'
+            '<rect x="-73" y="-32" width="146" height="133" rx="38" fill="#F5A65D"/>'
+            '<circle cy="-114" r="72" fill="#8FD8D1"/><circle cx="-22" cy="-119" r="8" fill="#102342"/>'
+            '<circle cx="25" cy="-119" r="8" fill="#102342"/><path d="M-21 -94Q0 -72 23 -94" fill="none" stroke="#102342" stroke-width="5"/></g>')
+        fg, accent = "#FFFFFF", "#8FD8D1"
+    elif family=="systems":
         for x in range(60,1080,120):
             add(f'<path d="M{x} 300 V1500" stroke="{accent}" opacity=".12"/>')
         for y in range(300,1501,120):
@@ -82,7 +97,8 @@ def svg(style,title,t=1.0,values=()):
         for i in range(5):
             x=160+i*150;y=850+math.sin(i+p*3)*90
             add(f'<rect x="{x}" y="{y}" width="100" height="100" rx="25" fill="{accent}" opacity="{min(1,.15+p*.6)}"/>')
-    add(f'<text x="540" y="245" text-anchor="middle" font-family="sans-serif" font-size="42" fill="{fg}">{escape(style.upper())}</text>')
+    if family != "character":
+        add(f'<text x="540" y="245" text-anchor="middle" font-family="sans-serif" font-size="42" fill="{fg}">{escape(style.upper())}</text>')
     # Fit long titles using a conservative character-based size.
     size=min(64, max(18, int(900/max(1,len(title)))*2))
     add(f'<text x="540" y="1690" text-anchor="middle" font-family="sans-serif" font-size="{size}" fill="{fg}" opacity="{max(.2,p)}">{title}</text>')
@@ -113,9 +129,16 @@ def motion_backend():
 
 
 def render(project,style,title,values,seconds,*,output_name=None,progress=None):
-    if not 1<=seconds<=30:raise ValueError("Prototype duration: 1-30 seconds")
     out=output(project,style,".mp4") if output_name is None else production.local_file(studio.directory(studio.existing(project),"exports"),output_name)
-    if out.exists() or out.is_symlink():raise ValueError("Output exists")
+    return render_file(out, style, title, values, seconds, progress=progress)
+
+
+def render_file(out, style, title, values, seconds, *, size=(1080, 1920), progress=None):
+    if not 1 <= seconds <= 30:
+        raise ValueError("Motion duration must be 1–30 seconds")
+    if out.exists() or out.is_symlink():
+        raise ValueError("Output exists")
+    width, height = size
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):raise ValueError("FFmpeg and ffprobe required")
     backend = motion_backend()
     if not backend:
@@ -124,7 +147,9 @@ def render(project,style,title,values,seconds,*,output_name=None,progress=None):
     with tempfile.TemporaryDirectory() as d:
         d=Path(d)
         for i in range(n):
-            (d/f"frame-{i:05}.svg").write_text(svg(style,title,(i+1)/n,values),encoding="utf-8")
+            frame = svg(style, title, (i+1)/n, values)
+            frame = frame.replace('width="1080" height="1920" viewBox=', f'width="{width}" height="{height}" viewBox=', 1)
+            (d/f"frame-{i:05}.svg").write_text(frame, encoding="utf-8")
             if progress and (i+1)%fps==0: progress(i+1,n,"Preparing SVG frames")
         pattern = "frame-%05d.svg"
         if backend == "resvg":
@@ -134,9 +159,9 @@ def render(project,style,title,values,seconds,*,output_name=None,progress=None):
             pattern = "frame-%05d.png"
         if progress: progress(None,None,"Encoding motion")
         tmp=d/"preview.mp4"
-        subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-n","-framerate",str(fps),"-i",str(d/pattern),"-c:v","libx264","-pix_fmt","yuv420p","-movflags","+faststart",str(tmp)],check=True,timeout=600)
+        subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-n","-framerate",str(fps),"-i",str(d/pattern),"-c:v","libx264","-threads","2","-preset","veryfast","-pix_fmt","yuv420p","-movflags","+faststart",str(tmp)],check=True,timeout=600)
         info=json.loads(subprocess.run(["ffprobe","-v","error","-show_streams","-of","json",str(tmp)],capture_output=True,text=True,check=True,timeout=30).stdout)
-        if not any(s.get("codec_type")=="video" and s.get("width")==1080 and s.get("height")==1920 for s in info["streams"]):raise ValueError("Invalid video dimensions")
+        if not any(s.get("codec_type")=="video" and s.get("width")==width and s.get("height")==height for s in info["streams"]):raise ValueError("Invalid video dimensions")
         with tmp.open("rb") as a,out.open("xb") as b:shutil.copyfileobj(a,b)
     return out
 

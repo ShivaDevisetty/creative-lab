@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { api, fileUrl, notify, projectPath, useResource, type Operations } from './data';
 import { EditorPanels } from './editor-panels';
 import { Button, Empty, ErrorState, Field, Loading, Modal } from './ui';
@@ -39,7 +39,11 @@ export function DoctorPanel() {
   </section>}</Loading>;
 }
 
-type Node = { id: string; operation: 'analyze' | 'waveform' | 'text'; depends_on: string[]; config: Record<string, string> };
+import { canLink, type WorkflowGraphNode } from './workflow-model';
+
+const WorkflowGraph = lazy(() => import('./workflow-graph').then(module => ({ default: module.WorkflowGraph })));
+const MeasuredWaveform = lazy(() => import('./measured-waveform').then(module => ({ default: module.MeasuredWaveform })));
+type Node = WorkflowGraphNode;
 type Workflow = { version: 1; nodes: Node[] };
 
 export function WorkflowStudio(props: EditorProps) {
@@ -93,12 +97,19 @@ function WorkflowEditor({ initial, slug, assets, onQueued }: EditorProps & { ini
       <Button disabled={draft.value.nodes.length >= 8} onClick={() => add('waveform')}>Add waveform</Button>
       <Button disabled={draft.value.nodes.length >= 8} onClick={() => add('text')}>Add local text</Button>
     </div>
+    {!!draft.value.nodes.length && <Suspense fallback={<p role="status">Loading workflow graph…</p>}><WorkflowGraph nodes={draft.value.nodes} change={setNodes} /></Suspense>}
     {draft.value.nodes.map((node, index) => {
       const update = (value: Node) => setNodes(replace(draft.value.nodes, index, value));
       const config = (key: string, value: string) => update({ ...node, config: { ...node.config, [key]: value } });
       return <section className="panel stack compact" key={node.id}><h2>{node.id} · {node.operation}</h2>
-        <Field label={'Run ' + node.id + ' after'}><select value={node.depends_on[0] || ''} onChange={event => update({ ...node, depends_on: event.target.value ? [event.target.value] : [] })}>
-          <option value="">No dependency</option>{draft.value.nodes.filter(item => item.id !== node.id).map(item => <option key={item.id}>{item.id}</option>)}</select></Field>
+        {draft.value.nodes.length > 1 && <fieldset className="stack compact"><legend>Run {node.id} after</legend>
+          {draft.value.nodes.filter(item => item.id !== node.id).map(item => <label className="check-label" key={item.id}>
+            <input type="checkbox" checked={node.depends_on.includes(item.id)}
+              disabled={!canLink(draft.value.nodes, item.id, node.id)}
+              onChange={event => update({ ...node, depends_on: event.target.checked
+                ? [...node.depends_on, item.id] : node.depends_on.filter(id => id !== item.id) })} /> {item.id}
+          </label>)}
+        </fieldset>}
         {node.operation === 'text' ? <>
           <Field label="Text provider"><select value={node.config.provider} onChange={event => config('provider', event.target.value)}><option value="ollama">Ollama</option><option value="llama">llama.cpp</option></select></Field>
           <Field label="Installed model name"><input list="known-local-models" value={node.config.model} onChange={event => config('model', event.target.value)} /></Field>
@@ -128,13 +139,13 @@ function WaveformStudio({ slug, assets, onQueued }: EditorProps) {
   const [gain, setGain] = useState(1);
   const [name, setName] = useState('audio-trim.wav');
   const [busy, setBusy] = useState('');
-  const [measure, setMeasure] = useState<{ duration: number; peaks: number[]; peak: number }>();
+  const [measure, setMeasure] = useState<{ start: number; duration: number; peaks: number[]; peak: number }>();
   const player = useRef<HTMLAudioElement>(null);
   async function run(trim: boolean) {
     setBusy(trim ? 'trim' : 'measure');
     try {
       if (trim) {
-        await api(projectPath(slug) + '/jobs', 'POST', { operation: 'audio-trim', source, output: name, start, seconds, gain });
+        await api(projectPath(slug) + '/jobs', 'POST', { operation: 'audio-trim', source, output: name, start, audio_length: seconds, gain });
         notify('Audio trim queued'); onQueued();
       } else setMeasure(await api(projectPath(slug) + '/waveform/' + encodeURIComponent(source) + '?start=' + start + '&duration=' + seconds));
     } catch (error) { notify((error as Error).message, true); }
@@ -146,15 +157,16 @@ function WaveformStudio({ slug, assets, onQueued }: EditorProps) {
     {source && <audio ref={player} src={fileUrl(slug, 'source', source)} controls preload="metadata" aria-label="Source audio playback" />}
     <div className="field-pair">
       <Numeric label="Audio start" value={start} min={0} max={86400} step={.1} change={value => { setStart(value); setMeasure(undefined); }} />
-      <Numeric label="Audio length (seconds)" value={seconds} min={1} max={120} change={value => { setSeconds(value); setMeasure(undefined); }} />
+      <Numeric label="Audio length (seconds)" value={seconds} min={.1} max={120} step={.1} change={value => { setSeconds(value); setMeasure(undefined); }} />
       <Numeric label="Audio gain" value={gain} min={0} max={2} step={.05} change={setGain} />
     </div>
     <div className="actions"><Button busy={busy === 'measure'} disabled={!source || !!busy} onClick={() => run(false)}>Measure waveform</Button>
       <Button disabled={!source} onClick={() => { if (player.current?.readyState) player.current.currentTime = start; }}>Seek to start</Button></div>
-    {measure && <><svg role="img" aria-label="Measured audio waveform" viewBox="0 0 600 100" className="v9-waveform">
-      <path d="M0 50H600" stroke="currentColor" opacity={.4} />
-      {measure.peaks.map((peak, index) => <line key={index} x1={600*index/measure.peaks.length} x2={600*index/measure.peaks.length} y1={50-peak*45} y2={50+peak*45} stroke="currentColor" />)}
-    </svg><p role="status" className="muted">{measure.duration.toFixed(2)} s decoded · peak {(measure.peak*100).toFixed(1)}%</p></>}
+    {measure && <><Suspense fallback={<p role="status">Loading measured waveform…</p>}>
+      <MeasuredWaveform start={measure.start} duration={measure.duration} peaks={measure.peaks}
+        onTrim={(at, length) => { setStart(Number(at.toFixed(2))); setSeconds(Number(length.toFixed(2))); }}
+        onSeek={at => { if (player.current?.readyState) player.current.currentTime = at; }} />
+    </Suspense><p role="status" className="muted">{measure.duration.toFixed(2)} s decoded · peak {(measure.peak*100).toFixed(1)}%</p></>}
     <Field label="Trim output filename"><input value={name} onChange={event => setName(event.target.value)} /></Field>
     <div><Button variant="primary" busy={busy === 'trim'} disabled={!source || !!busy || !name} onClick={() => run(true)}>Render audio trim</Button></div>
   </section>;

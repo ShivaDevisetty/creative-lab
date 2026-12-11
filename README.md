@@ -1,28 +1,32 @@
 <img src="studio-web/public/brand/logo-128.png" width="76" height="76" alt="Creative Lab">
 
-# Creative Lab
+# Creative Lab V10 Preview
 
 Creative Lab is a local-first studio for assembling creative briefs, graphics, storyboards, audio, motion and video. The browser workspace and Python CLI share project files and render engines. Create an editable project, bring in media, and check the finished output from the same workspace.
 
-![Creative Lab Overview in Telegram Blue](docs/v9/screenshots/overview-light.png)
+![Creative Lab Production Planner with the original requirement and engine recommendations](docs/v10/screenshots/production-planner.png)
 
-[Appearance preview](docs/v9/screenshots/appearance-dark.png) · [Before and after](docs/v9/workspace.md) · [Capability inventory](docs/v9/capabilities.md)
+[Compare real previews](docs/v10/screenshots/compare-previews.png) · [V10 guide](docs/v10/workspace.md) · [Verification and output](docs/v10/verification.md) · [All 52 requirement outcomes](docs/v10/status.md)
+
+[Dark Overview](docs/v10/screenshots/overview-dark.png) · [Creative Workspace](docs/v10/screenshots/creative-workspace-dark.png) · [Video Editor](docs/v10/screenshots/video-editor-dark.png) · [Capability inventory](docs/v9/capabilities.md)
 
 ## Creative studios
 
 | Studio | Use it for |
 | --- | --- |
+| Production Planner | Save the exact requirement, measure local references, review eligible engines and queue actual variants. |
+| Preview Gallery | Play and compare variants, annotate time ranges, combine compatible elements and approve a full-resolution render. |
 | Image and Logo | Compose text, shapes and image layers. Resize assets, create geometric logo starters, and export SVG or raster files. |
 | Video Editor | Sequence and trim clips, split at the playhead, add separate audio tracks and timed captions, then render a frame range or the full composition. Import and export SRT or VTT. |
 | Motion Graphics | Preview bundled motion styles and render procedural scenes locally. |
-| Audio Studio | Inspect waveforms, trim and master audio, extract audio from video, and render seeded sound cues. Optional reviewed local speech tools add narration and segment transcription. |
+| Audio Studio | Inspect decoded WaveSurfer waveforms, trim and master audio, extract audio from video, and render seeded sound cues. Optional reviewed local speech tools add narration and segment transcription. |
 | Storyboard Studio | Plan shots and notes or import cut candidates from reference-video analysis. |
 | 3D Studio | Inspect a cube with editable camera, lighting and material controls. |
 | Data Visualization | Build editable bar, line and donut charts. Preview and export charts. |
 | Social Media Studio | Export editable SVG social cards and preview the feed. |
-| AI Workflow Studio | Check provider connectivity and run validated reference analysis, waveform measurements, or optional local text steps. |
+| AI Workflow Studio | Build a React Flow diagram of validated reference analysis, waveform measurements or optional local text steps. |
 
-The automated editing tools measure reference-video cuts and audio waveforms. Editors review the suggestions, choose trims and edit the timeline before rendering. Face-aware reframing, automatic editorial decisions, word-level speech alignment, and generative video remain outside the current scope.
+The local planner identifies supported deliverables and proposes compatible tools using capability rules. Its measured reference analysis uses FFmpeg. You can generate four playable reels, compare their edits and looks, and open a compatible version in Video Editor. Advanced editors, automatic beat alignment, avatar and lip sync, remote reference acquisition and local generative video remain open. [Implementation status](docs/v10/status.md)
 
 ## Install and start on Windows
 
@@ -40,15 +44,15 @@ npm.cmd run build --prefix studio-web
 
 Open [Studio](http://127.0.0.1:8765/). Press **Ctrl+C** in the server terminal to stop it. To restart, run the last command again. On macOS or Linux, use `.venv/bin/python` and `npm`.
 
-A modern desktop browser, working storage for source and temporary media, and a CPU with access to FFmpeg are sufficient for the base workflows. GPU and memory requirements depend on the optional model and renderer. The V9 verification machine used an RTX 4050 Laptop GPU with approximately 6 GB VRAM. [Measured hardware and model compatibility](docs/v9/providers.md)
+A modern desktop browser, working storage for source and temporary media, and a CPU with access to FFmpeg are sufficient for the base workflows. GPU and memory requirements depend on the optional model and renderer. The V10 verification machine used an RTX 4050 Laptop GPU with approximately 6 GiB VRAM. Base preview and export testing used FFmpeg and required no generative model. [Measured hardware and model compatibility](docs/v9/providers.md)
 
 ## First project
 
 1. Choose **New project** in Overview. Save the brief in **Creative Workspace**.
 2. Open **Asset Library**, import local media, and inspect its metadata. Choose styles, fonts, or templates under **Resources**.
-3. Open a studio. For a video, add clips and set their trims in **Video Editor**, add audio and captions, then render a selected range or the full timeline.
+3. Enter the exact requirement in **Production Planner** and choose your authorized sources. Measure references, review the suggested engines, validate, then generate real previews. You can also edit clips, captions and audio directly in **Video Editor**.
 4. Follow actual progress in **Render Queue**. Use **Production History** to review finished, cancelled, or failed jobs.
-5. Open **Exports** to preview, validate, download or package the project. Technical validation checks files and streams. Review the creative output and rights before publishing.
+5. Use **Preview Gallery** to compare or revise a version and explicitly approve the final render. Open **Exports** to validate the file, inspect the media, download or package the project.
 
 Use **Settings → Appearance** for light, dark or system mode, nine palettes, a custom accent and comfortable or compact density. Search the sidebar with **/**, open the command palette with **Ctrl/Cmd+K**, and use **Alt+Shift+F** to focus an editor. [Workspace, navigation, and settings guide](docs/v9/workspace.md)
 
@@ -58,7 +62,9 @@ Studio starts with the core tools and all optional providers offline. Use **Sett
 
 - **Ollama** provides local model discovery and optional bounded text inference. Start your configured local service, confirm the approved model is installed, and set `STUDIO_LOCAL_INFERENCE=1` for reviewed offline inference. Use `OLLAMA_NO_CLOUD=1` in the Ollama process. [Ollama and llama.cpp setup](docs/v9/providers.md)
 - **Open-Higgsfield** provides connectivity, model readiness, and an opt-in PNG workflow when a reviewed local checkpoint and engine are available. [Model configuration and license requirements](docs/v9/providers.md)
-- **Claude Code, ChatGPT/Codex, and Gemini** can work from the same project files and CLI. Open this repository as the workspace for Claude Code, Codex or Gemini CLI. For web assistants, share the chosen brief, schema or exports explicitly. [Agent contract](CREATIVE.md) · [Assistant usage](docs/AGENT-USAGE.md)
+- **Claude Code** can open the repository and follow [CLAUDE.md](CLAUDE.md) for the project and local production commands.
+- **ChatGPT and Codex** use [AGENTS.md](AGENTS.md) and the same project contract. A browser chat needs explicit sharing of any brief or export.
+- **Gemini CLI** can open the repository and follow [GEMINI.md](GEMINI.md). All three assistants share the [local production CLI](docs/v10/workspace.md#assistant-and-prompt-workflow).
 
 ## Architecture and data
 
@@ -78,11 +84,17 @@ flowchart LR
 | Location | Contents |
 | --- | --- |
 | `projects/<slug>/` | Brief, style guide, source assets, editor documents and exports |
+| `projects/<slug>/production-v10.json` | Requirement, revision history, choices, plan, and timed notes |
+| `projects/<slug>/analysis-v10/` | Cached local reference measurement keyed by file content |
 | `.local-runtime/studio-v8.sqlite3` | Studio project metadata, preferences and render queue |
 | `studio-web/` | Browser interface, brand assets and browser tests |
 | `registry.json` and `docs/` | Canonical creative skills, engine guidance and documentation |
 
-Run `python studio_doctor.py --providers` in the Studio environment or open **Settings → Diagnostics and Performance** for readiness, versions, system information and a downloadable report. [Architecture](docs/v9/architecture.md) · [CLI and production engines](docs/PRODUCTION.md)
+Run `python studio_doctor.py --providers` in the Studio environment or open **Settings → Diagnostics and Performance** for readiness, versions, system information and a downloadable report. [Architecture](docs/v10/architecture.md) · [CLI and production engines](docs/PRODUCTION.md)
+
+## Open-source tools and performance
+
+FFmpeg renders local media, resvg rasterizes vector work, React Flow edits workflow graphs, and WaveSurfer displays measured audio. **Settings → Open-Source Integrations** lists reviewed versions, licenses, readiness notes, and decision categories. The graph and waveform libraries load on demand. Plan validation checks local storage and input budgets. [Integrations and licenses](docs/v10/status.md#runtime-selection-and-source-reviews)
 
 ## Troubleshooting
 
@@ -108,4 +120,4 @@ npm.cmd exec --prefix studio-web -- playwright install chromium
 npm.cmd test --prefix studio-web
 ```
 
-The browser tests use synthetic media. GitHub Actions uploads the screenshots, video and media probe output. [Verification](docs/v9/verification.md)
+The browser tests use synthetic media. GitHub Actions uploads the screenshots, video and media probe output. [V10 verification](docs/v10/verification.md)

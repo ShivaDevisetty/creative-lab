@@ -4,6 +4,7 @@ import { ArrowDownToLine, ChevronRight, Folder, Maximize2, Menu, Minimize2, Pane
 import '@fontsource-variable/inter';
 import './style.css';
 import './workspace.css';
+import './production.css';
 import { Overview } from './dashboard';
 import { creativePages, groups, pageId, primaryPage, settingsFromHash, toolNames, type Page, type SettingsSection } from './navigation';
 import { CommandPalette, StudioNavigation } from './studio-navigation';
@@ -25,6 +26,9 @@ const SettingsWorkspace = lazy(() => import('./settings').then(module => ({ defa
 const HelpWorkspace = lazy(() => import('./settings').then(module => ({ default: module.HelpWorkspace })));
 const StyleManager = lazy(() => import('./v9').then(module => ({ default: module.StyleManager })));
 const DeliveryPanel = lazy(() => import('./v9').then(module => ({ default: module.DeliveryPanel })));
+const ProductionPlanner = lazy(() => import('./production-v10').then(module => ({ default: module.ProductionPlanner })));
+const PreviewGallery = lazy(() => import('./preview-v10').then(module => ({ default: module.PreviewGallery })));
+const ProductionPrompts = lazy(() => import('./production-resources').then(module => ({ default: module.ProductionPrompts })));
 
 const descriptions: Record<Page, string> = {
   Overview: 'Create projects, organize media and move work through production.',
@@ -41,6 +45,9 @@ const descriptions: Record<Page, string> = {
   '3D Studio': 'Preview a local cube and adjust its camera, material and lighting.',
   'Data Visualization': 'Edit project data and export deterministic charts.',
   'AI Workflows': 'Check local providers and run validated project workflow steps.',
+  'Production Planner': 'Turn an exact requirement into an editable local production plan.',
+  'Preview Gallery': 'Play, compare, annotate and approve rendered project variants.',
+  'Instructions and Guides': 'Use visible workflow guides with the project or your assistant.',
   'Styles and Templates': 'Browse creative references and save selections to a project.',
   'Fonts and Icons': 'Browse font families and icon sources for your project.',
   'Prompt Library': 'Reuse original briefs and review the reference catalog.',
@@ -77,7 +84,7 @@ function App() {
   const settings = useResource<Preferences>('/preferences');
   const project = projects.data?.find(item => item.slug === prefs.project && !item.archived);
   const slug = project?.slug || '';
-  const usesDocuments = ['Storyboards', 'Data Visualization', 'AI Workflows'].includes(page);
+  const usesDocuments = ['Storyboards', 'Data Visualization', 'AI Workflows', 'Production Planner'].includes(page);
   const files = useResource<Media[]>(slug ? projectPath(slug) + '/assets' : null, useTools || usesDocuments);
 
   function navigate(next: Page, settings?: SettingsSection) {
@@ -213,6 +220,10 @@ function App() {
     case 'Storyboards': content = requiresProject(withAssets(<StoryboardStudio key={slug} {...workspaceProps} />)); break;
     case '3D Studio': content = <ObjectStudio />; break;
     case 'Data Visualization': content = requiresProject(withAssets(<ChartStudio key={slug} {...workspaceProps} />)); break;
+    case 'Production Planner': content = requiresProject(withAssets(<ProductionPlanner key={slug} slug={slug} assets={files.data || []}
+      viewPreviews={() => navigate('Preview Gallery')} />)); break;
+    case 'Preview Gallery': content = requiresProject(<PreviewGallery key={slug} slug={slug} openPlanner={() => navigate('Production Planner')} openEditor={() => navigate('Video Editor')} />); break;
+    case 'Instructions and Guides': content = <ProductionPrompts slug={slug} compact openPlanner={() => navigate('Production Planner')} />; break;
     case 'AI Workflows': content = requiresProject(withAssets(<WorkflowStudio key={slug} {...workspaceProps} />)); break;
     case 'Motion Graphics': content = <div className="stack">{renderForm(['motion'])}{catalogView([{ title: 'Motion gallery', key: 'motion', entries: catalog.data?.motion || [] }])}</div>; break;
     case 'Audio Studio': content = <div className="stack">{renderForm(['master', 'audio-extract'])}{requiresProject(withAssets(<AudioWorkspace key={slug} {...workspaceProps} operations={operations.data} />))}</div>; break;
@@ -226,10 +237,10 @@ function App() {
     ]); break;
     case 'Fonts and Icons': content = catalogView([{ title: 'Font families', key: 'font', entries: catalog.data?.fonts.families || [] },
       { title: 'Icon sources', key: 'icons', entries: catalog.data?.icons || [] }]); break;
-    case 'Prompt Library': content = <Loading {...catalog} retry={catalog.refresh}><div className="panel stack"><Button onClick={async () => {
+    case 'Prompt Library': content = <div className="stack"><ProductionPrompts slug={slug} openPlanner={() => navigate('Production Planner')} /><Loading {...catalog} retry={catalog.refresh}><div className="panel stack"><Button onClick={async () => {
       try { await navigator.clipboard.writeText(catalog.data?.prompts || ''); notify('Original briefs copied'); }
       catch { notify('Clipboard unavailable. Select and copy the text below.', true); }
-    }}>Copy original briefs</Button><pre>{catalog.data?.prompts}</pre><details><summary>Prompt references</summary><pre>{JSON.stringify(catalog.data?.references, null, 2)}</pre></details></div></Loading>; break;
+    }}>Copy original briefs</Button><pre>{catalog.data?.prompts}</pre><details><summary>Prompt references</summary><pre>{JSON.stringify(catalog.data?.references, null, 2)}</pre></details></div></Loading></div>; break;
     case 'Render Queue': content = <JobQueue slug={slug} />; break;
     case 'Production History': content = <JobQueue key="history" slug={slug} history />; break;
     case 'Help and Documentation': content = <HelpWorkspace configure={id => navigate('Settings', id)} />; break;
@@ -316,7 +327,7 @@ function Notifications() {
 
 function ConnectionStatus() {
   const connection = useQueue(state => state.connection);
-  return <footer className="footer"><span>Creative Lab V9</span><span role="status"><span className={'status-dot ' + (connection === 'Local' ? '' : 'waiting')} />{connection}</span></footer>;
+  return <footer className="footer"><span>Creative Lab V10 Preview</span><span role="status"><span className={'status-dot ' + (connection === 'Local' ? '' : 'waiting')} />{connection}</span></footer>;
 }
 
 function CreateProject({ open, close, created }: { open: boolean; close: () => void; created: (slug: string) => void }) {

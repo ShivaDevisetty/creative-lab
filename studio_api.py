@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import uuid
 from contextlib import asynccontextmanager
 from functools import lru_cache
 from pathlib import Path
@@ -26,6 +27,9 @@ import local_providers
 import motion
 import studio_doctor
 import studio_documents
+import studio_orchestrator
+import studio_production_api
+import studio_production_media
 import v9_media
 import production
 import studio
@@ -59,6 +63,20 @@ class Clip(Model):
     file: str
     start: float = Field(default=0, ge=0, le=86400)
     duration: float = Field(ge=.2, le=120)
+    speed: float = Field(default=1, ge=.5, le=2)
+    fade: float = Field(default=0, ge=0, le=1)
+    keep_audio: bool = False
+
+
+class Overlay(Model):
+    file: str
+    x: int = Field(default=0, ge=0, le=3840)
+    y: int = Field(default=0, ge=0, le=3840)
+    width: int = Field(default=300, ge=16, le=3840)
+    height: int = Field(default=300, ge=16, le=3840)
+    offset: float = Field(default=0, ge=0, le=600)
+    duration: float = Field(default=1, ge=.2, le=120)
+    opacity: float = Field(default=1, ge=0, le=1)
 
 
 class Track(Model):
@@ -81,6 +99,10 @@ class Timeline(Model):
     clips: list[Clip] = Field(default_factory=list, max_length=50)
     audio: list[Track] = Field(default_factory=list, max_length=16)
     captions: list[Caption] = Field(default_factory=list, max_length=2000)
+    overlays: list[Overlay] = Field(default_factory=list, max_length=8)
+    framing: Literal["fit", "fill"] = "fit"
+    look: Literal["neutral", "warm", "cool", "monochrome", "vivid", "soft"] = "neutral"
+    caption_style: Literal["plain", "animated"] = "plain"
 
 
 class Job(Model):
@@ -99,6 +121,7 @@ class Job(Model):
     height: int = Field(default=1920, ge=2, le=4096, multiple_of=2)
     start: float = Field(default=0, ge=0, le=86400)
     seconds: int = Field(default=3, ge=1, le=3600)
+    audio_length: float | None = Field(default=None, ge=.1, le=120)
     count: int = Field(default=9, ge=1, le=36)
     preview_start_frame: int = Field(default=0, ge=0, le=36000)
     preview_end_frame: int = Field(default=0, ge=0, le=36000)
@@ -121,7 +144,8 @@ class Preferences(Model):
     editor_autosave: bool = False
     inspector_width: int = Field(default=280, ge=220, le=420)
     hidden_groups: list[str] = Field(default_factory=list, max_length=6)
-    favorite_tools: list[str] = Field(default_factory=list, max_length=20)
+    favorite_tools: list[str] = Field(default_factory=list, max_length=24)
+    favorite_prompts: list[str] = Field(default_factory=list, max_length=24)
     recent_tools: list[str] = Field(default_factory=list, max_length=5)
 
 
@@ -216,7 +240,11 @@ def verify_timeline(slug, timeline, ready=False):
     length = sum(clip.duration for clip in timeline.clips)
     if length > 600 or (ready and not timeline.clips):
         raise ValueError("Render needs 1–50 clips and a total duration of at most 600 seconds")
-    for row in [*timeline.clips, *timeline.audio]:
+    for overlay in timeline.overlays:
+        if (overlay.x + overlay.width > timeline.width or overlay.y + overlay.height > timeline.height
+                or (ready and overlay.offset + overlay.duration > length + .001)):
+            raise ValueError("Overlay lies outside the composition dimensions or duration")
+    for row in [*timeline.clips, *timeline.audio, *timeline.overlays]:
         check_media(safe_file(slug, "source", row.file))
     previous = 0
     if ready and any(track.offset > length for track in timeline.audio):
@@ -435,10 +463,13 @@ def create_app(database=None):
             if queue().has_active(slug):
                 raise ValueError("Wait for active project renders before removing assets")
             manifest = timeline(slug)
-            if any(row.file == name for row in [*manifest.clips, *manifest.audio]):
+            if any(row.file == name for row in [*manifest.clips, *manifest.audio, *manifest.overlays]):
                 raise ValueError("Remove the asset from the saved timeline first")
             if any(name in document_inputs(kind, document(slug, kind)) for kind in studio_documents.DOCUMENTS):
                 raise ValueError("Remove the asset from saved Studio documents first")
+            draft = studio_orchestrator.Requirement.model_validate(studio_orchestrator.state(slug)["draft"])
+            if name in [*draft.footage, *draft.references, draft.overlay, draft.soundtrack]:
+                raise ValueError("Remove the asset from the current production requirement first")
             safe_file(slug, "source", name).unlink()
         return {"removed": name}
 
@@ -582,7 +613,7 @@ def create_app(database=None):
                     duplicates.append(candidate.name)
             refs = [kind for kind in studio_documents.DOCUMENTS if name in document_inputs(kind, document(slug, kind))]
             manifest = timeline(slug)
-            if any(row.file == name for row in [*manifest.clips, *manifest.audio]):
+            if any(row.file == name for row in [*manifest.clips, *manifest.audio, *manifest.overlays]):
                 refs.append("timeline")
             return {"bytes": size, "sha256": digest, "duration": info.get("duration"), "streams": streams,
                     "duplicates": duplicates, "duplicate_scan_limited": matched > 20 or matched * size > 512 * 1024**2,
@@ -768,6 +799,15 @@ def create_app(database=None):
         old = queue().get(job)
         if old["status"] not in {"failed", "cancelled"}:
             raise ValueError("Only failed or cancelled jobs can be retried")
+        if old["spec"]["operation"] in {"production-v10", "reference-v10"}:
+            project = old["project"]
+            params = old["spec"]["params"]
+
+            def verify():
+                if studio_orchestrator.state(project)["revision"] != params["revision"]:
+                    raise ValueError("The original requirement is stale. Generate a fresh preview.")
+                studio_production_media.verify_snapshot(project, params.get("snapshot", params)["sources"])
+            return queue().submit(project, old["spec"], verify=verify)
         params = dict(old["spec"]["params"])
         manifest = params.pop("timeline", None)
         content = params.pop("document", None)
@@ -789,6 +829,28 @@ def create_app(database=None):
                        (current.model_dump_json(exclude_unset=True),))
         return current
 
+    @app.get("/api/production-prompts")
+    def production_prompts():
+        return read_json(ROOT / "prompt-library" / "production-v10.json")
+
+    @app.get("/api/integrations-v10")
+    def integrations_v10():
+        return read_json(ROOT / "integrations" / "v10-registry.json")
+
+    def load_production_timeline(slug, snapshot):
+        data = Timeline.model_validate(snapshot["timeline"])
+        with queue().lock:
+            studio_orchestrator.current(slug, snapshot["revision"])
+            studio_production_media.verify_snapshot(slug, snapshot["sources"])
+            verify_timeline(slug, data)
+            current = project_file(slug, "timeline-v8.json")
+            if current.exists():
+                inherited = read_json(current)
+                archive = production.state(slug) / ("timeline-before-v10-" + uuid.uuid4().hex + ".json")
+                production.save(archive, inherited)
+            production.save(current, data.model_dump())
+
+    studio_production_api.register(app, queue, local_project, load_production_timeline)
     if (DIST / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="frontend")
     if (DIST / "brand").is_dir():
