@@ -15,6 +15,7 @@ from pathlib import Path
 
 import execution
 import local_providers
+import ollama_inference as inference
 import studio_documents
 import studio_production_media
 import v9_media
@@ -79,7 +80,8 @@ def run_render(project, spec, stage):
             raise ValueError("No decoded audio in the selected range")
     elif operation == "workflow":
         workflow = studio_documents.Workflow.model_validate(params["document"])
-        v9_media.workflow(project, [node.model_dump() for node in workflow.ordered()], out)
+        config = inference.Settings.model_validate(params["ollama"]) if params.get("ollama") else None
+        v9_media.workflow(project, [node.model_dump() for node in workflow.ordered()], out, config=config)
     elif operation == "speech":
         execution.narrate(project, params["text"], configured_model(operation), stage)
     elif operation == "transcribe":
@@ -90,9 +92,16 @@ def run_render(project, spec, stage):
         studio_production_media.render_variation(project, params["snapshot"], out, progress)
     elif operation == "reference-v10":
         studio_production_media.verify_snapshot(project, params["sources"])
-        studio_production_media.analyze_references(project, params["names"], out, progress)
+        config = inference.Settings.model_validate(params["ollama"]) if params.get("ollama") else None
+        studio_production_media.analyze_references(project, params["names"], out, progress, vision=params.get("vision"), config=config)
     elif operation == "local-image":
-        raw = local_providers.generate_image(params["text"], params["aspect"])
+        with inference.device() as device:
+            if inference.offline():
+                active = inference.active_models()
+                inference.release_ollama(device, active)
+                if any(row.get("size_vram", 0) for row in active.values()):
+                    raise ValueError("Release active Ollama GPU models before generating an image.")
+            raw = local_providers.generate_image(params["text"], params["aspect"])
         with out.open("xb") as handle:
             handle.write(raw)
         execution.probe(out)

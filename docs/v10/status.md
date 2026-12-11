@@ -10,14 +10,14 @@ This preview implements the local production workflow in a single branch. The fu
 | P04 Resizable workspace | Partial | Existing sidebar, palette, inspector preference and focus view are retained. | Editor-wide independently resizable panels and undo/redo. |
 | P05 Projects and assets | Partial | Shared project picker and path-scoped uploads, previews and exports exercised in browser. | Asset collections, usage graph and virtualization. |
 | P06 Assistant compatibility | Partial | `studio_plan.py`, `CREATIVE.md` and per-agent instructions use the common project contract. | Separate live Claude and Gemini sessions were outside local verification. |
-| P07 Local AI | Partial | Doctor and loopback provider adapters retained. Ollama is an optional explicit writing stage. | No approved model or reachable Ollama on the verification host. |
-| P08 Detect intent | Partial | The planner resolves video, ad, graphic, logo, writing and cartoon plus limited natural-language constraints. | Open-ended model interpretation and full constraint extraction. |
-| P09 Recommend tools | Partial | Eligible local adapters, reasons, blockers and heuristic scores. | Tunable weights and measured quality feedback. |
+| P07 Local AI | Verified for Ollama | Qwen3 4B and Gemma 3 4B completed live text and image requests with the exact reviewed Q4_K_M builds. | Other optional engines still require their own installation and review. |
+| P08 Detect intent | Partial | Qwen provides validated intent and framing suggestions. The planner preserves explicit constraints and falls back to local rules on failure. | Deeper constraint extraction and semantic evaluation. |
+| P09 Recommend tools | Partial | Local model suggestions guide eligible choices. The engine selector shows the resulting reasons, blockers and heuristic scores. | Tunable weights and measured quality feedback. |
 | P10 Defaults and alternatives | Verified | Browser selects FFmpeg Fit or Fill and the render manifest records the actual choice. | — |
 | P11 Orchestration | Partial | Typed local plans, validated snapshots, immutable job inputs and actual staged FFmpeg execution. | External planner documents, general artifact graph and restartable stage cache. |
-| P12 Reference analysis | Partial | FFmpeg measures project source cuts, sampled colors and waveform peaks/onsets. | Acquisition of remote videos and typography/transition inference. |
+| P12 Reference analysis | Partial | FFmpeg measures local cuts, colors and audio. Gemma describes selected images and sampled keyframes, with observations reported separately from measurements. | Remote acquisition, full-video understanding and dense text extraction. |
 | P13 Style guide | Partial | Measured report and editable project `STYLE.md` generated in browser. | Compiling free-form style instructions into selected render controls. |
-| P14 Writing | Partial | Deterministic editorial suggestions and optional bounded Ollama stage. | Approved-model inference, script/refinement workflows and semantic verification. |
+| P14 Writing | Partial | Writing Studio, Prompt Library and queued projects use local scripting, brainstorming and refinement profiles. | Broader editorial evaluation and independent fact checking. |
 | P15 Claude Real Video | Partial | Local analysis adapts the visual evidence workflow with FFmpeg. | Upstream runtime, richer annotations, transcripts and remote sources. |
 | P16 Motlab | Open | Reviewed upstream license and runtime instructions. Local procedural intros render independently. | Validated Motlab adapter and safe authored workflow/runtime integration. |
 | P17 Graphics editor | Partial | Existing editable SVG text/shapes/images and resvg output preserved, with planned vector previews. | Konva/Fabric transforms, multiselect, gradients, groups and crop round-trip. |
@@ -46,9 +46,9 @@ This preview implements the local production workflow in a single branch. The fu
 | P40 Reusable pipelines | Partial | Existing executable workflow documents persist and can be packaged. | Cross-project pipeline presets and portable template management. |
 | P41 Prompt system | Partial | Canonical registry, search, favorites, import/export, editing and use-in-project. | Standalone prompt revision history and direct execution per template. |
 | P42 Skills and resources | Partial | Existing canonical registry plus production skill and reviewed references. | Wider skill-pack and source-level audit. |
-| P43 Engine manager | Partial | Real dependency/provider statuses and existing model approvals. | Per-model resource benchmarks and expanded adapter readiness. |
+| P43 Engine manager | Partial | Advanced Ollama model configuration, live connection/text/image tests, VRAM checks and the exact-digest model registry. | Expanded readiness for the other adapters. |
 | P44 Registry and website | Partial | Searchable category, status and type filters. Exact observed upstream versions where available. | Full source provenance and transitive terms for unselected candidates. |
-| P45 Hardware scheduling | Partial | Python worker bounds concurrency and input size, checks disk, verifies local tools, supports smaller previews. | GPU reservations, live inference VRAM admission and benchmarks. |
+| P45 Hardware scheduling | Partial | Local inference serializes Studio workloads, measures GPU memory, releases replaced models, and supports configurable CPU fallback. | GPU memory management across independent applications. |
 | P46 Queue, cache, exports | Partial | Actual persisted phases, cancellation/retry, content-keyed analysis cache and export staging. | Resumable execution cache for every stage. |
 | P47 Security and licensing | Partial | Local session controls, project scoping, approved types, size limits and named-source reviews. | Full dependency/engine and model-weight licensing clearance. |
 | P48 Development skills | Verified | Repository skills used for implementation, interface review, animation and E2E. | — |

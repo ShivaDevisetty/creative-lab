@@ -77,13 +77,16 @@ function WorkflowEditor({ initial, slug, assets, onQueued }: EditorProps & { ini
   const { provider, status } = connection;
   const [result, setResult] = useState('');
   const models = status.data?.models || [];
+  const writing = useResource<{ settings: { writing_model: string } }>(
+    draft.value.nodes.some(node => node.operation === 'text') ? '/providers/ollama/configuration' : null);
   const setNodes = (nodes: Node[]) => draft.change({ ...draft.value, nodes });
   function add(operation: Node['operation']) {
     const nodes = draft.value.nodes;
     let serial = 1;
     while (nodes.some(node => node.id === 'step-' + serial)) serial++;
     const config: Record<string, string> = operation === 'text'
-      ? { provider: provider === 'llama' ? 'llama' : 'ollama', model: models[0]?.name || '', prompt: '' } : { file: '' };
+      ? { provider: provider === 'llama' ? 'llama' : 'ollama',
+          model: provider === 'llama' ? models[0]?.name || '' : writing.data?.settings.writing_model || '', prompt: '' } : { file: '' };
     setNodes([...nodes, { id: 'step-' + serial, operation, depends_on: nodes.length ? [nodes[nodes.length - 1].id] : [], config }]);
   }
   async function showResult() {
@@ -113,6 +116,9 @@ function WorkflowEditor({ initial, slug, assets, onQueued }: EditorProps & { ini
         {node.operation === 'text' ? <>
           <Field label="Text provider"><select value={node.config.provider} onChange={event => config('provider', event.target.value)}><option value="ollama">Ollama</option><option value="llama">llama.cpp</option></select></Field>
           <Field label="Installed model name"><input list="known-local-models" value={node.config.model} onChange={event => config('model', event.target.value)} /></Field>
+          {node.config.provider === 'ollama' && writing.data && <div><Button onClick={() => {
+            if (writing.data) config('model', writing.data.settings.writing_model);
+          }}>Use default writing model</Button></div>}
           <Field label="Text prompt"><textarea rows={4} maxLength={12000} value={node.config.prompt} onChange={event => config('prompt', event.target.value)} /></Field>
         </> : <Asset label="Source media" assets={assets} value={node.config.file} change={file => config('file', file)} />}
         <div><Button onClick={() => setNodes(draft.value.nodes.filter(item => item.id !== node.id).map(item => ({ ...item, depends_on: item.depends_on.filter(id => id !== node.id) })))}>Remove node</Button></div>

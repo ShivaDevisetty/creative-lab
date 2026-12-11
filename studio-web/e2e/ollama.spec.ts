@@ -1,0 +1,107 @@
+import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { execFileSync } from 'node:child_process';
+import { createReadStream, writeFileSync } from 'node:fs';
+
+test('Ollama advanced configuration validates and persists local preferences', async ({ page }) => {
+  await page.goto('/#settings/providers');
+  await page.getByText('Advanced Configuration', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Inference profiles' })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Configuration mode' }).selectOption('manual');
+  await page.getByRole('spinbutton', { name: 'Maximum generated tokens' }).fill('992');
+  await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
+  await expect(page.getByText('Ollama preferences saved')).toBeVisible();
+  await page.reload();
+  await page.getByText('Advanced Configuration', { exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Configuration mode' })).toHaveValue('manual');
+  await expect(page.getByRole('spinbutton', { name: 'Maximum generated tokens' })).toHaveValue('992');
+  const report = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(report.violations.map(item => item.id)).toEqual([]);
+  await page.getByRole('button', { name: 'Restore recommended defaults' }).click();
+  await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
+  await expect(page.getByText('Ollama preferences saved')).toBeVisible();
+});
+
+test('installed Qwen and Gemma complete Studio planning and real visual inference', async ({ page }, info) => {
+  test.skip(process.env.STUDIO_OLLAMA_LIVE_TEST !== '1', 'Requires reviewed installed models and offline local inference');
+  test.setTimeout(270_000);
+  await page.setViewportSize({ width: 1440, height: 1024 });
+  const screenshot = (name: string) => page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
+  await page.goto('/#settings/providers');
+  await page.getByText('Advanced Configuration', { exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Default planning model' })).toHaveValue('qwen3:4b');
+  await expect(page.getByRole('combobox', { name: 'Default vision model' })).toHaveValue('gemma3:4b');
+  await expect(page.getByText('Local inference ready', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Cloud disabled/)).toBeVisible();
+  await screenshot('ollama-advanced-configuration');
+  const planner = page.getByRole('combobox', { name: 'Default planning model' });
+  await planner.selectOption('gemma3:4b');
+  await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
+  await expect(page.getByText('Ollama preferences saved')).toBeVisible();
+  await page.reload();
+  await page.getByText('Advanced Configuration', { exact: true }).click();
+  await expect(planner).toHaveValue('gemma3:4b');
+  await planner.selectOption('qwen3:4b');
+  await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Test text inference', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'Test model connection', exact: true }).click();
+  await expect(page.getByText('Local inference available', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Test text inference', exact: true }).click();
+  await expect(page.getByText('Completed with qwen3:4b', { exact: true })).toBeVisible({ timeout: 105_000 });
+  await expect(page.getByText(/Completion: stop/)).toBeVisible();
+  await page.getByRole('button', { name: 'Test image inference', exact: true }).click();
+  await expect(page.getByText('Completed with gemma3:4b', { exact: true })).toBeVisible({ timeout: 105_000 });
+  await expect(page.getByText(/^blue[.!]?$/i)).toBeVisible();
+  await page.getByRole('heading', { name: 'Model tests' }).scrollIntoViewIfNeeded();
+  await screenshot('ollama-inference-tests');
+
+  const nav = page.getByRole('navigation', { name: 'Studio navigation' });
+  await nav.getByRole('button', { name: 'Overview', exact: true }).click();
+  await page.getByRole('button', { name: 'New project', exact: true }).click();
+  const slug = 'ollama-proof-' + Date.now();
+  await page.getByLabel('Project name').fill('Local model verification');
+  await page.getByLabel('Project folder').fill(slug);
+  await page.getByRole('button', { name: 'Create project', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Creative Workspace', level: 1 })).toBeVisible();
+  const still = info.outputPath('reference.png');
+  execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=blue:s=160x120,drawbox=x=30:y=35:w=90:h=45:color=yellow:t=fill',
+    '-frames:v', '1', '-threads', '1', '-update', '1', still]);
+  const root = '/api/projects/' + slug;
+  const upload = await page.request.post(root + '/assets', { headers: { 'X-Studio-Request': '1' }, multipart: { file: createReadStream(still) } });
+  expect(upload.status(), await upload.text()).toBe(201);
+
+  await nav.getByRole('button', { name: 'Production Planner', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Master creative requirement' }).fill('Create an editable geometric logo for a local design studio. Export as SVG.');
+  await page.getByText('Media and reference inputs', { exact: true }).click();
+  await page.getByRole('group', { name: 'Reference media' }).getByRole('checkbox', { name: 'reference.png' }).check();
+  await page.getByRole('checkbox', { name: /I have rights/ }).check();
+  await page.getByRole('button', { name: 'Analyze requirement' }).click();
+  await expect(page.getByText('Ollama · qwen3:4b', { exact: true })).toBeVisible({ timeout: 105_000 });
+  await expect(page.getByRole('heading', { name: 'Model suggestion' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Measure reference footage' })).toHaveValue('ollama-vision');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await screenshot('ollama-engine-recommendations');
+  const analyzeReference = page.getByRole('button', { name: 'Analyze reference media' });
+  if (!await analyzeReference.isVisible()) await page.getByText('Media and reference inputs', { exact: true }).click();
+  await analyzeReference.click();
+  await expect(page.getByRole('heading', { name: 'Model observations' })).toBeVisible({ timeout: 105_000 });
+  await expect(page.getByText(/^reference\.png · \d+\.\d+s · gemma3:4b$/)).toBeVisible();
+  await expect(page.getByLabel('Editable reference style guide')).toHaveValue(/Model observations for editorial review/);
+  await page.getByRole('heading', { name: 'Model observations' }).scrollIntoViewIfNeeded();
+  await screenshot('ollama-visual-reference');
+
+  await nav.getByRole('button', { name: 'Writing Studio', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Writing task' }).selectOption('refinement');
+  await page.getByRole('textbox', { name: 'Writing input' }).fill('Refine this line into one sentence of at most 15 words: Draw the rough scenes first, then polish the details.');
+  await page.getByRole('button', { name: 'Generate local draft' }).click();
+  await expect(page.getByRole('textbox', { name: 'Draft from qwen3:4b' })).toBeVisible({ timeout: 105_000 });
+  await expect(page.getByText(/Completion: stop/)).toBeVisible();
+
+  await nav.getByRole('button', { name: 'Production History', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Local inference history' })).toBeVisible();
+  await expect(page.getByText(/^Engine recommendations · qwen3:4b · complete ·/)).toBeVisible();
+  await expect(page.getByText(/^Reference analysis · gemma3:4b · complete ·/)).toBeVisible();
+  await expect(page.getByText(/^Writing refinement · qwen3:4b · complete ·/)).toBeVisible();
+  const history = await page.request.get('/api/providers/ollama/history');
+  writeFileSync(info.outputPath('ollama-history.json'), JSON.stringify(await history.json(), null, 2));
+});

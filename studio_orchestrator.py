@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 import execution
 import local_providers
 import motion
+import ollama_inference as inference
 import production
 import studio
 from studio_documents import Document
@@ -51,6 +52,7 @@ class Requirement(Document):
     format: Literal["auto", "mp4", "svg", "png", "txt", "md"] = "auto"
     quality: Literal["standard", "high"] = "standard"
     local_model: str = Field(default="", max_length=120)
+    planning_model: str = Field(default="", max_length=120)
 
     @model_validator(mode="after")
     def validate_inputs(self):
@@ -69,6 +71,50 @@ class Requirement(Document):
 class Choices(Document):
     revision: int = Field(ge=1)
     engines: dict[str, str] = Field(default_factory=dict, max_length=8)
+    profile: Literal["recommendations", "planning"] = "recommendations"
+
+
+class Advice(Document):
+    purpose: Purpose
+    audience: str = Field(max_length=160)
+    summary: str = Field(min_length=1, max_length=500)
+    framing: Literal["fit", "fill", "defer"]
+
+
+def model_services(draft, config):
+    if os.getenv("STUDIO_LOCAL_INFERENCE") != "1":
+        return {}
+    status = local_providers.status("ollama")
+    if not status.get("inference"):
+        return {}
+    available = {item["name"]: item for item in status["models"] if item.get("reviewed")}
+    wanted = {"planning": draft.planning_model or config.planning_model,
+              "writing": draft.local_model or config.writing_model, "vision": config.vision_model}
+    return {role: name for role, name in wanted.items() if name in available and
+            ("vision" if role == "vision" else "completion") in available[name]["capabilities"]}
+
+
+def advise(draft, config, services, profile, project):
+    if draft.mode == "manual" or os.getenv("STUDIO_LOCAL_INFERENCE") != "1":
+        return None
+    model = services.get("planning")
+    if not model:
+        return {"profile": profile, "warning": "Local model unavailable. Studio used capability rules."}
+    detected = draft.purpose or intent(draft.text)
+    prompt = (
+        "Interpret this creative brief. Classify the primary deliverable as video, advertisement, cartoon, logo, graphic, writing or custom. "
+        "A reel, clip or montage is video. A product ad is advertisement. A wordmark or logotype is logo. "
+        "Use fit to preserve the full frame, fill to crop to the requested shape, or defer when unspecified. "
+        "Preserve explicit user instructions. Audience can be empty. Return one JSON object with purpose, audience, summary and framing. "
+        "Keep the summary under 300 characters. Do not include tools, URLs or actions. "
+        + ("Confirmed production category: " + detected + ". " if detected != "custom" else "")
+        + "\nCreative brief:\n" + draft.text
+    )
+    try:
+        result = inference.chat(model, profile, prompt, config=config, schema=Advice, project=project)
+    except ValueError as error:
+        return {"model": model, "profile": profile, "warning": str(error)}
+    return {"model": model, "profile": profile, "proposal": result["structured"], "metrics": result["metrics"]}
 
 
 class QueueRequest(Document):
@@ -169,12 +215,16 @@ def row(key, label, options, choices, dependencies=()):
             "override_error": choices[key] + " is no longer eligible" if key in choices and choices[key] not in ready else ""}
 
 
-def plan(draft, revision, overrides=None):
+def plan(draft, revision, overrides=None, *, assistance=None, services=None):
     """Return a bounded plan with explicit eligibility and human-visible constraints."""
     if not draft.text.strip():
         raise ValueError("Enter the original creative request first")
     overrides = overrides or {}
+    services = services or {}
+    proposal = (assistance or {}).get("proposal", {})
     purpose = draft.purpose or intent(draft.text)
+    if purpose == "custom" and draft.purpose is None:
+        purpose = proposal.get("purpose", purpose)
     is_video = purpose in VIDEO_PURPOSES
     ffmpeg = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
     raster = bool(shutil.which("node") and (motion.ROOT / "studio-web/node_modules/@resvg/resvg-js/package.json").is_file())
@@ -192,14 +242,23 @@ def plan(draft, revision, overrides=None):
     stages = []
     blockers = []
     advisories = []
+    if (assistance or {}).get("warning"):
+        advisories.append("Model assistance unavailable. " + assistance["warning"])
     if draft.reference_urls:
         advisories.append("Reference links are stored for handoff. Import authorized media into the project for local analysis.")
     if draft.footage or draft.references:
         if not draft.rights:
             blockers.append("Confirm that you can use the selected project media.")
+        vision = services.get("vision")
+        visual = any(Path(name).suffix.lower() in VISUAL for name in [*draft.references, *draft.footage])
         stages.append(row("reference", "Measure reference footage", [
             candidate("ffmpeg-analysis", "FFmpeg scene analysis", "Sample cut candidates, colors and audio timing locally.",
-                      ffmpeg, "Install FFmpeg and ffprobe.")
+                      ffmpeg, "Install FFmpeg and ffprobe."),
+            candidate("ollama-vision", "FFmpeg + " + (vision or "local vision model"),
+                      "Add model observations about up to two sampled images or keyframes to the measured report.",
+                      ffmpeg and vision and visual and draft.rights,
+                      "Enable offline Ollama, select an installed reviewed vision model and authorize a visual source.",
+                      score=96 if draft.references and draft.mode != "manual" else 86)
         ], overrides))
     if is_video:
         if purpose != "cartoon" and not draft.footage:
@@ -223,11 +282,14 @@ def plan(draft, revision, overrides=None):
                 candidate("resvg-title", "resvg title card", "Rasterize a static title card for the same video slot.",
                           ffmpeg and raster, "Install the frontend dependencies.", score=82),
             ], overrides))
+        suggested = proposal.get("framing")
+        if re.search(r"\b(?:uncropped|no crop|preserve (?:the )?(?:full|whole) frame|padding)\b", draft.text + " " + draft.negative, re.I):
+            suggested = "fit"
         stages.append(row("edit", "Frame and render the video", [
             candidate("ffmpeg-fit", "FFmpeg fit", "Keeps the complete frame with padding when aspect ratios differ.", ffmpeg,
-                      "Install FFmpeg and ffprobe.", score=96 if purpose == "video" else 91),
+                      "Install FFmpeg and ffprobe.", score=98 if suggested == "fit" else 96 if purpose == "video" else 91),
             candidate("ffmpeg-fill", "FFmpeg fill", "Fills the frame with a centered crop for footage with room around the subject.", ffmpeg,
-                      "Install FFmpeg and ffprobe.", score=96 if purpose == "advertisement" else 86),
+                      "Install FFmpeg and ffprobe.", score=98 if suggested == "fill" else 96 if purpose == "advertisement" else 86),
         ], overrides, [item["id"] for item in stages]))
         if output != "mp4":
             blockers.append("Choose MP4 for this production.")
@@ -246,14 +308,13 @@ def plan(draft, revision, overrides=None):
     elif purpose == "writing":
         if output not in {"txt", "md"}:
             blockers.append("Choose text or Markdown for a writing request.")
-        ollama = local_providers.status("ollama") if draft.local_model and os.getenv("STUDIO_LOCAL_INFERENCE") == "1" else {}
-        local_model_ready = draft.rights and ollama.get("inference") and any(
-            model["name"] == draft.local_model for model in ollama.get("models", []))
+        model = services.get("writing")
+        local_model_ready = draft.rights and bool(model)
         stages.append(row("write", "Review and format supplied text", [
             candidate("studio-editorial", "Local editorial checks", "Preserve the supplied text and report suggestions for review.", True),
-            candidate("ollama-editorial", "Ollama", "Draft a revision for review with a configured offline model.",
+            candidate("ollama-editorial", model or "Ollama writing", "Draft text with the configured local writing model.",
                       local_model_ready,
-                      "Configure offline Ollama, enable inference, confirm rights, and enter the exact installed model name.", score=78),
+                      "Enable offline Ollama, confirm rights and select a reviewed writing model.", score=96),
         ], overrides))
     else:
         blockers.append("Describe the expected artifact or choose a deliverable under constraints.")
@@ -269,10 +330,11 @@ def plan(draft, revision, overrides=None):
         blockers.append("Select a supported image or video for the overlay.")
     if draft.soundtrack and Path(draft.soundtrack).suffix.lower() not in AUDIO:
         blockers.append("Select supported audio for the soundtrack.")
-    return {"revision": revision, "planner": "Local capability rules", "purpose": purpose, "output": output,
+    return {"revision": revision, "planner": ("Ollama · " + assistance["model"] if proposal else "Local capability rules"),
+            "assistance": assistance, "models": services, "purpose": purpose, "output": output,
             "duration": duration, "width": width, "height": height, "count": count, "stages": stages,
             "blockers": list(dict.fromkeys(blockers)), "advisories": advisories,
-            "assumptions": {"audience": draft.audience or "Unspecified", "dimensions": "Explicit or inferred from request and purpose",
+            "assumptions": {"audience": draft.audience or proposal.get("audience") or "Unspecified", "dimensions": "Explicit or inferred from request and purpose",
                             "keep_audio": not wants_no(draft, "audio|sound|music"), "quality": draft.quality}}
 
 

@@ -1,18 +1,21 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, notify, projectPath, titleCase, useQueue, useResource, type Media } from './data';
 import { Button, Empty, ErrorState, Field, Loading } from './ui';
+import { InferenceMetrics, type Metrics } from './ollama-metrics';
 
 export interface Request {
   text: string; mode: string; purpose: string | null; title: string; audience: string; style: string; negative: string;
   caption: string; reference_notes: string; final_notes: string; footage: string[]; references: string[];
   reference_urls: string[]; overlay: string; soundtrack: string; rights: boolean; duration: number | null;
   width: number | null; height: number | null; preview_count: number | null; preview_start: number;
+  planning_model?: string;
   preview_length: number | null; language: string; format: string; quality: string; local_model: string;
 }
 interface Candidate { id: string; name: string; reason: string; ready: boolean; remediation: string; score: number | null }
 interface Stage { id: string; purpose: string; selected: string | null; options: Candidate[]; depends_on: string[]; override_error: string }
 interface Plan { revision: number; purpose: string; output: string; duration: number | null; width: number | null; height: number | null;
-  planner: string; count: number; stages: Stage[]; blockers: string[]; advisories: string[]; assumptions: { audience: string; keep_audio: boolean } }
+  planner: string; count: number; assistance?: { model?: string; profile: 'recommendations' | 'planning'; warning?: string;
+    proposal?: { summary: string }; metrics?: Metrics }; stages: Stage[]; blockers: string[]; advisories: string[]; assumptions: { audience: string; keep_audio: boolean } }
 export interface Result {
   id: string; output: string; operation: string; status: string; progress?: number; error?: string; phase?: string; started?: number; finished?: number;
   revision: number; stale: boolean; final: boolean; slot?: number; title?: string; style_name?: string; engines: Record<string, string>;
@@ -25,6 +28,7 @@ export interface Production {
 }
 interface Reference {
   method: string; palette: string[]; style_markdown: string;
+  warnings?: string[]; vision?: { file: string; at: number; model: string; text: string; metrics: Metrics }[];
   profiles: Record<string, { kind: string; shots: { start: number; end: number }[]; width?: number; height?: number;
     audio?: { peak: number; onsets: number[] }; palette?: string[] }>;
 }
@@ -75,6 +79,9 @@ function Planner({ slug, assets, data, refresh, viewPreviews }: {
   const url = productionUrl(slug);
   const [draft, set] = useState(data.draft);
   const [valid, setValid] = useState(false);
+  const [task, setTask] = useState(data.plan?.assistance?.profile || 'recommendations');
+  const provider = useResource<{ models: { name: string; reviewed?: boolean; capabilities?: string[] }[] }>('/providers/ollama');
+  const models = provider.data?.models.filter(model => model.reviewed && model.capabilities?.includes('completion')) || [];
   const action = useProductionAction();
   const dirty = JSON.stringify(draft) !== JSON.stringify(data.draft);
   const plan = data.plan;
@@ -91,7 +98,7 @@ function Planner({ slug, assets, data, refresh, viewPreviews }: {
   function analyze() {
     void action.run('analyze', async () => {
       const saved = await save();
-      try { await api(url + '/analyze', 'POST', { revision: saved.revision }); }
+      try { await api(url + '/analyze', 'POST', { revision: saved.revision, profile: task }); }
       finally { refresh(); }
     });
   }
@@ -104,7 +111,7 @@ function Planner({ slug, assets, data, refresh, viewPreviews }: {
   }
   const stringInputs = ([
     ['Title or product name', 'title', 90], ['Audience', 'audience', 180], ['Caption or on-screen message', 'caption', 200],
-    ['Language code', 'language', 3], ['Installed Ollama model', 'local_model', 120],
+    ['Language code', 'language', 3],
   ] as const).map(([label, key, max]) => <Field label={label} key={key}>
     <input value={draft[key]} maxLength={max === 3 ? 4 : max} onChange={event => modify(key, event.target.value)} />
   </Field>);
@@ -158,6 +165,17 @@ function Planner({ slug, assets, data, refresh, viewPreviews }: {
               <option value="standard">Standard</option><option value="high">High</option>
             </select></Field>
             {stringInputs}{sizes}
+            {(['planning_model', 'local_model'] as const).map(field => <Field key={field}
+              label={field === 'planning_model' ? 'Planning model' : 'Writing model'}>
+              <select value={draft[field] || ''} onChange={event => modify(field, event.target.value)}>
+                <option value="">Use provider default</option>
+                {draft[field] && !models.some(model => model.name === draft[field]) && <option value={draft[field]}>{draft[field]} (unavailable)</option>}
+                {models.map(model => <option key={model.name} value={model.name}>{model.name}</option>)}
+              </select>
+            </Field>)}
+            <Field label="Planning profile"><select value={task} onChange={event => setTask(event.target.value as typeof task)}>
+              <option value="recommendations">Engine recommendations</option><option value="planning">Structured production planning</option>
+            </select></Field>
           </div>
           {([['Style instructions', 'style'], ['Negative instructions', 'negative'], ['Reference instructions', 'reference_notes'],
             ['Final render requirements', 'final_notes']] as const).map(([label, key]) => <Field label={label} key={key}>
@@ -178,6 +196,10 @@ function Planner({ slug, assets, data, refresh, viewPreviews }: {
             <div><dt>Audience</dt><dd>{plan.assumptions.audience}</dd></div>
             {plan.duration && <div><dt>Target</dt><dd>{plan.width} × {plan.height} · {plan.duration}s · {plan.count} previews</dd></div>}
           </dl>
+          {plan.assistance?.proposal && <div className="production-stage stack compact">
+            <h3>Model suggestion</h3><p>{plan.assistance.proposal.summary}</p>
+            {plan.assistance.metrics && <InferenceMetrics data={plan.assistance.metrics} />}
+          </div>}
           {plan.blockers.map(message => <ErrorState key={message} message={message} />)}
           {plan.advisories.map(message => <p className="muted" key={message}>{message}</p>)}
           {plan.stages.map(stage => <section className="production-stage stack compact" key={stage.id}>
@@ -230,6 +252,14 @@ function ReferenceProfile({ profile, useStyle }: { profile: Reference; useStyle:
         {report.audio && <p>Heuristic onsets: {report.audio.onsets.map(at => at.toFixed(2) + 's').join(', ') || 'none detected'}</p>}</details>
     </li>)}</ul>
     {!!profile.palette.length && <div className="actions">{profile.palette.map(color => <span key={color} className="production-color"><i style={{ background: color }} />{color}</span>)}</div>}
+    {profile.warnings?.map(warning => <p className="muted" key={warning} role="status">{warning}</p>)}
+    {!!profile.vision?.length && <section className="production-stage stack compact">
+      <h3>Model observations</h3>
+      <ul className="production-evidence">{profile.vision.map(row => <li key={row.file}>
+        <strong>{row.file} · {row.at.toFixed(2)}s · {row.model}</strong>
+        <p>{row.text}</p><InferenceMetrics data={row.metrics} />
+      </li>)}</ul>
+    </section>}
     <Field label="Editable reference style guide"><textarea value={guide} rows={7} onChange={event => setGuide(event.target.value)} /></Field>
     <div><Button onClick={() => void useStyle(guide)}>Use as project style guide</Button></div>
   </>;

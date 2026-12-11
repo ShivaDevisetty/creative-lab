@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "name": "qwen3:4b",
+      "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+      "license": "Apache-2.0",
+      "license_url": "https://huggingface.co/Qwen/Qwen3-4B/blob/main/LICENSE",
+      "capabilities": [
+        "completion",
+        "thinking"
+      ],
+      "quantization": "Q4_K_M",
+      "roles": [
+        "planning",
+        "writing"
+      ],
+      "license_sha256": "d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12"
+    },
+    {
+      "name": "gemma3:4b",
+      "digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+      "license": "Gemma Terms of Use",
+      "license_url": "https://ai.google.dev/gemma/terms",
+      "capabilities": [
+        "completion",
+        "vision"
+      ],
+      "quantization": "Q4_K_M",
+      "roles": [
+        "vision",
+        "planning",
+        "writing"
+      ],
+      "license_sha256": "dd084c7d92a3c1c14cc09ae77153b903fd2024b64a100a0cc8ec9316063d2dbc"
+    }
+  ]
+}

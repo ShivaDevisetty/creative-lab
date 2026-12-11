@@ -679,14 +679,14 @@
       "category": "Local AI",
       "decision": "OPTIONAL",
       "kind": "Independent provider",
-      "note": "Explicit offline configuration and an installed licensed model are required.",
-      "version": "Upstream observed at e6d2dbc2842c",
+      "note": "Verified offline runtime for Qwen3 planning and writing and Gemma visual reference analysis. Studio validates effective cloud mode, model digests, license metadata and completion.",
+      "version": "Local runtime verified at 0.40.21",
       "license": "MIT application code",
-      "reviewed_at": "2026-12-10",
+      "reviewed_at": "2026-12-11",
       "upstream_owner": "ollama",
       "archived": false,
       "upstream_revision": "e6d2dbc2842c67bbb5d5c3fa84139e7c226fe694",
-      "verification": "See integration decision and runtime report"
+      "verification": "docs/v10/ollama.md and integrations/ollama-models.json"
     },
     {
       "name": "ComfyUI",

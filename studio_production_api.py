@@ -1,5 +1,6 @@
 """Studio routes for V10 requirements, production and approval."""
 from copy import deepcopy
+from pathlib import Path
 import json
 import shutil
 import time
@@ -7,6 +8,7 @@ import uuid
 
 from fastapi import HTTPException
 
+import ollama_inference as inference
 import studio_jobs
 import studio_orchestrator as plans
 import studio_production_media as media
@@ -39,11 +41,17 @@ def spec(snapshot):
 def eligible(draft, snapshot):
     saved = snapshot["plan"]
     reviewed = {stage["id"]: stage["selected"] for stage in saved["stages"] if stage["selected"]}
-    plan = plans.plan(draft, snapshot["revision"], reviewed)
+    config = inference.settings()
+    plan = plans.plan(draft, snapshot["revision"], reviewed, assistance=saved.get("assistance"),
+                      services=plans.model_services(draft, config))
     if plan["blockers"]:
         raise ValueError(" ".join(plan["blockers"]))
     if any(stage["override_error"] for stage in plan["stages"]):
         raise ValueError("Engine readiness changed. Review recommendations before rendering.")
+    for engine, role in (("ollama-editorial", "writing"), ("ollama-vision", "vision")):
+        previous = saved.get("models", {}).get(role)
+        if engine in reviewed.values() and previous and previous != plan["models"].get(role):
+            raise ValueError("The configured local model changed. Regenerate recommendations before rendering.")
     return plan
 
 
@@ -83,7 +91,7 @@ def register(app, queue, local_project, save_timeline):
         local_project(slug)
         with queue().lock:
             data = plans.state(slug)
-            if data["draft"] == draft.model_dump() and data["revision"]:
+            if data["revision"] and plans.Requirement.model_validate(data["draft"]) == draft:
                 return data
             if data["revision"]:
                 data["history"].append({"revision": data["revision"], "draft": data["draft"], "plan": data["plan"]})
@@ -101,13 +109,19 @@ def register(app, queue, local_project, save_timeline):
         draft = plans.Requirement.model_validate(data["draft"])
         plans.inputs(slug, draft)
         desired = {**data["choices"], **body.engines}
-        result = plans.plan(draft, body.revision, desired)
+        config = inference.settings()
+        services = plans.model_services(draft, config)
+        if body.engines and data["plan"]:
+            assistance = data["plan"].get("assistance")
+        else:
+            assistance = plans.advise(draft, config, services, body.profile, slug)
+        result = plans.plan(draft, body.revision, desired, assistance=assistance, services=services)
         for stage, engine in body.engines.items():
             if not any(row["id"] == stage and row["selected"] == engine for row in result["stages"]):
                 raise ValueError("Choose an available engine for " + stage)
         with queue().lock:
             latest = plans.state(slug)
-            if latest["revision"] != body.revision or latest["choices"] != data["choices"]:
+            if latest["revision"] != body.revision or latest["choices"] != data["choices"] or latest["plan"] != data["plan"]:
                 raise ValueError("The requirement or engine choices changed. Refresh recommendations.")
             latest["choices"] = desired
             latest["plan"] = result
@@ -141,7 +155,17 @@ def register(app, queue, local_project, save_timeline):
         fingerprints = {name: media.fingerprint(paths[name]) for name in names}
         if sum(identity[0] for identity in fingerprints.values()) > 2 * 1024**3:
             raise ValueError("Keep analysis inputs under 2 GiB")
-        result = {"revision": body.revision, "names": names, "sources": fingerprints}
+        config = inference.settings()
+        services = plans.model_services(draft, config)
+        engine = next((row["selected"] for row in (data["plan"] or {}).get("stages", []) if row["id"] == "reference"), None)
+        if engine == "ollama-vision" and not services.get("vision"):
+            raise ValueError("The selected vision engine is unavailable. Reanalyze the requirement or choose FFmpeg.")
+        explicit_visual = any(Path(name).suffix.lower() in plans.VISUAL for name in draft.references)
+        if engine == "ollama-vision" and (data["plan"] or {}).get("models", {}).get("vision") != services.get("vision"):
+            raise ValueError("The configured vision model changed. Regenerate recommendations before analysis.")
+        vision = services.get("vision") if engine == "ollama-vision" or (not engine and explicit_visual and draft.mode != "manual") else None
+        result = {"revision": body.revision, "names": names, "sources": fingerprints, "vision": vision,
+                  "ollama": config.model_dump() if vision else None}
         name = f"v10-reference-r{body.revision}-{uuid.uuid4().hex[:10]}.json"
         return projection(queue().submit(slug, {"operation": REFERENCE, "output": name, "params": result}), body.revision)
 
@@ -183,6 +207,10 @@ def register(app, queue, local_project, save_timeline):
         if body.slot and body.slot > result["count"]:
             raise ValueError("This slot is outside the current preview count")
         snapshots = [media.make_variation(slug, draft, result, slot, paths, reports, fingerprints) for slot in slots]
+        if any(snapshot["engines"].get("write") == "ollama-editorial" for snapshot in snapshots):
+            config = inference.settings().model_dump()
+            for snapshot in snapshots:
+                snapshot["ollama"] = config
 
         def verify():
             latest = plans.current(slug, body.revision)

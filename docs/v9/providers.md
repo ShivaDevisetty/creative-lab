@@ -1,5 +1,7 @@
 # Local providers and hardware
 
+This inventory records the V9 verification baseline. See the V10 guide for the installed Qwen3 and Gemma models, active inference settings and Windows startup. [V10 Ollama guide](../v10/ollama.md)
+
 Studio starts with providers offline. Set provider addresses through the Studio process environment before launching. Addresses must be plain HTTP on literal loopback IPs with an explicit port and no credentials, extra path or query.
 
 | Provider | Default | Selected role |

@@ -45,6 +45,8 @@ def request_bytes(provider, path, data=None, *, timeout=3, limit=BODY_LIMIT):
         if len(payload) > limit:
             raise ValueError(f"Local {provider} response exceeds the size limit")
         return payload
+    except TimeoutError:
+        raise ValueError(f"Local {provider} timed out") from None
     except (OSError, http.client.HTTPException):
         raise ValueError(f"Local {provider} is unreachable or returned an invalid response") from None
     finally:
@@ -111,7 +113,8 @@ def installed_models(provider, body):
         details = record.get("details")
         details = details if isinstance(details, dict) else {}
         result.append({"name": name, "bytes": size if type(size) is int else None, "family": details.get("family"),
-                       "quantization": details.get("quantization_level"), "license": "Review exact model terms"})
+                       "quantization": details.get("quantization_level"), "digest": record.get("digest"),
+                       "license": "Review exact model terms"})
     return result
 
 
@@ -126,9 +129,14 @@ def status(provider):
         enabled = os.getenv("STUDIO_LOCAL_INFERENCE") == "1"
         models = []
         inference = False
+        cloud_disabled = None
         if provider in {"ollama", "llama"}:
             models = installed_models(provider, body)
-            inference = enabled and bool(models)
+            if provider == "ollama":
+                import ollama_inference
+                models = ollama_inference.annotate(models)
+                cloud_disabled = ollama_inference.offline()
+            inference = enabled and bool(models) and cloud_disabled is not False
         elif provider == "open-higgsfield":
             model = path.rsplit("/", 1)[1]
             ready = body.get("ready") is True and body.get("installed") is True
@@ -139,13 +147,19 @@ def status(provider):
                        "ready": ready}]
             inference = enabled and model == configured_image and ready
         return {"id": provider, "online": True, "host": host, "port": port, "inference": inference,
-                "models": models, "detail": "Local inference available" if inference else "Discovery only"}
+                "models": models, "cloud_disabled": cloud_disabled,
+                "detail": ("Local inference available" if inference else
+                           "Discovery only. Restart Ollama with cloud features disabled." if provider == "ollama" and cloud_disabled is False
+                           else "Discovery only")}
     except ValueError as error:
         return {"id": provider, "online": False, "inference": False, "models": [], "detail": str(error)}
 
 
-def generate(provider, model, prompt):
-    if provider not in {"ollama", "llama"} or os.getenv("STUDIO_LOCAL_INFERENCE") != "1":
+def generate(provider, model, prompt, *, config=None):
+    if provider == "ollama":
+        import ollama_inference
+        return ollama_inference.chat(model, "refinement", prompt, config=config, reviewed=False)
+    if provider != "llama" or os.getenv("STUDIO_LOCAL_INFERENCE") != "1":
         raise ValueError("Enable local inference only after configuring an offline local runtime")
     if not eligible_model(model) or not 1 <= len(prompt.strip()) <= 12000:
         raise ValueError("Choose a local model and enter a prompt of at most 12,000 characters")
@@ -153,18 +167,10 @@ def generate(provider, model, prompt):
     if model not in {entry["name"] for entry in discovered}:
         raise ValueError("The selected model is absent from local discovery")
     messages = [{"role": "user", "content": prompt.strip()}]
-    if provider == "ollama":
-        details = request(provider, "/api/show", {"model": model})
-        if details.get("remote_model") or details.get("remote_host"):
-            raise ValueError("Remote models are unavailable in Studio")
-        result = request(provider, "/api/chat", {"model": model, "messages": messages, "stream": False,
-                         "keep_alive": 0, "options": {"num_ctx": 4096, "num_predict": 1024}}, timeout=90)
-        message = result.get("message")
-    else:
-        result = request(provider, "/v1/chat/completions", {"model": model, "messages": messages,
-                         "stream": False, "max_tokens": 1024}, timeout=90)
-        items = result.get("choices") or []
-        message = items[0].get("message") if isinstance(items, list) and items and isinstance(items[0], dict) else None
+    result = request(provider, "/v1/chat/completions", {"model": model, "messages": messages,
+                     "stream": False, "max_tokens": 1024}, timeout=90)
+    items = result.get("choices") or []
+    message = items[0].get("message") if isinstance(items, list) and items and isinstance(items[0], dict) else None
     text = message.get("content") if isinstance(message, dict) else None
     if not isinstance(text, str) or not text.strip():
         raise ValueError("Local model did not return usable text")

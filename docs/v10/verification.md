@@ -19,7 +19,7 @@ Verified on Windows with Python 3.14.7, Node.js 26.9.0, FFmpeg 9.1, Chrome and a
 | Final output | H.264, 540 × 960, 30 fps, AAC stereo, 2.0 seconds |
 | Additional media pipelines | FFprobe verified two 360 × 640 H.264 previews at 2.0 seconds each. Cartoon used the built-in character scene and FFmpeg Fit. Advertisement used a procedural title, synthetic footage and FFmpeg Fill. |
 | Security review | Gitleaks found no repository source or history leaks. Bandit reported zero high or medium findings in production Python and three fixture-only warnings across test code. npm audit and the pinned-requirements pip-audit found zero known vulnerabilities. |
-| Inference | Optional providers were checked for readiness. Live model inference was unverified. |
+| Inference | The original preview checked provider readiness. The updated Ollama workflow has separate live model and browser evidence. [Ollama verification](ollama.md) |
 
 [Planner](screenshots/production-planner.png) · [Planner in dark mode](screenshots/production-planner-dark.png) · [Reference analysis](screenshots/reference-analysis.png) · [Side-by-side comparison](screenshots/compare-previews.png) · [Final export](screenshots/final-export.png)
 
@@ -35,6 +35,6 @@ The main JavaScript bundle was 101.4 kB gzipped. The 87.3 kB graph and 23.3 kB w
 
 ## Model readiness
 
-Open-Higgsfield answered on loopback and reported a local DreamShaper checkpoint. Its exact model rights remained unclear and inference stayed disabled. Ollama, llama.cpp and ComfyUI were unreachable during local verification. Piper, whisper.cpp and Blender were not found. No model downloads or generated cloud assets were used.
+The initial preview checked basic provider connectivity. The later Ollama update verified installed Qwen3 4B and Gemma 3 4B with real inference. Open-Higgsfield still reports DreamShaper 8 with inference disabled. Piper, whisper.cpp, Blender and ComfyUI remain unavailable on this verification host. [Current model evidence](ollama.md)
 
-[Open V10 acceptance items](status.md) · [Model configuration and data boundaries](../v9/providers.md)
+[Open V10 acceptance items](status.md) · [Current local model configuration and verification](ollama.md)

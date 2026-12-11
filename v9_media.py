@@ -161,7 +161,8 @@ def sound(cues, duration, seed, out):
         handle.writeframes(pcm.tobytes())
 
 
-def workflow(project, graph, output):
+def workflow(project, graph, output, *, config=None):
+    inference_config = config
     import local_providers
 
     results = {}
@@ -174,7 +175,12 @@ def workflow(project, graph, output):
             result = waveform(execution.src(project, config["file"]))
         elif operation == "text":
             # Prior results never become model instructions or parameters.
-            result = local_providers.generate(config["provider"], config["model"], config["prompt"])
+            if config["provider"] == "ollama":
+                import ollama_inference
+                result = ollama_inference.chat(config["model"], "refinement", config["prompt"],
+                                               config=inference_config, reviewed=False, project=project)
+            else:
+                result = local_providers.generate(config["provider"], config["model"], config["prompt"])
         else:
             raise ValueError("Unsupported workflow operation")
         results[node["id"]] = result

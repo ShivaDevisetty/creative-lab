@@ -22,8 +22,10 @@ flowchart LR
 | `projects/<slug>/production/timeline-before-v10-*.json` | Archives created before loading a variant over a saved timeline |
 | `projects/<slug>/exports/` | Generated preview, final and reference artifacts |
 | `.local-runtime/studio-v8.sqlite3` | Existing project metadata, preferences and queue, including job snapshots |
+| `.local-runtime/ollama-settings.json` | Saved local model defaults and inference profiles |
+| `.local-runtime/inference-device.sqlite3` | Studio GPU coordination and recent inference metrics |
 
-`studio_orchestrator.py` extracts supported intent and constraints and builds ordered choices. The planner uses deterministic capability rules. `studio_production_api.py` validates revisions, asset names, source identities and compatibility. A queued job stores an immutable snapshot with selected engines and any final approval. The worker checks size and modification time for snapshotted inputs. The source measurement cache uses a content digest.
+`studio_orchestrator.py` uses validated local model suggestions to interpret supported intent and framing. Deterministic capability rules enforce execution eligibility and provide a fallback. `studio_production_api.py` validates revisions, asset names, source identities and compatibility. A queued job stores an immutable snapshot with selected engines and any final approval. The worker checks size and modification time for snapshotted inputs. The source measurement cache uses a content digest.
 
 `studio_production_media.py` prepares typed artifacts. FFmpeg renders the timeline and timed overlays, subtitles, fades and source audio. resvg draws graphics. Procedural intros exchange rendered local files. The worker reports real frames or stage progress. The final render uses the full timeline and target dimensions even if its preview shows a limited range.
 

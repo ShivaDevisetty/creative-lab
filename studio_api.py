@@ -25,7 +25,9 @@ import engine_manager
 import execution
 import local_providers
 import motion
+import ollama_inference
 import studio_doctor
+import studio_ollama
 import studio_documents
 import studio_orchestrator
 import studio_production_api
@@ -747,8 +749,11 @@ def create_app(database=None):
             model = studio_documents.DOCUMENTS[document_kind]
             content = model.model_validate(stored_document) if stored_document is not None else document(slug, document_kind)
             params["document"] = content.model_dump()
-            if operation == "workflow" and not content.nodes:
-                raise ValueError("Add a workflow node before running the graph")
+            if operation == "workflow":
+                if not content.nodes:
+                    raise ValueError("Add a workflow node before running the graph")
+                if any(node.operation == "text" and node.config["provider"] == "ollama" for node in content.nodes):
+                    params["ollama"] = ollama_inference.settings().model_dump()
             if operation in studio_documents.VISUALS and not data.output.lower().endswith(".svg") and not shutil.which("node"):
                 raise ValueError("Raster graphics require Node.js and the bundled SVG rasterizer")
 
@@ -850,6 +855,7 @@ def create_app(database=None):
                 production.save(archive, inherited)
             production.save(current, data.model_dump())
 
+    studio_ollama.register(app, local_project)
     studio_production_api.register(app, queue, local_project, load_production_timeline)
     if (DIST / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="frontend")

@@ -29,6 +29,8 @@ const DeliveryPanel = lazy(() => import('./v9').then(module => ({ default: modul
 const ProductionPlanner = lazy(() => import('./production-v10').then(module => ({ default: module.ProductionPlanner })));
 const PreviewGallery = lazy(() => import('./preview-v10').then(module => ({ default: module.PreviewGallery })));
 const ProductionPrompts = lazy(() => import('./production-resources').then(module => ({ default: module.ProductionPrompts })));
+const WritingAssist = lazy(() => import('./ollama-settings').then(module => ({ default: module.WritingAssist })));
+const InferenceHistory = lazy(() => import('./ollama-settings').then(module => ({ default: module.InferenceHistory })));
 
 const descriptions: Record<Page, string> = {
   Overview: 'Create projects, organize media and move work through production.',
@@ -52,7 +54,8 @@ const descriptions: Record<Page, string> = {
   'Fonts and Icons': 'Browse font families and icon sources for your project.',
   'Prompt Library': 'Reuse original briefs and review the reference catalog.',
   'Render Queue': 'Monitor local render jobs, inspect failures and retry when ready.',
-  'Production History': 'Browse finished and interrupted production jobs.',
+  'Production History': 'Browse finished and interrupted production jobs and local model requests.',
+  'Writing Studio': 'Draft scripts, brainstorm ideas and refine copy with the configured local model.',
   'Help and Documentation': 'Find setup, editing, and troubleshooting guidance.',
   Exports: 'Review, validate and download rendered media.',
   Settings: 'Manage your local Studio preferences.',
@@ -225,6 +228,7 @@ function App() {
     case 'Preview Gallery': content = requiresProject(<PreviewGallery key={slug} slug={slug} openPlanner={() => navigate('Production Planner')} openEditor={() => navigate('Video Editor')} />); break;
     case 'Instructions and Guides': content = <ProductionPrompts slug={slug} compact openPlanner={() => navigate('Production Planner')} />; break;
     case 'AI Workflows': content = requiresProject(withAssets(<WorkflowStudio key={slug} {...workspaceProps} />)); break;
+    case 'Writing Studio': content = requiresProject(<WritingAssist key={slug} slug={slug} />); break;
     case 'Motion Graphics': content = <div className="stack">{renderForm(['motion'])}{catalogView([{ title: 'Motion gallery', key: 'motion', entries: catalog.data?.motion || [] }])}</div>; break;
     case 'Audio Studio': content = <div className="stack">{renderForm(['master', 'audio-extract'])}{requiresProject(withAssets(<AudioWorkspace key={slug} {...workspaceProps} operations={operations.data} />))}</div>; break;
     case 'Social Media Studio': content = <div className="stack">{renderForm(['social'])}{project && <section className="stack"><h2>Feed preview</h2><MediaLibrary key={slug} slug={slug} feed /></section>}</div>; break;
@@ -242,7 +246,7 @@ function App() {
       catch { notify('Clipboard unavailable. Select and copy the text below.', true); }
     }}>Copy original briefs</Button><pre>{catalog.data?.prompts}</pre><details><summary>Prompt references</summary><pre>{JSON.stringify(catalog.data?.references, null, 2)}</pre></details></div></Loading></div>; break;
     case 'Render Queue': content = <JobQueue slug={slug} />; break;
-    case 'Production History': content = <JobQueue key="history" slug={slug} history />; break;
+    case 'Production History': content = <div className="stack"><JobQueue key="history" slug={slug} history /><InferenceHistory slug={slug} /></div>; break;
     case 'Help and Documentation': content = <HelpWorkspace configure={id => navigate('Settings', id)} />; break;
     case 'Exports': content = requiresProject(<div className="stack"><DeliveryPanel key={slug} slug={slug} onQueued={onQueued} /><MediaLibrary key={slug + '-exports'} slug={slug} exports onAssetsChanged={files.refresh} /></div>); break;
     case 'Settings': content = <Loading {...settings} retry={settings.refresh}>

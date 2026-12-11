@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { ChevronRight, ExternalLink, Search } from 'lucide-react';
 import { defaults, preferences, projectPath, readableBytes, useResource, useStudio, type Media, type Project } from './data';
 import { Button, Empty, Field, Loading } from './ui';
@@ -8,6 +8,8 @@ import { OpenSourceIntegrations } from './production-resources';
 import { settingSections, type Page, type SettingsSection } from './navigation';
 import packageInfo from '../package.json';
 
+const OllamaSettings = lazy(() => import('./ollama-settings').then(module => ({ default: module.OllamaSettings })));
+const OllamaModelRegistry = lazy(() => import('./ollama-settings').then(module => ({ default: module.OllamaModelRegistry })));
 const repo = 'https://github.com/ShivaDevisetty/creative-lab';
 const shortcuts = [
   ['Open command palette', 'Ctrl / Cmd + K'],
@@ -75,13 +77,21 @@ function Appearance() {
 
 function LocalProviders({ models }: { models: boolean }) {
   const connection = useProvider();
+  const [advanced, showAdvanced] = useState(false);
   return <div className="stack">
     <ProviderPanel connection={connection} title={models ? 'Installed models' : 'Local provider connections'} />
+    {models && <Suspense fallback={<p role="status">Loading model registry…</p>}><OllamaModelRegistry /></Suspense>}
+    {!models && connection.provider === 'ollama' && <details className="panel" onToggle={event => showAdvanced(event.currentTarget.open)}>
+      <summary>Advanced Configuration</summary>
+      {advanced && <div className="stack production-details"><Suspense fallback={<p role="status">Loading Ollama configuration…</p>}>
+        <OllamaSettings />
+      </Suspense></div>}
+    </details>}
     <SettingsPanel title={models ? 'Model requirements' : 'Assistant handoff'}>
       {models ? <p>Connect a local provider to see reported models, sizes, and license information. Model storage and downloads are managed by the provider. Review the exact checkpoint terms before enabling generation.</p>
         : <><p>Claude Code, ChatGPT or Codex, and Gemini can work with Creative Lab project files and documented CLI commands. This compatibility is a file and tool workflow. The browser connects to the local providers shown above.</p>
           <p>Optional inference is controlled by the Studio process configuration. Editing and rendering run locally with provider services offline.</p></>}
-      <DocLink path="docs/v9/providers.md">Provider setup and hardware requirements</DocLink>
+      <DocLink path="docs/v10/ollama.md">Provider setup and hardware requirements</DocLink>
     </SettingsPanel>
   </div>;
 }

@@ -58,9 +58,14 @@ Use **Settings → Appearance** for light, dark or system mode, nine palettes, a
 
 ## Local AI and assistants
 
-Studio starts with the core tools and all optional providers offline. Use **Settings → AI Providers and Assistants** to check a loopback service and **AI Models** to review the information it reports.
+Studio can use the installed Ollama models for local creative work. **Qwen3 4B** is the default for planning and writing. **Gemma 3 4B** can analyze images and sampled video frames. Both were verified with Q4_K_M quantization and full GPU offloading on the RTX 4050 Laptop GPU.
 
-- **Ollama** provides local model discovery and optional bounded text inference. Start your configured local service, confirm the approved model is installed, and set `STUDIO_LOCAL_INFERENCE=1` for reviewed offline inference. Use `OLLAMA_NO_CLOUD=1` in the Ollama process. [Ollama and llama.cpp setup](docs/v9/providers.md)
+- In **Settings → AI Providers and Assistants → Ollama → Advanced Configuration**, choose model defaults and task profiles, save runtime limits, and run text and image tests. Start Studio with `STUDIO_LOCAL_INFERENCE=1` and check that Ollama reports cloud disabled. [Windows setup, profiles, and measured results](docs/v10/ollama.md)
+
+![Creative Lab Advanced Configuration showing the verified Ollama model defaults and inference profiles](docs/v10/screenshots/ollama-advanced-configuration.png)
+
+[Qwen engine recommendations](docs/v10/screenshots/ollama-engine-recommendations.png) · [Live inference test](docs/v10/screenshots/ollama-inference-tests.png) · [Gemma reference observations](docs/v10/screenshots/ollama-visual-reference.png)
+
 - **Open-Higgsfield** provides connectivity, model readiness, and an opt-in PNG workflow when a reviewed local checkpoint and engine are available. [Model configuration and license requirements](docs/v9/providers.md)
 - **Claude Code** can open the repository and follow [CLAUDE.md](CLAUDE.md) for the project and local production commands.
 - **ChatGPT and Codex** use [AGENTS.md](AGENTS.md) and the same project contract. A browser chat needs explicit sharing of any brief or export.

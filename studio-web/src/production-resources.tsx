@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { api, notify, preferences, useResource, useStudio } from './data';
 import { productionUrl, useProductionAction, type Production } from './production-v10';
 import { Button, ErrorState, Field, Loading } from './ui';
+
+const WritingAssist = lazy(() => import('./ollama-settings').then(module => ({ default: module.WritingAssist })));
 
 interface Prompt { id: string; title: string; category: string; text: string }
 interface Integration {
@@ -14,13 +16,14 @@ export function ProductionPrompts({ slug, openPlanner, compact = false }: { slug
   const [category, setCategory] = useState('');
   const [selected, select] = useState<Prompt>();
   const [draft, setDraft] = useState('');
+  const [writing, showWriting] = useState<string>();
   const [favoritesOnly, showFavorites] = useState(false);
   const favorites = useStudio(state => state.prefs.favorite_prompts);
   const action = useProductionAction();
   const rows = source.data?.entries || [];
   const visible = rows.filter(item => (!category || category === item.category) && (!favoritesOnly || favorites.includes(item.id)) &&
     (item.title + ' ' + item.category + ' ' + item.text).toLowerCase().includes(query.toLowerCase()));
-  function edit(item: Prompt) { select(item); setDraft(item.text); }
+  function edit(item: Prompt) { select(item); setDraft(item.text); showWriting(undefined); }
   function exportPrompt() {
     if (!selected) return;
     const url = URL.createObjectURL(new Blob([JSON.stringify({ ...selected, text: draft, version: 1 }, null, 2)], { type: 'application/json' }));
@@ -64,6 +67,7 @@ export function ProductionPrompts({ slug, openPlanner, compact = false }: { slug
         <div className="actions">
           <Button onClick={() => void action.run('copy', async () => { await navigator.clipboard.writeText(draft); notify('Prompt copied'); })}>Copy prompt</Button>
           <Button onClick={exportPrompt}>Export JSON</Button>
+          {slug && <Button disabled={!draft.trim()} onClick={() => showWriting(draft)}>Open in local writing</Button>}
           <Button disabled={selected.text === draft} onClick={() => setDraft(selected.text)}>Restore template text</Button>
           {slug && <Button variant="primary" disabled={!draft.trim() || Boolean(action.busy)} onClick={() => void action.run('use', async () => {
             const url = productionUrl(slug);
@@ -74,6 +78,9 @@ export function ProductionPrompts({ slug, openPlanner, compact = false }: { slug
         </div>
       </div>}
     </section>
+    {slug && writing !== undefined && <Suspense fallback={<p role="status">Loading writing tools…</p>}>
+      <WritingAssist key={writing} slug={slug} prompt={writing} onUse={text => { setDraft(text); showWriting(undefined); }} />
+    </Suspense>}
   </Loading>;
 }
 

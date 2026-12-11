@@ -137,6 +137,10 @@ class ProviderBoundaryTests(unittest.TestCase):
                 calls.append(self.path)
                 if self.path == "/studio/api/local/models/dreamshaper-8":
                     self.respond({"ready": True, "installed": True, "license": "Fixture", "total_bytes": 256})
+                elif self.path == "/api/status":
+                    self.respond({"cloud": {"disabled": True}})
+                elif self.path == "/api/ps":
+                    self.respond({"models": []})
                 elif self.path == "/files/fixture.png":
                     self.send_response(200)
                     self.end_headers()
@@ -153,17 +157,23 @@ class ProviderBoundaryTests(unittest.TestCase):
                     calls.append(body["model"])
                     self.respond({"data": [{"url": "http://203.0.113.5/image.png" if body["prompt"] == "unsafe" else "/files/fixture.png"}]})
                 else:
-                    self.respond({"message": {"content": "Fixture reply for " + body["model"]}})
+                    self.respond({"done": True, "done_reason": "stop", "message": {"content": "Fixture reply for " + body["model"]}})
 
         with ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server:
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
                 url = f"http://127.0.0.1:{server.server_port}"
-                with patch.dict(os.environ, {"STUDIO_OLLAMA_URL": url, "STUDIO_LOCAL_INFERENCE": "1"}):
-                    result = local_providers.generate("ollama", "fixture:local", "Fixture prompt")
+                import ollama_inference
+                with tempfile.TemporaryDirectory() as tmp, patch.object(studio, "ROOT", Path(tmp).resolve()), \
+                        patch.dict(os.environ, {"STUDIO_OLLAMA_URL": url, "STUDIO_LOCAL_INFERENCE": "1"}), \
+                        patch.object(ollama_inference, "gpu_memory", return_value=None):
+                    result = local_providers.generate("ollama", "fixture:local", "Fixture prompt",
+                                                      config=ollama_inference.Settings(cpu_fallback=True))
                     self.assertEqual(result["text"], "Fixture reply for fixture:local")
-                    self.assertEqual(calls, ["/api/tags", "/api/show", "/api/chat"])
+                    self.assertEqual(calls, ["/api/status", "/api/tags", "/api/show", "/api/ps", "/api/chat",
+                                             "/api/ps", "/api/generate", "/api/ps"])
+                    self.assertEqual(ollama_inference.history()[0]["metrics"]["done_reason"], "stop")
                 with patch.dict(os.environ, {"STUDIO_OPEN_HIGGSFIELD_URL": url, "STUDIO_LOCAL_INFERENCE": "1",
                                              "STUDIO_OPEN_HIGGSFIELD_IMAGE_MODEL": "dreamshaper-8"}):
                     status = local_providers.status("open-higgsfield")

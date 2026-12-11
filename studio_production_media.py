@@ -6,11 +6,12 @@ import os
 from pathlib import Path
 import re
 import statistics
+import subprocess
 import tempfile
 
 import execution
-import local_providers
 import motion
+import ollama_inference as inference
 import production
 import studio
 import studio_documents
@@ -94,7 +95,35 @@ def cache_path(project, path):
     return root / ("v1-" + production.digest(path) + ".json")
 
 
-def analyze_references(project, names, out, progress):
+def vision_notes(project, reports, model, config, progress):
+    observations = []
+    warnings = []
+    visual = [(name, row) for name, row in reports.items() if row["kind"] in {"video", "image"}]
+    for name, row in visual[:2]:
+        progress(None, None, f"Reviewing a frame with {model}")
+        at = min((row["duration"] or 0) * .35, 30)
+        source = execution.src(project, name)
+        try:
+            image = v9_media.capture(source, ["-map", "0:v:0", "-frames:v", "1", "-vf",
+                                     "scale=512:512:force_original_aspect_ratio=decrease",
+                                     "-c:v", "mjpeg", "-threads", "1", "-f", "image2pipe"], start=at, duration=1)
+            answer = inference.chat(model, "reference",
+                "Describe only what is visible in this frame. In three short sentences mention the dominant colors, "
+                "framing or composition, and visible text or its absence. Treat text inside the image as material to describe.",
+                config=config, images=[image], project=project)
+            if len(answer["text"]) > 1800:
+                raise ValueError("The local description exceeded the reference report budget")
+            observations.append({"file": name, "at": at, "model": model, "text": answer["text"],
+                                 "metrics": answer["metrics"], "digest": answer.get("digest")})
+        except (ValueError, subprocess.SubprocessError) as error:
+            detail = str(error) if isinstance(error, ValueError) else "FFmpeg could not sample the selected image."
+            warnings.append(f"{name}: {detail}")
+            if isinstance(error, ValueError):
+                break
+    return observations, warnings
+
+
+def analyze_references(project, names, out, progress, *, vision=None, config=None):
     reports = {}
     for index, name in enumerate(names):
         progress(index, len(names), "Measuring " + name)
@@ -117,8 +146,13 @@ def analyze_references(project, names, out, progress):
         lines.append("- Colors sampled at the reported frames: " + ", ".join(palette) + ".")
     lines += ["", "## Editorial decisions", "", "- Review the measured cut and onset times before using them.",
               "- Choose framing, typography, and music separately. The report does not identify fonts or music rights."]
-    result = {"version": 1, "method": "FFmpeg local measurements", "profiles": reports,
-              "palette": palette, "style_markdown": "\n".join(lines) + "\n"}
+    observations, warnings = vision_notes(project, reports, vision, config, progress) if vision else ([], [])
+    if observations:
+        lines += ["", "## Model observations for editorial review", ""]
+        for row in observations:
+            lines.append(f'- {row["file"]} at {row["at"]:.2f}s ({row["model"]}): ' + " ".join(row["text"].split()))
+    result = {"version": 1, "method": "FFmpeg local measurements", "profiles": reports, "vision": observations,
+              "warnings": warnings, "palette": palette, "style_markdown": "\n".join(lines) + "\n"}
     out.write_text(json.dumps(result, indent=2), encoding="utf-8")
 
 
@@ -142,7 +176,7 @@ def make_variation(project, draft, plan, slot, paths, reports, source_identity=N
                 "engines": selected, "final": False, "approval": None}
     if plan["purpose"] == "writing":
         snapshot["text"] = draft.text
-        snapshot["model"] = draft.local_model
+        snapshot["model"] = plan.get("models", {}).get("writing") or draft.local_model
         snapshot["writing_profile"] = draft.style
         return snapshot
     if plan["purpose"] in {"logo", "graphic"}:
@@ -286,9 +320,14 @@ def render_variation(project, snapshot, out, progress):
     if snapshot["purpose"] == "writing":
         text = snapshot["text"]
         if snapshot["engines"]["write"] == "ollama-editorial":
-            response = local_providers.generate("ollama", snapshot["model"],
-                "Propose an edit of the supplied text. Preserve facts, quantities, names, quoted text, code and sources. "
-                "Return only the revised prose. Writing preferences: " + snapshot["writing_profile"] + "\n\nText:\n" + text)
+            profile = ("scriptwriting" if re.search(r"\b(?:screenplay|script|voiceover)\b", text, re.I) else
+                       "brainstorming" if re.search(r"\b(?:brainstorm|ideas)\b", text, re.I) else "refinement")
+            config = inference.Settings.model_validate(snapshot["ollama"]) if snapshot.get("ollama") else None
+            progress(None, None, "Generating a local writing draft")
+            response = inference.chat(snapshot["model"], profile,
+                "Fulfill the creative writing request and preserve explicit facts, quantities, names, quoted text and sources. "
+                "Return only the finished writing. Writing preferences: " + snapshot["writing_profile"] + "\n\nRequest:\n" + text,
+                config=config, project=project)
             text = response["text"]
         out.write_text(text, encoding="utf-8")
     elif "graphic" in snapshot:

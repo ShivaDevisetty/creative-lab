@@ -38,6 +38,7 @@ jobs:
             studio-web/test-results/**/*.png
             studio-web/test-results/**/v9-ffprobe.json
             studio-web/test-results/**/v10-*.json
+            studio-web/test-results/**/ollama-*.json
             studio-web/test-results/**/v10-*.mp4
             studio-web/test-results/**/verified-reel.mp4
             studio-web/test-results/**/error-context.md

@@ -9,7 +9,7 @@
 
 Changing the material requirement creates a new revision. Previous outputs remain visible in the gallery. Render Queue shows worker state and errors. Stages without a measurable percentage use indeterminate progress.
 
-**Audio Studio** shows a decoded waveform with an adjustable trim region and fractional start/length fields. **AI Workflows** shows the graph of local analysis, waveform and approved text steps. Dependency checkboxes offer the same ordering as graph connectors.
+**Audio Studio** shows a decoded waveform with an adjustable trim region and fractional start/length fields. **AI Workflows** shows the graph of local analysis, waveform and approved text steps. Dependency checkboxes offer the same ordering as graph connectors. **Writing Studio** uses the configured local model for scripting, ideas and editing. **Settings → AI Providers and Assistants → Ollama → Advanced Configuration** controls the models and task profiles used by these tools. [Local inference guide](ollama.md)
 
 ## Assistant and prompt workflow
 
