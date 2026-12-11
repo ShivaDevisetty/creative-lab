@@ -26,7 +26,7 @@ Creative Lab is a local-first studio for assembling creative briefs, graphics, s
 | Finishing Studio | Render keyed PNG and WebM, composite over an imported background, test 2D plate motion, and measure loudness and quiet intervals. |
 | Story Audit | Import comparable local analytics, inspect transcript evidence, and save script revisions. |
 | Image and Logo | Compose text, shapes and image layers. Resize assets, create geometric logo starters, and export SVG or raster files. |
-| Auto Video Editor | Transcribe talking-head footage locally, review suggested retake, filler and pause cuts with evidence, add word-by-word captions, apply personal editing styles measured from your own references, and export an approved vertical MP4. [Guide](docs/auto-editor.md) |
+| Auto Video Editor | Transcribe talking-head footage locally, review suggested retake, filler and pause cuts with evidence, add word-by-word captions, apply personal editing styles measured from your own references, add keyword zooms, HyperFrames headings and cards with sound cues, and export an approved, loudness-mastered vertical MP4. [Guide](docs/auto-editor.md) |
 | Video Editor | Sequence and trim clips, split at the playhead, add separate audio tracks and timed captions, then render a frame range or the full composition. Import and export SRT or VTT. |
 | Motion Graphics | Preview bundled motion styles and render procedural scenes locally. |
 | Audio Studio | Inspect decoded WaveSurfer waveforms, trim and master audio, extract audio from video, and render seeded sound cues. Optional reviewed local speech tools add narration and segment transcription. |

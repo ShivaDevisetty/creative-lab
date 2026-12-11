@@ -45,7 +45,7 @@ test('personal editing style is measured, versioned, rolled back and reused in a
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
   await project('style-source-' + stamp, 'Style source', ['reference-a.mp4', 'reference-b.mp4', 'footage.mp4']);
-  const styles = page.getByRole('region', { name: '5. Personal editing styles' });
+  const styles = page.getByRole('region', { name: '6. Personal editing styles' });
   await styles.getByLabel('reference-a.mp4').check();
   await styles.getByLabel('reference-b.mp4').check();
   await expect(styles.getByRole('button', { name: 'Measure references' })).toBeDisabled();

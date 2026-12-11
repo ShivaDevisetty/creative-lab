@@ -26,7 +26,7 @@ export function StyleStudio({ slug, names, styles }: { slug: string; names: stri
   const profile = useResource<Profile>(open ? `/auto-styles/${open}?r=${listed ?? 0}` : null);
 
   return <section className="panel stack compact" aria-labelledby="auto-styles">
-    <h2 id="auto-styles">5. Personal editing styles</h2>
+    <h2 id="auto-styles">6. Personal editing styles</h2>
     <p className="muted">Measure your own or licensed reference videos. Pacing and colour come from FFmpeg measurements; model notes are labelled inferred. Styles are shared by every project.</p>
     {action.error && <ErrorState message={action.error} />}
     <fieldset className="production-files"><legend>Reference videos</legend>

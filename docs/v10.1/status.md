@@ -4,7 +4,7 @@ V10.1 Preview 1 starts from GitHub `main` at `8e9e84b`, the verified V10.0 Previ
 
 | Verified | Partial | Blocked | Unimplemented | Total |
 | ---: | ---: | ---: | ---: | ---: |
-| 17 | 122 | 9 | 22 | 170 |
+| 18 | 126 | 9 | 17 | 170 |
 
 The [machine-readable ledger](capabilities.json) gives every numbered item an implementation scope, evidence references and remaining acceptance work. Blocked items also name the required engine, weight or approval. See [verification](verification.md) and the [source review](source-review.md).
 
@@ -69,9 +69,9 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 
 | ID | Status | Delivered scope | Remaining acceptance work |
 | --- | --- | --- | --- |
-| T01 | partial | HyperFrames 0.10.35 pinned from a lock file, isolated under .local-runtime with telemetry off, system Chrome, a required CSP and --refuse-outside-files. Real MP4 and alpha WebM renders were measured. | Studio job integration with cancellation and a process sandbox for authored compositions remain open. |
+| T01 | verified | HyperFrames 0.10.35 pinned and isolated with telemetry off and a required CSP. Studio renders only its own generated compositions with escaped text as a queued job. Cancelling killed the process tree and left no partial file. Alpha WebM renders composite in the timeline. | — |
 | T02 | partial | Studio's bundled licensed local Inter font and existing graphics text controls. | Inter Tight and the requested kinetic heading preset remain open. |
-| T03 | not implemented | Existing motion presets remain available. | Seek-safe split text, blur and easing authoring are open. |
+| T03 | partial | Kinetic word-by-word heading and pop-in keyword cards authored as CSS animations and rendered with HyperFrames. | Split-text blur and custom easing presets remain open. |
 | T04 | not implemented | Existing motion style catalog remains available. | Talking-head scene presets with editable geometry and transitions are open. |
 | T05 | not implemented | Existing motion and footage tools remain available. | Frame-timed safe glitch and presenter reveal presets are open. |
 | T06 | partial | Plate framing and deterministic moves export rendered previews. | Presenter anchors, timed transforms and matched wide/close crop remain open. |
@@ -81,7 +81,7 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | T10 | not implemented | No requested map, orbit, phone, calendar or battery composition was added. | Components and seek-safe layering remain open. |
 | T11 | not implemented | Chroma-key background replacement supplies a reusable keyed foreground. | Behind-head type, masks, close portrait and animated scene package are open. |
 | T12 | not implemented | Existing FFmpeg video and preview paths remain available. | The specified split-screen motion package and editable timeline are open. |
-| T13 | not implemented | No word-aligned talking-head scene authoring was added. | Measured transcript timing, seek-safe scene authoring and cue parity are open. |
+| T13 | partial | Keyword cards, zooms and cues are placed at measured, remapped word times from the transcript. | Full talking-head scene authoring and cue parity across scene components remain open. |
 | T14 | partial | Existing media sequencing, trims, caption and audio tracks remain functional. | Overlapping video tracks, effects, interchange, full undo/redo and track controls are open. |
 
 ## Avatar, keying and speech
@@ -105,10 +105,10 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 
 | ID | Status | Delivered scope | Remaining acceptance work |
 | --- | --- | --- | --- |
-| S01 | partial | Existing waveform and procedural cues remain available. | Editable sound buses, real word/event anchors, cue deduplication and fades remain open. |
+| S01 | partial | Waveform tools and procedural cues, now anchored to word and motion events with a reason each and capped at 12. | Editable sound buses, deduplication and fades remain open. |
 | S02 | partial | Existing deterministic seeded sound cues remain available. | Full sound palette, listening checks and separate stems are open. |
-| S03 | not implemented | No automatic speech-and-motion events map. | Timed sync across the talking-head scene components is open. |
-| S04 | partial | Actual integrated LUFS, dBTP, range and silence measurements. | Independent buses and automatic user-selected limiter and targets are open. |
+| S03 | partial | An events map from emphasized words to zooms, cards, heading and sound cues, with output and source times. | Automatic keyword selection remains open; you pick the words. |
+| S04 | partial | Measured LUFS, dBTP, range and silence, plus loudnorm mastering of the Auto Editor mix to -14 LUFS, measured within 1.5 LU in the export. | Independent buses and user-selected limiter targets remain open. |
 | S05 | partial | Existing FFmpeg look and grading controls remain available. | Requested enhancement sequence and adjustable grading and skin checks are open. |
 | S06 | blocked | No additional weights were approved or installed. | Review and approve compatible restoration, segmentation and interpolation models and test their artifacts. |
 | S07 | not implemented | Existing local renders and real alpha composites are available. | Secure authored HTML timeline rendering and fine-grained frame comparison are open. |
@@ -157,9 +157,9 @@ New IDs from the [consolidated plan](auto-editor-plan.md). See the [Auto Video E
 | AE06 | verified | Named workspace styles with a Markdown guide and skill front matter, machine-readable parameters, archived revisions and rollback. Applying a style sets pacing and captions and a measured eq grade; the acceptance render moved luma and saturation more than 90% of the way to the target. | — |
 | AE07 | verified | Settings from an approved edit are saved to a style only on request, with a note and a diff, then reused in another project. | — |
 | AE08 | not implemented | No B-roll placement. | Semantic B-roll and authorized screenshots with reason, source and transcript segment. |
-| AE09 | not implemented | No keyword zooms. | Keyword-triggered zooms that keep the subject framed. |
+| AE09 | partial | Keyword zooms up to 1.3× centre on a subject anchor you set, ramp in and out over 0.25 s and are spaced at least 3 s apart. Frames outside a zoom are unchanged. | Automatic face or subject tracking for the anchor remains open. |
 | AE10 | not implemented | No keyframe snapshots. | Keyframe snapshots and timestamp-specific revisions. |
-| AE11 | not implemented | No hook enhancement. | Hook rewrite that preserves meaning and adds no claims. |
+| AE11 | partial | The opening sentence, or a local Qwen rewrite, becomes the heading only if every content word and number appears in the transcript. Three Qwen runs were accepted; added numbers and claims are rejected. | The guard checks vocabulary, not meaning; you still review the heading. |
 
 ## Original V10 package crosswalk
 

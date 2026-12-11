@@ -1,0 +1,183 @@
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+import auto_editor as ae
+import auto_motion as am
+import execution
+import local_engines
+import studio
+import studio_api
+
+FFMPEG = shutil.which("ffmpeg") and shutil.which("ffprobe")
+
+
+def words(text, start=0.0, step=.5):
+    return [{"i": i, "word": " " + token, "start": round(start + i * step, 3), "end": round(start + i * step + .4, 3),
+             "probability": .99} for i, token in enumerate(text.split())]
+
+
+def frame(path, at, size):
+    return subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", str(at), "-i", str(path), "-frames:v", "1",
+                           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout[:size]
+
+
+class EventTests(unittest.TestCase):
+    def setUp(self):
+        self.words = words("Today I will show you how to cut a talking head video in minutes with captions and zooms")
+        self.result = {"removed_words": [], "keeps": [(0, 10)], "output_seconds": 10}
+        self.analysis = {"words": self.words}
+
+    def edit(self, **motion):
+        return ae.Edit(motion=ae.Motion(**motion))
+
+    def test_zooms_are_spaced_cards_avoid_heading_and_every_event_has_a_reason(self):
+        plan = am.events(self.edit(emphasis=[3, 7, 9, 12, 15, 17], heading="Cut a talking head video"), self.analysis, self.result)
+        starts = [row["start"] for row in plan["zooms"]]
+        self.assertTrue(all(b - a >= 3 for a, b in zip(starts, starts[1:])), starts)
+        self.assertTrue(all(row["start"] >= 2.5 for row in plan["cards"]))
+        self.assertEqual(plan["cards"][0]["text"], "CUT")
+        self.assertTrue(all(row["reason"] for row in plan["zooms"] + plan["cards"] + plan["sounds"]))
+        self.assertIn("source 3.50s", plan["cards"][0]["reason"])
+        self.assertEqual([row["kind"] for row in plan["sounds"]][0], "impact")
+        quiet = am.events(self.edit(emphasis=[3], sfx=False, zoom=False), self.analysis, self.result)
+        self.assertEqual((quiet["zooms"], quiet["sounds"]), ([], []))
+
+    def test_hook_guard_rejects_new_numbers_and_claims(self):
+        self.assertEqual(am.hook_check("Cut talking head videos in minutes", self.words), [])
+        self.assertEqual(am.hook_check("Cut videos in 5 minutes", self.words), ["5"])
+        self.assertEqual(am.hook_check("Guaranteed viral results", self.words), ["Guaranteed", "viral", "results"])
+        self.assertEqual(am.suggest_hook(self.words), "Today I will show you how to cut")
+
+    def test_composition_escapes_text_and_blocks_network(self):
+        spec = {"kind": "card", "text": "<script>alert(1)</script>", "seconds": 1.2, "width": 1080, "height": 268,
+                "color": "#FFFFFF", "highlight": "#FFD400", "outline": "#000000"}
+        page = am.composition(spec)
+        self.assertNotIn("<script>", page)
+        self.assertIn(local_engines.CSP, page)
+        self.assertIn("data-no-timeline", page)
+
+
+class ApiTests(unittest.TestCase):
+    def setUp(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        (root / "projects").mkdir()
+        shutil.copytree(studio.ROOT / "templates", root / "templates")
+        self.enterContext(patch.object(studio, "ROOT", root))
+        self.client = self.enterContext(TestClient(studio_api.create_app(root / "test.sqlite"), base_url="http://127.0.0.1:8765"))
+        self.client.get("/")
+        self.client.headers.update({"X-Studio-Request": "1"})
+        self.client.post("/api/projects", json={"slug": "talk", "title": "talk"})
+        self.project = root / "projects" / "talk"
+
+    def test_operations_listing_includes_new_jobs(self):
+        listing = self.client.get("/api/operations")
+        self.assertEqual(listing.status_code, 200, listing.text)
+        self.assertTrue({"auto-motion", "auto-analyze", "style-measure", "acquire-reference"} <= set(listing.json()))
+
+    @unittest.skipUnless(FFMPEG, "FFmpeg and ffprobe required")
+    def test_motion_must_be_rendered_before_export_and_hook_comes_from_the_transcript(self):
+        source = self.project / "source" / "talk.mp4"
+        execution.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30:duration=10",
+                       "-f", "lavfi", "-i", "sine=duration=10", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(source)])
+        spoken = words("Most people edit slowly. Today I cut talking head videos in minutes with captions")
+        report = {"version": 1, "source": "talk.mp4", "source_sha256": ae.production.digest(source), "duration": 10.0,
+                  "orientation": {}, "engine": {}, "silences": [], "words": spoken, "suggestions": []}
+        (self.project / "exports" / "analysis.json").write_text(json.dumps(report), encoding="utf-8")
+        edit = ae.Edit(source="talk.mp4", analysis="analysis.json", settings=ae.Settings(width=320, height=568),
+                       motion=ae.Motion(emphasis=[6, 9], heading="Talking head videos in minutes"))
+        url = "/api/projects/talk/auto-editor"
+        saved = self.client.put(url, json={"revision": 0, "edit": edit.model_dump() | {"approved_revision": 1}}).json()
+        motion = self.client.post(url + "/plan", json=saved).json()["plan"]["motion"]
+        self.assertEqual(len(motion["missing"]), len(motion["files"]))
+        self.assertEqual(motion["heading"]["unsupported_words"], [])
+        blocked = self.client.post(url + "/render", json={"revision": 1, "output": "final.mp4"})
+        self.assertIn("motion graphics", blocked.text)
+        with patch.object(local_engines, "hyperframes_status", return_value={"ready": True}):
+            queued = self.client.post(url + "/motion", json={"revision": 1, "output": "motion.json"})
+        self.assertEqual(queued.status_code, 201, queued.text)
+        self.assertEqual(queued.json()["spec"]["operation"], "auto-motion")
+        hook = self.client.post(url + "/hook", json={"revision": 1}).json()
+        self.assertEqual((hook["hook"], hook["unsupported_words"]), ("Most people edit slowly", []))
+        # With every file in place the plan has nothing missing and the timeline validates with zoom and mastering.
+        for row in motion["files"]:
+            shutil.copy(source, self.project / "source" / (row["name"].rsplit(".", 1)[0] + ".mp4"))
+            (self.project / "source" / row["name"]).write_bytes((self.project / "source" / "talk.mp4").read_bytes())
+        planned = self.client.post(url + "/plan", json=saved).json()
+        self.assertEqual(planned["plan"]["motion"]["missing"], [])
+        timeline = studio_api.Timeline.model_validate(planned["timeline"])
+        self.assertEqual((timeline.master.lufs, len(timeline.zoom.events)), (-14, 1))  # keywords 1.5 s apart: one zoom
+        self.assertTrue(any(row.file.startswith("motion-heading-") for row in timeline.overlays))
+
+
+@unittest.skipUnless(FFMPEG, "FFmpeg and ffprobe required")
+class RenderTests(unittest.TestCase):
+    def setUp(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        (root / "projects").mkdir()
+        shutil.copytree(studio.ROOT / "templates", root / "templates")
+        self.enterContext(patch.object(studio, "ROOT", root))
+        studio.new("fx")
+        self.source = root / "projects" / "fx" / "source"
+        self.exports = root / "projects" / "fx" / "exports"
+        execution.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30:duration=4",
+                       "-f", "lavfi", "-i", "sine=frequency=500:duration=4", "-filter:a", "volume=0.05",
+                       "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(self.source / "clip.mp4")])
+        self.base = {"width": 320, "height": 240, "fps": 30, "clips": [{"file": "clip.mp4", "start": 0, "duration": 4, "keep_audio": True}]}
+
+    def test_zoom_moves_only_inside_its_event_and_mastering_reaches_target_loudness(self):
+        execution.timeline("fx", self.base, "plain.mp4")
+        zoom = {"anchor_x": .5, "anchor_y": .5, "events": [{"start": 1, "end": 2.5, "scale": 1.25}]}
+        execution.timeline("fx", self.base | {"zoom": zoom, "master": {"lufs": -14}}, "zoomed.mp4")
+        size = 320 * 240 * 3
+
+        def diff(at):
+            a, b = frame(self.exports / "plain.mp4", at, size), frame(self.exports / "zoomed.mp4", at, size)
+            return sum(abs(x - y) for x, y in zip(a, b)) / size
+        self.assertLess(diff(.4), 2)
+        self.assertGreater(diff(1.8), 15)
+        self.assertLess(diff(3.5), 2)
+        loud = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", str(self.exports / "zoomed.mp4"), "-af", "ebur128",
+                               "-f", "null", "-"], capture_output=True, text=True).stderr
+        integrated = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", loud)[-1])
+        self.assertAlmostEqual(integrated, -14, delta=1.5)
+
+    def test_transparent_webm_overlay_keeps_its_alpha(self):
+        overlay = self.source / "card.webm"
+        execution.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "color=c=black@0.0:size=320x120:rate=30:duration=2,format=yuva420p,"
+                       "drawbox=x=0:y=0:w=160:h=120:color=red@1:t=fill:replace=1", "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p",
+                       "-auto-alt-ref", "0", str(overlay)])
+        layer = {"file": "card.webm", "x": 0, "y": 0, "width": 320, "height": 120, "offset": 0, "duration": 2, "opacity": 1}
+        execution.timeline("fx", self.base | {"overlays": [layer]}, "layered.mp4")
+        execution.timeline("fx", self.base, "plain.mp4")
+        size = 320 * 240 * 3
+        layered, plain = frame(self.exports / "layered.mp4", 1, size), frame(self.exports / "plain.mp4", 1, size)
+        left = (60 * 320 + 80) * 3
+        right = (60 * 320 + 240) * 3
+        self.assertGreater(layered[left], 180)
+        self.assertLess(layered[left + 1], 80)
+        self.assertLess(sum(abs(layered[right + k] - plain[right + k]) for k in range(3)), 40)
+
+    @unittest.skipUnless(local_engines.hyperframes_status()["ready"], "HyperFrames runtime not installed")
+    def test_hyperframes_renders_a_transparent_keyword_card(self):
+        spec = {"kind": "card", "text": "MINUTES", "seconds": 1.2, "width": 540, "height": 134, "color": "#FFFFFF",
+                "highlight": "#FFD400", "outline": "#000000", "name": "motion-card-test.webm"}
+        am.render("fx", {"files": [spec, {"kind": "pop", "seconds": .6, "name": "sfx-pop-test.wav"}]}, self.exports / "m.json", lambda *_: None)
+        info = execution.probe(self.source / "motion-card-test.webm")
+        video = info["streams"][0]
+        self.assertEqual((video["codec_name"], video["width"], video["height"]), ("vp9", 540, 134))
+        self.assertEqual(video.get("tags", {}).get("alpha_mode") or video.get("tags", {}).get("ALPHA_MODE"), "1")
+        self.assertTrue((self.source / "sfx-pop-test.wav").is_file())
+        report = json.loads((self.exports / "m.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(report["rendered"]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

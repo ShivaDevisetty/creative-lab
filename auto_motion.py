@@ -1,0 +1,205 @@
+"""Speech-synchronized motion for the Auto Video Editor.
+
+Emphasized words drive keyword zooms around a subject anchor, kinetic keyword cards and an opening
+heading rendered with HyperFrames, and sound cues placed on those events. The final mix can be
+loudness-normalized. Every event records its reason, output time and source time. Graphics are
+Studio-generated HTML with escaped text and the Studio CSP; no user HTML or script is rendered.
+"""
+import hashlib
+import html
+import json
+import re
+import shutil
+import tempfile
+from pathlib import Path
+
+import auto_editor
+import execution
+import local_engines
+import production
+import studio
+import v9_media
+
+VERSION = 1
+MAX_CARDS = 6
+MAX_SOUNDS = 12
+CARD_SECONDS = 1.2
+STOP = set("a an and are as at be but by do for from had has have he her his i if in into is it its me my no not of on "
+           "or our she so than that the their them then there these they this to us was we were what when which who "
+           "will with you your".split())
+
+
+def text(word):
+    return re.sub(r"^[^\w]+|[^\w]+$", "", word["word"].strip())
+
+
+def norm(value):
+    return re.sub(r"[^a-z0-9]", "", value.lower())
+
+
+def hook_check(hook, words):
+    """Content words and numbers in a hook that the transcript does not contain."""
+    said = {norm(w["word"]) for w in words}
+    said |= {value[:-1] for value in said if value.endswith("s")}
+    missing = []
+    for token in re.findall(r"[\w'’]+", hook):
+        key = norm(token)
+        if key and (key.isdigit() or key not in STOP) and key not in said and key.rstrip("s") not in said:
+            missing.append(token)
+    return missing
+
+
+def suggest_hook(words, limit=8):
+    """The opening sentence, trimmed to at most eight words: no new wording, so no new claims."""
+    first = []
+    for word in words:
+        first.append(word["word"].strip())
+        if re.search(r"[.!?]$", first[-1]) or len(first) >= limit:
+            break
+    return " ".join(first).rstrip(".,;:")
+
+
+def events(edit, analysis, result):
+    m = edit.motion
+    removed = set(result["removed_words"])
+    source = {w["i"]: w for w in analysis["words"]}
+    kept = auto_editor.remap([w for w in analysis["words"] if w["i"] not in removed], result["keeps"])
+    total = result["output_seconds"]
+    chosen = sorted((w for w in kept if w["i"] in set(m.emphasis) and text(w)), key=lambda w: w["start"])
+    heading_end = min(m.heading_seconds, total) if m.heading.strip() else 0
+    zooms, cards, sounds, last_zoom, last_card = [], [], [], -1e9, -1e9
+    for w in chosen:
+        where = f'"{text(w)}" at {w["start"]:.2f}s (source {source[w["i"]]["start"]:.2f}s)'
+        if m.zoom and w["start"] - last_zoom >= m.min_gap and w["start"] < total - .3:
+            a, b = max(0, w["start"] - .1), min(total, w["end"] + 1.0)
+            zooms.append({"start": round(a, 3), "end": round(b, 3), "scale": m.zoom_scale, "reason": "Keyword " + where})
+            sounds.append({"kind": "whoosh", "at": a, "reason": "Zoom on " + where})
+            last_zoom = a
+        if m.cards and len(cards) < MAX_CARDS and w["start"] >= heading_end and w["start"] - last_card >= CARD_SECONDS + .2 \
+                and total - w["start"] >= .5:
+            cards.append({"text": text(w).upper(), "start": w["start"], "seconds": round(min(CARD_SECONDS, total - w["start"]), 3),
+                          "reason": "Keyword card " + where})
+            sounds.append({"kind": "pop", "at": w["start"], "reason": "Card " + where})
+            last_card = w["start"]
+    heading = None
+    if heading_end:
+        heading = {"text": m.heading.strip(), "start": 0, "seconds": round(heading_end, 3), "reason": "Opening heading",
+                   "unsupported_words": hook_check(m.heading, analysis["words"])}
+        sounds.append({"kind": "impact", "at": .05, "reason": "Opening heading"})
+    sounds = sorted(sounds, key=lambda row: row["at"])[:MAX_SOUNDS] if m.sfx else []
+    return {"zooms": zooms, "cards": cards, "heading": heading, "sounds": sounds, "total": total}
+
+
+def asset_name(prefix, spec):
+    return f"{prefix}-{hashlib.sha256(json.dumps(spec | {'v': VERSION}, sort_keys=True).encode()).hexdigest()[:12]}"
+
+
+def layout(edit, plan):
+    """Graphic and sound files with their placement. Text sits opposite the captions, away from the subject anchor."""
+    s, m = edit.settings, edit.motion
+    w, h = s.width, s.height
+    upper = s.captions.position != "upper"
+    graphics, overlays, tracks = [], [], []
+    for kind, row in [("heading", plan["heading"])] * bool(plan["heading"]) + [("card", row) for row in plan["cards"]]:
+        height = round(h * (.26 if kind == "heading" else .14) / 2) * 2
+        spec = {"kind": kind, "text": row["text"], "seconds": row["seconds"], "width": w, "height": height,
+                "color": s.captions.color, "highlight": s.captions.highlight, "outline": s.captions.outline}
+        name = asset_name("motion-" + kind, spec) + ".webm"
+        graphics.append(spec | {"name": name})
+        y = round(h * .07) if upper else round(h * .62)
+        overlays.append({"file": name, "x": 0, "y": min(y, h - height), "width": w, "height": height,
+                         "offset": row["start"], "duration": max(.2, row["seconds"]), "opacity": 1})
+    for row in plan["sounds"]:
+        spec = {"kind": row["kind"], "seconds": .6}
+        name = asset_name("sfx-" + row["kind"], spec) + ".wav"
+        if name not in {g["name"] for g in graphics}:
+            graphics.append(spec | {"name": name})
+        tracks.append({"file": name, "offset": round(row["at"], 3), "gain": .35})
+    unique = list({row["name"]: row for row in graphics}.values())
+    zoom = {"anchor_x": m.anchor_x, "anchor_y": m.anchor_y, "events": plan["zooms"]} if plan["zooms"] else None
+    return unique, overlays, tracks, zoom
+
+
+def apply(project, edit, analysis, result, built):
+    """Add the motion layers whose files exist; report the rest as missing."""
+    plan = events(edit, analysis, result)
+    files, overlays, tracks, zoom = layout(edit, plan)
+    folder = studio.directory(studio.existing(project), "source")
+    missing = [row for row in files if not production.local_file(folder, row["name"]).is_file()]
+    names = {row["name"] for row in missing}
+    built = built | {"overlays": [row for row in overlays if row["file"] not in names][:8],
+                     "audio": [row for row in tracks if row["file"] not in names]}
+    if zoom:
+        built["zoom"] = zoom
+    if edit.motion.master:
+        built["master"] = {"lufs": -14}
+    return built, plan | {"files": files, "missing": missing}
+
+
+# ---------------------------------------------------------------- rendering
+
+def composition(spec):
+    """Studio-authored HyperFrames HTML; text is escaped and the CSP blocks every network request."""
+    words = html.escape(spec["text"]).split()
+    w, h, seconds = spec["width"], spec["height"], spec["seconds"]
+    out = max(.05, seconds - .3)
+    if spec["kind"] == "heading":
+        size = int(min(h * .34, w * 1.7 / max(8, len(spec["text"]) * .62)))
+        body = " ".join(f'<span class="word" style="animation-delay:{i * .12:.2f}s">{word}</span>' for i, word in enumerate(words))
+        style = (f"#text {{ font-size: {size}px; font-weight: 900; color: {spec['color']}; line-height: 1.05; padding: 0 6%;"
+                 f" -webkit-text-stroke: {max(2, size // 22)}px {spec['outline']}; }}"
+                 ".word { display: inline-block; animation: rise .45s cubic-bezier(.2,.9,.3,1.25) both; }"
+                 "@keyframes rise { from { transform: translateY(40%) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }")
+    else:
+        size = int(min(h * .5, w * 1.5 / max(6, len(spec["text"]) * .7)))
+        body = f'<span class="card">{" ".join(words)}</span>'
+        style = (f".card {{ display: inline-block; font-size: {size}px; font-weight: 900; color: {spec['outline']};"
+                 f" background: {spec['highlight']}; padding: .08em .4em; border-radius: .25em;"
+                 " animation: pop .3s cubic-bezier(.2,.9,.3,1.4) both; }"
+                 "@keyframes pop { from { transform: scale(.3) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }")
+    return f"""<!doctype html>
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{local_engines.CSP}">
+<style>
+html, body {{ margin: 0; background: transparent; }}
+#stage {{ position: relative; width: {w}px; height: {h}px; overflow: hidden; font-family: Arial, sans-serif; }}
+#text {{ position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+        flex-wrap: wrap; gap: 0 .25em; animation: leave .3s ease-in {out:.2f}s both; }}
+@keyframes leave {{ from {{ opacity: 1; }} to {{ opacity: 0; }} }}
+{style}
+</style></head>
+<body>
+<div id="stage" data-composition-id="studio-{spec['kind']}" data-no-timeline data-start="0" data-duration="{seconds}" data-width="{w}" data-height="{h}">
+  <div id="text" class="clip" data-start="0" data-duration="{seconds}" data-track-index="0">{body}</div>
+</div>
+</body></html>
+"""
+
+
+def render(project, params, out, progress):
+    """Queue worker: render missing graphics and sound cues into the project's source folder."""
+    folder = studio.directory(studio.existing(project), "source")
+    report = {"version": 1, "kind": "auto-motion", "rendered": [], "reused": []}
+    files = params["files"]
+    for index, spec in enumerate(files):
+        target = production.local_file(folder, spec["name"])
+        if target.is_file():
+            report["reused"].append(spec["name"])
+            continue
+        progress(index, len(files), "Rendering " + spec["name"])
+        with tempfile.TemporaryDirectory() as work:
+            work = Path(work)
+            if spec["name"].endswith(".wav"):
+                temp, timing = work / "cue.wav", None
+                v9_media.sound([{"kind": spec["kind"], "at": 0, "duration": spec["seconds"], "pan": 0, "gain": .8}],
+                               spec["seconds"] + .05, 7, temp)
+            else:
+                (work / "index.html").write_text(composition(spec), encoding="utf-8")
+                temp = work / "graphic.webm"
+                timing = local_engines.hyperframes_render(work, temp, fmt="webm", fps=30)
+            if target.exists():
+                continue
+            shutil.move(str(temp), str(target))
+        report["rendered"].append({"name": spec["name"], **({"render": timing} if timing else {})})
+    with out.open("x", encoding="utf-8") as handle:
+        json.dump(report, handle, indent=2)

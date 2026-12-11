@@ -27,7 +27,7 @@ Every saved edit becomes a new revision, and the previous one is archived in the
 
 A personal style captures how your edited videos feel, and you can reuse it in any project. Styles are stored in `.local-runtime/auto-styles`, outside Git.
 
-1. Import two or more reference videos that you own or may use into a project. In **5. Personal editing styles**, tick them and choose your right to use them.
+1. Import two or more reference videos that you own or may use into a project. In **6. Personal editing styles**, tick them and choose your right to use them.
 2. Choose **Measure references**. FFmpeg measures:
    - visual cuts per minute and mean shot length, from the frame difference at 2 fps over the first 120 s;
    - the pauses left between phrases, using `silencedetect` at −35 dB for 0.1 s;
@@ -45,6 +45,20 @@ A personal style captures how your edited videos feel, and you can reuse it in a
 Every change makes a new revision and archives the previous one. **Version history** lists the reasons, and **Roll back** restores an older revision as a new one. **Download guide** saves the style as Markdown with name and description front matter. You can use it as a reusable editing skill or share it with an assistant.
 
 ![Personal style measured from references, with its guide and version history](v10.1/screenshots/auto-styles.png)
+
+## Motion and sound
+
+Motion is driven by the words you choose. Select words in the transcript to emphasize them, then set the options in **4. Motion and sound**:
+
+- **Keyword zooms** push in up to 1.3× on a subject point you set (across and down, as a percentage). Each zoom ramps in and out over 0.25 s, and zooms are at least the gap you choose apart (3 s by default). Frames outside a zoom are untouched.
+- **Animated keyword cards** pop the word in a highlight card for 1.2 s. There are at most six, placed opposite the captions and after the opening heading.
+- **Opening heading** builds in word by word. **Use opening sentence** copies the speaker's first sentence. **Suggest with local model** asks Qwen for a hook and rejects it if any content word or number does not appear in the transcript. Words you type yourself that are not in the transcript are listed, so you can check that you can support them.
+- **Sound cues** place a whoosh on each zoom, a pop on each card and an impact on the heading, at most 12, each with its reason.
+- **Master loudness** normalizes the final mix to −14 LUFS with a −1.5 dBTP ceiling.
+
+**Why each effect is placed** lists every event with its output and source times. **Render motion graphics** renders the cards and heading with HyperFrames as transparent WebM, plus the cue WAVs, into the project's assets, where Video Editor can also use them. Unchanged graphics are reused. The final export waits until every graphic is rendered. Cancelling the job stops HyperFrames and Chrome.
+
+![Motion and sound with emphasized words, a heading checked against the transcript, and effect options](v10.1/screenshots/auto-editor-motion.png)
 
 ## Install the local engines
 
@@ -67,7 +81,7 @@ The `whisper-model` command downloads the pinned model revision. It writes the a
 | `Systran/faster-whisper-small` | revision `536b066` | MIT | Speech model, 464 MB |
 | NVIDIA cuBLAS / cuDNN wheels (optional) | 12.9 / 9.29 | NVIDIA licence | GPU transcription |
 | yt-dlp | 2026.12.6 | Unlicense | Authorized reference download |
-| HyperFrames | 0.10.35 | Apache-2.0 | HTML motion graphics rendering (used in a later slice) |
+| HyperFrames | 0.10.35 | Apache-2.0 | Kinetic headings and keyword cards with alpha |
 
 Studio fixes a stale Windows process `PATH` itself, so it finds FFmpeg and Node.js even when they were installed after the terminal opened.
 
@@ -126,6 +140,8 @@ HyperFrames rendered a 2-second 1080 × 1920 alpha WebM in 22.9 s with two worke
 | Exports | Both 1080 × 1920 H.264/AAC with no clipped words. Renders took 17.3 s without the style and 37.3 s with it, which includes GPU contention after the model run. |
 | Feedback and reuse | Approved feedback saved `keep_pause 0.30 → 0.40` and `captions.size 72 → 90` as revision 2. A third project applied revision 2, and rolling back restored revision 1's parameters as revision 3. |
 
+**Motion.** The browser run emphasized "minutes." and "take" and used the opening sentence as the heading. That gave one zoom (the two words were under 3 s apart), two cards, four cues and the heading. HyperFrames rendered the graphics, and the final 1080 × 1920 export measured within 1.5 LU of −14 LUFS. In a frame review, the heading builds in over the first 2.5 s, the cards sit in the upper band and the captions stay readable. Three Qwen 3 4B hook requests took about 10 s each, and every word was in the transcript. A cancelled motion job left no HyperFrames or headless Chrome process and no partial file.
+
 Reproduce the browser workflow with `npm.cmd test --prefix studio-web -- auto-editor`. Run the full local acceptance with `.\.venv\Scripts\python.exe tests\acceptance_auto_editor.py` and `tests\acceptance_auto_styles.py`. The style run needs `STUDIO_LOCAL_INFERENCE=1` and Ollama with cloud disabled.
 
 ## Limitations
@@ -135,4 +151,4 @@ Reproduce the browser workflow with `npm.cmd test --prefix studio-web -- auto-ed
 - The requirement note is stored with the edit but not interpreted.
 - Caption placement in a style comes from the vision model's inference, not from pixel-level text detection. In the acceptance run Gemma placed the burned-in text correctly, but an earlier prompt answered "none". Check it in the guide.
 - Cut frequency is measured and shown, but cuts in a talking-head edit come only from pauses and retakes. The cut rate does not add cuts by itself.
-- Motion graphics, B-roll, zooms, sound effects and hook rewriting are not implemented yet. See the [capability ledger](v10.1/status.md#auto-video-editor) and the [plan](v10.1/auto-editor-plan.md).
+- B-roll placement, authorized website screenshots, keyframe snapshots and timestamp-specific revisions are not implemented yet. See the [capability ledger](v10.1/status.md#auto-video-editor) and the [plan](v10.1/auto-editor-plan.md).

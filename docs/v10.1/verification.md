@@ -55,6 +55,18 @@ These checks follow the [consolidated plan](auto-editor-plan.md). The fixture is
 
 Chrome measured references, created and rolled back a style, passed axe, and applied the style in a second project. This browser test needs only FFmpeg, so it also runs on CI. [Style guide and history](screenshots/auto-styles.png)
 
+**Slice 3, motion and sound.** The verified scope is listed here; B-roll, screenshots, snapshots and timestamp revisions remain open:
+
+- Python tests checked that zoom frames change only inside their event.
+- Mastered output measured within 1.5 LU of −14 LUFS.
+- A VP9 alpha WebM overlay kept its transparency.
+- A real HyperFrames render produced a transparent keyword card.
+- Motion must be rendered before export, and the hook guard rejects added numbers and claims.
+- Chrome selected keywords, took the heading from the transcript, rendered the HyperFrames graphics and cues, passed axe, and exported a mastered vertical MP4.
+- A cancelled motion job left no renderer processes.
+
+[Motion and sound](screenshots/auto-editor-motion.png)
+
 CI runs on Ubuntu without the transcription engine. There it checks the planner, captions, rotation, API guards and the browser path for when the engine is not ready. The GPU acceptance script `tests/acceptance_auto_editor.py` runs only locally.
 
 ## Reproduction

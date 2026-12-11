@@ -27,6 +27,7 @@ import social_tools
 import studio
 import video_tools
 import auto_editor
+import auto_motion
 import auto_styles
 import local_engines
 
@@ -40,9 +41,9 @@ SUFFIXES = {**production.EXT, "timeline": {".mp4"}, "motion": {".mp4"}, "master"
             "subtitle": {".srt", ".vtt"}, "sound-cues": {".wav"}, "workflow": {".json"},
             "graphic": {".svg", ".png", ".jpg", ".jpeg", ".webp"}, "storyboard": {".svg"}, "chart": {".svg", ".png"},
             "project-bundle": {".zip"}, "local-image": {".png"}, "speech": {".wav"}, "transcribe": {".srt", ".vtt"},
-            "auto-analyze": {".json"}, "acquire-reference": {".mp4"}, "style-measure": {".json"}}
+            "auto-analyze": {".json"}, "acquire-reference": {".mp4"}, "style-measure": {".json"}, "auto-motion": {".json"}}
 TOOLS.update({name: ("ffmpeg", "ffprobe") for name in ("range-preview", "reference-analysis", "audio-trim", "local-image")})
-TOOLS.update({"speech": ("piper", "ffprobe"), "transcribe": ("whisper-cli", "ffmpeg"), "auto-analyze": ("ffmpeg", "ffprobe"), "acquire-reference": ("ffmpeg", "ffprobe"), "style-measure": ("ffmpeg", "ffprobe")})
+TOOLS.update({"speech": ("piper", "ffprobe"), "transcribe": ("whisper-cli", "ffmpeg"), "auto-analyze": ("ffmpeg", "ffprobe"), "acquire-reference": ("ffmpeg", "ffprobe"), "style-measure": ("ffmpeg", "ffprobe"), "auto-motion": ("ffmpeg", "ffprobe")})
 MODEL_ENV = {"speech": "STUDIO_PIPER_MODEL", "transcribe": "STUDIO_WHISPER_MODEL"}
 
 
@@ -93,6 +94,8 @@ def run_render(project, spec, stage):
         execution.transcribe(project, params["source"], configured_model(operation), stage, language=params["language"])
     elif operation == "auto-analyze":
         auto_editor.analyze(project, params, out, progress)
+    elif operation == "auto-motion":
+        auto_motion.render(project, params, out, progress)
     elif operation == "style-measure":
         auto_styles.measure(project, params, out, progress)
     elif operation == "acquire-reference":

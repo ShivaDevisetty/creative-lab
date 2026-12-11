@@ -123,6 +123,23 @@ class CaptionOptions(Model):
     margin: int = Field(default=360, ge=0, le=1500)
 
 
+class ZoomEvent(Model):
+    start: float = Field(ge=0, le=600)
+    end: float = Field(gt=0, le=600)
+    scale: float = Field(default=1.12, ge=1, le=1.3)
+    reason: str = Field(default="", max_length=200)
+
+
+class Zoom(Model):
+    anchor_x: float = Field(default=.5, ge=0, le=1)
+    anchor_y: float = Field(default=.4, ge=0, le=1)
+    events: list[ZoomEvent] = Field(default_factory=list, max_length=40)
+
+
+class Master(Model):
+    lufs: float = Field(default=-14, ge=-24, le=-9)
+
+
 class Timeline(Model):
     version: Literal[1] = 1
     width: int = Field(default=1080, ge=64, le=3840, multiple_of=2)
@@ -137,12 +154,15 @@ class Timeline(Model):
     caption_style: Literal["plain", "animated", "word"] = "plain"
     caption_options: CaptionOptions | None = None
     grade: auto_editor.Grade | None = None
+    zoom: Zoom | None = None
+    master: Master | None = None
 
     @model_serializer(mode="wrap")
-    def omit_empty_grade(self, handler):
+    def omit_unused_finishing(self, handler):
         data = handler(self)
-        if data.get("grade") is None:
-            data.pop("grade", None)
+        for key in ("grade", "zoom", "master"):
+            if data.get(key) is None:
+                data.pop(key, None)
         return data
 
 
@@ -858,6 +878,8 @@ def create_app(database=None):
         if old["spec"]["operation"] == "auto-analyze":
             source = old["spec"]["params"]["source"]
             return queue().submit(old["project"], old["spec"], verify=lambda: execution.src(old["project"], source))
+        if old["spec"]["operation"] == "auto-motion":
+            return queue().submit(old["project"], old["spec"])
         if old["spec"]["operation"] == "style-measure":
             names = old["spec"]["params"]["references"]
             return queue().submit(old["project"], old["spec"], verify=lambda: [execution.src(old["project"], n) for n in names])

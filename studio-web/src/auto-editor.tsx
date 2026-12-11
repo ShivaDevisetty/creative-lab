@@ -12,12 +12,15 @@ type Settings = {
   remove_retakes: boolean; remove_stutters: boolean; remove_fillers: boolean; width: number; height: number; fps: number;
   framing: 'fill' | 'fit'; rotate: 0 | 90 | 180 | 270; captions: Captions;
 };
+type Motion = { emphasis: number[]; zoom: boolean; zoom_scale: number; anchor_x: number; anchor_y: number; min_gap: number; cards: boolean; heading: string; heading_seconds: number; sfx: boolean; master: boolean };
+type MotionEvent = { start?: number; at?: number; reason: string };
+type MotionPlan = { zooms: MotionEvent[]; cards: MotionEvent[]; sounds: (MotionEvent & { kind: string })[]; heading: (MotionEvent & { unsupported_words: string[] }) | null; files: { name: string }[]; missing: { name: string }[] };
 type Edit = { version: 1; source: string; analysis: string; requirement: string; settings: Settings; decisions: Record<string, boolean>; protected: Range[]; manual_cuts: Range[]; approved_revision: number | null;
-  style: { slug: string; revision: number } | null; grade: { brightness: number; contrast: number; saturation: number } | null };
+  style: { slug: string; revision: number } | null; grade: { brightness: number; contrast: number; saturation: number } | null; motion: Motion };
 type Stored = { revision: number; edit: Edit };
 type Suggestion = { id: string; kind: string; action: string; start: number; end: number; words: number[]; evidence: Record<string, unknown> };
 type Plan = {
-  plan: { keeps: [number, number][]; removed_words: number[]; clipped_words: string[]; source_seconds: number; output_seconds: number };
+  plan: { keeps: [number, number][]; removed_words: number[]; clipped_words: string[]; source_seconds: number; output_seconds: number; motion: MotionPlan };
   suggestions: Suggestion[]; orientation: { display: [number, number]; orientation: string; rotation_metadata: number; autorotated: boolean };
   engine: { device: string; language: string; language_probability: number; model: string; timing: { transcribe_seconds: number } };
 };
@@ -33,6 +36,7 @@ const pacing = {
 } as const;
 const outputs = { '1080x1920': 'Vertical 1080×1920', '1920x1080': 'Landscape 1920×1080', '1080x1080': 'Square 1080×1080' } as const;
 const seconds = (value: number) => value.toFixed(2) + 's';
+const count = (value: number, noun: string) => `${value} ${noun}${value === 1 ? '' : 's'}`;
 const kinds: Record<string, string> = { retake: 'Retake', stutter: 'Repeated words', filler: 'Filler', unheard: 'Unheard word', pause: 'Long pause' };
 
 function describe(row: Suggestion) {
@@ -54,6 +58,8 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
   const [protect, setProtect] = useState({ start: 0, end: 1 });
   const [analysisJob, setAnalysisJob] = useState('');
   const [feedback, setFeedback] = useState({ style: '', note: '' });
+  const [motionJob, setMotionJob] = useState('');
+  const [hookNote, setHookNote] = useState('');
   const styles = useResource<StyleSummary[]>('/auto-styles');
   const action = useProductionAction();
   const jobs = useQueue(store => store.jobs);
@@ -63,6 +69,7 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
     if (stored.data && !edit) { setEdit(stored.data.edit); setRevision(stored.data.revision); }
   }, [stored.data, edit]);
 
+  const motionStatus = jobs.find(job => job.id === motionJob)?.status;  // re-plan when rendered graphics appear
   const report = useResource<Report>(edit?.analysis ? projectPath(slug) + '/files/exports/' + encodeURIComponent(edit.analysis) : null);
 
   useEffect(() => {
@@ -73,7 +80,7 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
         .catch(error => setPlanError((error as Error).message));
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [edit, revision, url]);
+  }, [edit, revision, url, motionStatus]);
 
   const analysis = jobs.find(job => job.id === analysisJob);
   useEffect(() => {
@@ -92,6 +99,14 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
   function change(update: Partial<Edit>) { setEdit(current => current && ({ ...current, ...update })); setDirty(true); }
   function settings(update: Partial<Settings>) { change({ settings: { ...s, ...update } }); }
   function captions(update: Partial<Captions>) { settings({ captions: { ...s.captions, ...update } }); }
+  function motion(update: Partial<Motion>) { change({ motion: { ...edit!.motion, ...update } }); }
+  async function hook(model: boolean) {
+    const base = dirty ? await save() : { revision };
+    const result = await api<{ hook: string; source: string; unsupported_words: string[] }>(url + '/hook', 'POST', { revision: base?.revision ?? revision, model });
+    if (result.unsupported_words.length) { setHookNote(`Rejected “${result.hook}”: it adds words the speaker did not say (${result.unsupported_words.join(', ')}).`); return; }
+    motion({ heading: result.hook.slice(0, 80) });
+    setHookNote(`Suggested from the ${result.source}; every word is in the transcript.`);
+  }
   async function save(extra: Partial<Edit> = {}) {
     if (!edit) return;
     const result = await api<Stored>(url, 'PUT', { revision, edit: { ...edit, ...extra } });
@@ -208,7 +223,9 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
           <h3>Transcript</h3>
           {report.data && <p className="auto-transcript">{report.data.words.map(word =>
             removed.has(word.i) ? <s key={word.i} title={'Removed ' + seconds(word.start)}>{word.word} </s>
-              : <span key={word.i} title={seconds(word.start)}>{word.word} </span>)}</p>}
+              : <button type="button" key={word.i} className="auto-word" aria-pressed={edit.motion.emphasis.includes(word.i)} title={seconds(word.start) + ' · emphasize for motion'}
+                onClick={() => motion({ emphasis: edit.motion.emphasis.includes(word.i) ? edit.motion.emphasis.filter(i => i !== word.i) : [...edit.motion.emphasis, word.i].slice(-40) })}>{word.word}</button>)}</p>}
+          <p className="muted">Select words to emphasize them with zooms, keyword cards and sound cues.</p>
           <h3>Protected ranges</h3>
           <p className="muted">Pauses and silent footage inside a protected range are never cut.</p>
           {edit.protected.map((range, index) => <div key={index} className="actions">
@@ -243,8 +260,41 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
           onChange={event => captions({ uppercase: event.target.checked })} />Uppercase captions</label>
       </section>
 
+      <section className="panel stack compact" aria-labelledby="auto-motion">
+        <h2 id="auto-motion">4. Motion and sound</h2>
+        <Field label="Opening heading"><input value={edit.motion.heading} maxLength={80} onChange={event => motion({ heading: event.target.value })} /></Field>
+        <div className="actions">
+          <Button disabled={!plan || !!action.busy} onClick={() => void action.run('hook', () => hook(false))}>Use opening sentence</Button>
+          <Button disabled={!plan || !!action.busy} busy={action.busy === 'hook-model'} onClick={() => void action.run('hook-model', () => hook(true))}>Suggest with local model</Button>
+        </div>
+        {hookNote && <p className="muted">{hookNote}</p>}
+        {plan?.plan.motion.heading?.unsupported_words.length ? <p className="muted">Heading words not in the transcript: {plan.plan.motion.heading.unsupported_words.join(', ')}. Check that you can support them.</p> : null}
+        <fieldset className="production-files"><legend>Effects on emphasized words</legend>
+          {([['zoom', 'Keyword zooms'], ['cards', 'Animated keyword cards'], ['sfx', 'Sound cues on zooms, cards and heading'], ['master', 'Master loudness to −14 LUFS']] as const).map(([key, label]) =>
+            <label key={key} className="check-label"><input type="checkbox" checked={edit.motion[key]} onChange={event => motion({ [key]: event.target.checked } as Partial<Motion>)} />{label}</label>)}
+        </fieldset>
+        <div className="field-pair">
+          <Field label="Zoom amount (×)"><input type="number" min="1.02" max="1.3" step=".02" value={edit.motion.zoom_scale} onChange={event => motion({ zoom_scale: Number(event.target.value) })} /></Field>
+          <Field label="Seconds between zooms"><input type="number" min="1" max="30" step=".5" value={edit.motion.min_gap} onChange={event => motion({ min_gap: Number(event.target.value) })} /></Field>
+          <Field label="Subject across (%)"><input type="number" min="0" max="100" value={Math.round(edit.motion.anchor_x * 100)} onChange={event => motion({ anchor_x: Number(event.target.value) / 100 })} /></Field>
+          <Field label="Subject down (%)"><input type="number" min="0" max="100" value={Math.round(edit.motion.anchor_y * 100)} onChange={event => motion({ anchor_y: Number(event.target.value) / 100 })} /></Field>
+        </div>
+        <p className="muted">Zooms centre on the subject point, so keep it on the speaker's face. Keyword cards appear opposite the captions.</p>
+        {plan && <>
+          <p>{count(plan.plan.motion.zooms.length, 'zoom')} · {count(plan.plan.motion.cards.length, 'card')} · {count(plan.plan.motion.sounds.length, 'sound cue')}
+            {plan.plan.motion.heading ? ' · opening heading' : ''}{plan.plan.motion.missing.length ? ` · ${plan.plan.motion.missing.length} to render` : ''}</p>
+          {plan.plan.motion.files.length > 0 && <details><summary>Why each effect is placed</summary><ul>
+            {[...plan.plan.motion.zooms, ...plan.plan.motion.cards, ...plan.plan.motion.sounds].map((row, index) => <li key={index}>{row.reason}</li>)}</ul></details>}
+          {plan.plan.motion.missing.length > 0 && <div><Button disabled={dirty || !!action.busy} busy={action.busy === 'motion'} onClick={() => void action.run('motion', async () => {
+            const job = await api<{ id: string }>(url + '/motion', 'POST', { revision, output: `auto-motion-r${revision}-${Date.now() % 100000}.json` });
+            setMotionJob(job.id);
+            notify('Motion graphics queued');
+          })}>Render motion graphics</Button></div>}
+        </>}
+      </section>
+
       <section className="panel stack compact" aria-labelledby="auto-render">
-        <h2 id="auto-render">4. Preview, approve and export</h2>
+        <h2 id="auto-render">5. Preview, approve and export</h2>
         {dirty && <p className="muted">Save the edit before previewing or approving it.</p>}
         <div className="actions">
           <Button disabled={!plan || dirty || !!action.busy} busy={action.busy === 'preview'} onClick={() => void action.run('preview', async () => {
@@ -261,7 +311,8 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
             await save({ approved_revision: event.target.checked ? revision + 1 : null });
             notify(event.target.checked ? 'Edit plan approved' : 'Approval withdrawn');
           })} />I reviewed this plan and approve the final export</label>
-        <div><Button variant="primary" disabled={!approved || !!action.busy} busy={action.busy === 'final'}
+        {!!plan?.plan.motion.missing.length && <p className="muted">Render the motion graphics before the final export.</p>}
+        <div><Button variant="primary" disabled={!approved || !!action.busy || !!plan?.plan.motion.missing.length} busy={action.busy === 'final'}
           onClick={() => void action.run('final', async () => {
             await api(url + '/render', 'POST', { revision, output: `auto-final-r${revision}-${Date.now() % 100000}.mp4` });
             notify('Final export queued');
@@ -285,6 +336,6 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
       </section>
     </div>
     <StyleStudio slug={slug} names={names} styles={styles} />
-    <FinishingJobs slug={slug} operations={['range-preview', 'timeline']} title="Preview and export jobs" />
+    <FinishingJobs slug={slug} operations={['range-preview', 'timeline', 'auto-motion']} title="Preview and export jobs" />
   </div>;
 }

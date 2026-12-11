@@ -109,7 +109,9 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
             filters.append(f"[{i}:a:0]aresample=48000,aformat=channel_layouts=stereo,volume={gain},adelay={delay}:all=1,apad,atrim=duration={duration}[a{i}]")
             audio.append(f"[a{i}]")
         if audio:
-            filters.append("".join(audio)+f"amix=inputs={len(audio)}:duration=longest:normalize=0,alimiter=limit=0.95[aout]")
+            master = manifest.get("master")
+            loud = f"loudnorm=I={number(master['lufs'],-24,-9)}:TP=-1.5:LRA=11,aresample=48000," if master else ""
+            filters.append("".join(audio)+f"amix=inputs={len(audio)}:duration=longest:normalize=0,{loud}alimiter=limit=0.95[aout]")
         video = "[0:v]"
         if looks[look]:
             filters.append(f"{video}{looks[look]}[grade]")
@@ -119,6 +121,20 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
             filters.append(f"{video}eq=brightness={number(g['brightness'],-.3,.3)}:contrast={number(g['contrast'],.5,2)}"
                            f":saturation={number(g['saturation'],0,3)}[eq]")
             video = "[eq]"
+        zoom = manifest.get("zoom")
+        if zoom and zoom.get("events"):
+            if len(zoom["events"]) > 40:
+                raise ValueError("Use at most 40 zoom events")
+            ax, ay = number(zoom["anchor_x"], 0, 1), number(zoom["anchor_y"], 0, 1)
+            terms = []
+            for event in zoom["events"]:
+                a, b = number(event["start"], 0, duration), number(event["end"], 0, duration)
+                ramp = min(.25, (b - a) / 2)
+                if b - a < .2:
+                    raise ValueError("Zoom events need at least 0.2 seconds")
+                terms.append(f"{number(event['scale'], 1, 1.3) - 1:.4f}*between(it,{a:.3f},{b:.3f})*min(1,min((it-{a:.3f})/{ramp:.3f},({b:.3f}-it)/{ramp:.3f}))")
+            filters.append(f"{video}zoompan=z='1+{'+'.join(terms)}':x='(iw-iw/zoom)*{ax}':y='(ih-ih/zoom)*{ay}':d=1:s={w}x{h}:fps={fps}[zoomed]")
+            video = "[zoomed]"
         overlays = manifest.get("overlays", [])
         if len(overlays) > 8:
             raise ValueError("Use at most eight overlay layers")
@@ -132,6 +148,8 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
             seconds = number(overlay["duration"], .2, duration)
             if begin + seconds > duration + .001:
                 raise ValueError("Overlay extends beyond the composition")
+            if path.suffix.lower() == ".webm" and any(row.get("codec_name") == "vp9" for row in probe(path)["streams"]):
+                args += ["-c:v", "libvpx-vp9"]  # the native VP9 decoder drops the alpha channel
             args += media_input(path)
             alpha = number(overlay.get("opacity", 1), 0, 1)
             filters.append(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,format=yuva420p,"

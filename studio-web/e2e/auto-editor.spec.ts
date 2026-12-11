@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createReadStream, mkdirSync, writeFileSync } from 'node:fs';
 import type { Job } from '../src/data';
 
@@ -72,6 +72,19 @@ test('Auto Video Editor analyzes footage, explains cuts and exports an approved 
   await axe();
   await screenshot('auto-editor-plan');
 
+  // Motion: emphasize two words, take the heading from the opening sentence, render HyperFrames graphics and cues.
+  await page.getByRole('button', { name: 'minutes.', exact: true }).click();
+  await page.getByRole('button', { name: 'take', exact: true }).click();
+  await page.getByRole('button', { name: 'Use opening sentence' }).click();
+  await expect(page.getByLabel('Opening heading')).toHaveValue('Most people edit their videos the slow way');
+  await page.getByRole('button', { name: 'Save edit' }).click();
+  await expect(page.getByText(/\d zooms? · 2 cards · \d+ sound cues · opening heading · \d+ to render/)).toBeVisible();
+  await page.getByRole('button', { name: 'Render motion graphics' }).click();
+  await expect(page.getByText(/\d zooms? · 2 cards · \d+ sound cues · opening heading$/)).toBeVisible({ timeout: 300_000 });
+  await page.getByRole('heading', { name: '4. Motion and sound' }).scrollIntoViewIfNeeded();
+  await axe();
+  await screenshot('auto-editor-motion');
+
   await page.getByRole('button', { name: 'Render 8-second preview' }).click();
   const approve = page.getByLabel('I reviewed this plan and approve the final export');
   await expect(approve).toBeEnabled();
@@ -96,6 +109,9 @@ test('Auto Video Editor analyzes footage, explains cuts and exports an approved 
   expect([video.width, video.height, video.codec_name]).toEqual([1080, 1920, 'h264']);
   expect(probe.streams.some((s: { codec_type: string; codec_name: string }) => s.codec_type === 'audio' && s.codec_name === 'aac')).toBeTruthy();
   writeFileSync(info.outputPath('auto-editor-ffprobe.json'), JSON.stringify(probe, null, 2));
+  const ebur = spawnSync('ffmpeg', ['-nostdin', '-hide_banner', '-i', file, '-af', 'ebur128', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
+  const integrated = Number([...ebur.matchAll(/I:\s+(-?[\d.]+) LUFS/g)].at(-1)?.[1]);
+  expect(Math.abs(integrated + 14)).toBeLessThan(1.5);  // mastered to -14 LUFS
   await page.getByRole('button', { name: 'Open result' }).first().click();
   await expect(page.locator('video.v101-media').last()).toBeVisible();
   await screenshot('auto-editor-export');

@@ -28,3 +28,6 @@
 .auto-transcript { line-height: 1.8; max-height: 240px; overflow: auto; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); }
 .auto-transcript s { color: var(--muted); }
 .auto-guide { white-space: pre-wrap; max-height: 24rem; overflow: auto; font-size: .85rem; }
+.auto-word { all: unset; cursor: pointer; border-radius: 4px; padding: 0 .12em; margin-right: .2em; }
+.auto-word:focus-visible { outline: 2px solid var(--primary); }
+.auto-word[aria-pressed="true"] { background: var(--primary); color: var(--accent-ink); }
