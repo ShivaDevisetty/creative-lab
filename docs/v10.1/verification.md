@@ -27,7 +27,9 @@ The Windows verification used Python 3.14.7, Node.js 26.9.0, Chrome 158.0.8127.1
 
 The local Python suite passed 52 tests. The portable Chrome run passed all six applicable workflows. The separate Ollama run passed both configuration and installed-model tests.
 
-## Auto Video Editor (slices 0 and 1)
+## Auto Video Editor Preview (slices 0–3)
+
+Every result in this section comes from synthetic fixtures. Real talking-head footage has not been tested, so that acceptance is still pending.
 
 These checks follow the [consolidated plan](auto-editor-plan.md). The fixture is a 32.6-second Windows System.Speech voice over a synthetic test card, with a deliberately restarted sentence. Its source text is the reference transcript, and its speech events give the reference word times.
 

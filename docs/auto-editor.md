@@ -1,6 +1,10 @@
-# Auto Video Editor
+# Auto Video Editor Preview
 
-Auto Video Editor turns raw talking-head footage into an edited, captioned MP4. It transcribes the speech locally, suggests the cuts with evidence, and lets you review every cut before you render. Nothing is uploaded, and the final export needs your explicit approval.
+Auto Video Editor turns raw talking-head footage into an edited, captioned MP4. It transcribes speech locally, suggests cuts with evidence, and lets you review every cut before you render. Nothing is uploaded, and the final export needs your explicit approval.
+
+This is a **preview**, not a fully autonomous editor. You choose the emphasized words, the subject point and the approvals, and some planned capabilities are still open (see [Limitations](#limitations)).
+
+> **Verification scope.** All results on this page come from **synthetic fixtures**: Windows System.Speech voices over generated test cards, with a known script and known word timings. **Real talking-head footage has not yet been tested.** Accuracy on human speech, accents, noisy rooms, real faces and real edited references is still pending.
 
 ![Auto Video Editor plan review with a detected retake](v10.1/screenshots/auto-editor-plan.png)
 
@@ -111,7 +115,7 @@ The upstream agent skills are copied into `.agents/skills` without their scripts
 
 Use synthetic or licensed fixtures for development and CI. Use personal footage only for local acceptance testing that you authorize. Footage, references, transcripts, analyses, screenshots of private media and renders stay in the project folder and `.local-runtime`, which are both outside Git. The CI artifact patterns in `.github/workflows/tests.yml` upload only screenshots, probes and named media made from the synthetic browser fixtures. No analysis or transcript JSON is uploaded, and the GPU acceptance evidence stays in `.local-runtime/evidence`. The screenshots in this guide show a synthetic test card and voice.
 
-## Measured results
+## Measured results (synthetic fixtures only)
 
 These results come from the Windows machine with an RTX 4050 Laptop GPU (6 GB), on a 32.6-second synthetic fixture: a System.Speech voice over a test card, with an intentional restarted sentence.
 

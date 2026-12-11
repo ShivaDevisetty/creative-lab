@@ -14,8 +14,6 @@ Creative Lab is a local-first studio for assembling creative briefs, graphics, s
 
 ![Finishing Studio with rendered chroma-key and composite jobs](docs/v10.1/screenshots/v101-finishing.png)
 
-![Auto Video Editor reviewing a detected retake with transcript evidence](docs/v10.1/screenshots/auto-editor-plan.png)
-
 ## Creative studios
 
 | Studio | Use it for |
@@ -26,7 +24,7 @@ Creative Lab is a local-first studio for assembling creative briefs, graphics, s
 | Finishing Studio | Render keyed PNG and WebM, composite over an imported background, test 2D plate motion, and measure loudness and quiet intervals. |
 | Story Audit | Import comparable local analytics, inspect transcript evidence, and save script revisions. |
 | Image and Logo | Compose text, shapes and image layers. Resize assets, create geometric logo starters, and export SVG or raster files. |
-| Auto Video Editor | Transcribe talking-head footage locally, review suggested retake, filler and pause cuts with evidence, add word-by-word captions, apply personal editing styles measured from your own references, add keyword zooms, HyperFrames headings and cards with sound cues, and export an approved, loudness-mastered vertical MP4. [Guide](docs/auto-editor.md) |
+| Auto Video Editor (preview) | Transcribe talking-head footage locally, review suggested retake, filler and pause cuts with evidence, add word-by-word captions, apply personal editing styles measured from your own references, add keyword zooms, HyperFrames headings and cards with sound cues, and export an approved, loudness-mastered vertical MP4. [Guide](docs/auto-editor.md) |
 | Video Editor | Sequence and trim clips, split at the playhead, add separate audio tracks and timed captions, then render a frame range or the full composition. Import and export SRT or VTT. |
 | Motion Graphics | Preview bundled motion styles and render procedural scenes locally. |
 | Audio Studio | Inspect decoded WaveSurfer waveforms, trim and master audio, extract audio from video, and render seeded sound cues. Optional reviewed local speech tools add narration and segment transcription. |
@@ -37,6 +35,50 @@ Creative Lab is a local-first studio for assembling creative briefs, graphics, s
 | AI Workflow Studio | Build a React Flow diagram of validated reference analysis, waveform measurements or optional local text steps. |
 
 The local planner identifies supported deliverables and proposes compatible tools using capability rules. Its measured reference analysis uses FFmpeg. You can generate four playable reels, compare their edits and looks, and open a compatible version in Video Editor. Advanced editors, automatic beat alignment, avatar and lip sync and local generative video remain open. [Implementation status](docs/v10/status.md)
+
+## Auto Video Editor Preview
+
+**Studios → Auto Video Editor** edits talking-head footage locally:
+
+- It transcribes each word with Faster Whisper.
+- It removes long pauses, restarted takes, stutters and filler words, and shows the evidence for each cut.
+- It adds word-by-word captions, personal editing styles measured from your own references, keyword zooms, HyperFrames headings and cards, and sound cues.
+- It masters loudness to −14 LUFS and exports an approved vertical MP4.
+
+Every cut is a suggestion that you can switch off, and the final export needs your approval.
+
+![Auto Video Editor reviewing a detected retake with transcript evidence](docs/v10.1/screenshots/auto-editor-plan.png)
+
+[Motion and sound](docs/v10.1/screenshots/auto-editor-motion.png) · [Personal styles](docs/v10.1/screenshots/auto-styles.png) · [Approved export](docs/v10.1/screenshots/auto-editor-export.png) · [Full guide](docs/auto-editor.md)
+
+**Install the local engines** (once, into `.local-runtime`, outside Git):
+
+```powershell
+.\.venv\Scripts\python.exe setup_manager.py install-faster-whisper --cuda   # omit --cuda for CPU only
+.\.venv\Scripts\python.exe setup_manager.py whisper-model --approve-as "Your Name"
+.\.venv\Scripts\python.exe setup_manager.py install-hyperframes            # Node.js 22.19+ and Chrome
+.\.venv\Scripts\python.exe setup_manager.py install-yt-dlp                 # optional reference downloads
+.\.venv\Scripts\python.exe studio_doctor.py --providers
+```
+
+**Use it.**
+
+1. Import footage in **Asset Library**, open **Auto Video Editor** and choose **Analyze footage**.
+2. Review the suggested cuts and the struck-through transcript. Select words to emphasize, and set captions and motion.
+3. Choose **Save edit**, then **Render motion graphics** if you use them, then **Render 8-second preview**.
+4. Approve the plan, then choose **Export final MP4**.
+
+**Verification scope.** All measurements come from synthetic fixtures with a known script: 1.6% word error rate, 96.7% of word starts within 150 ms, no clipped words, a valid 1080 × 1920 H.264/AAC export and −14 LUFS mastering. **Real talking-head footage has not yet been tested.**
+
+**Current limitations.**
+
+- You choose the emphasized words and the zoom point; there is no face tracking yet.
+- The creative requirement is stored but not yet interpreted.
+- Caption placement in a style is inferred by Gemma.
+- B-roll, website screenshots, keyframe snapshots and timestamp revisions are open.
+- Avatars, lip sync, voice cloning and generative video stay deferred.
+
+See the [ledger](docs/v10.1/status.md#auto-video-editor).
 
 ## Install and start on Windows
 
@@ -52,7 +94,7 @@ npm.cmd run build --prefix studio-web
 .\.venv\Scripts\python.exe studio_api.py
 ```
 
-For Auto Video Editor, install the pinned local engines with `setup_manager.py` as described in the [Auto Video Editor guide](docs/auto-editor.md#install-the-local-engines).
+For Auto Video Editor engines, see [Auto Video Editor Preview](#auto-video-editor-preview).
 
 Open [Studio](http://127.0.0.1:8765/). Press **Ctrl+C** in the server terminal to stop it. To restart, run the last command again. On macOS or Linux, use `.venv/bin/python` and `npm`.
 
