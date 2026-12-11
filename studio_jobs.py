@@ -17,6 +17,7 @@ import execution
 import local_providers
 import ollama_inference as inference
 import studio_documents
+import studio_finishing
 import studio_production_media
 import v9_media
 import zipfile
@@ -94,6 +95,14 @@ def run_render(project, spec, stage):
         studio_production_media.verify_snapshot(project, params["sources"])
         config = inference.Settings.model_validate(params["ollama"]) if params.get("ollama") else None
         studio_production_media.analyze_references(project, params["names"], out, progress, vision=params.get("vision"), config=config)
+    elif operation in studio_finishing.OPERATIONS:
+        studio_finishing.verify_sources(project, params["sources"])
+        if operation == "film-v101":
+            execution.timeline(project, params["timeline"], stage, progress=progress)
+        else:
+            render_finish = {"key-v101": studio_finishing.key_media, "levels-v101": studio_finishing.levels,
+                             "camera-v101": studio_finishing.camera_test, "composite-v101": studio_finishing.composite}[operation]
+            render_finish(project, params, out, progress)
     elif operation == "local-image":
         with inference.device() as device:
             if inference.offline():
@@ -136,7 +145,7 @@ def bundle(project, out):
     folder = studio.existing(project)
     names = {"brief.md", "STYLE.md", "brand.json", "storyboard.md", "timeline-v8.json",
              "graphic-v9.json", "storyboard-v9.json", "chart-v9.json", "workflow-v9.json", "cues-v9.json",
-             "production-v10.json"}
+             "production-v10.json", "film-v101.json", "story-audit-v101.json"}
     files = [(folder / name, name) for name in sorted(names) if (folder / name).is_file()]
     for kind in ("source", "exports"):
         base = studio.directory(folder, kind)

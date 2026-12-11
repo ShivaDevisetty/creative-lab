@@ -1,5 +1,7 @@
 # V10 preview requirement status
 
+[V10.1 Preview 1 capability status and acceptance ledger](../v10.1/status.md) tracks the follow-up release. This page records the V10 baseline.
+
 This preview implements the local production workflow in a single branch. The full V10 acceptance gate remains open. “Partial” means that a usable part of the work exists and the requirement still has an open acceptance item.
 
 | Package | Status | Implementation and evidence | Open acceptance item |

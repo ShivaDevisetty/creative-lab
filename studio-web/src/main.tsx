@@ -5,6 +5,7 @@ import '@fontsource-variable/inter';
 import './style.css';
 import './workspace.css';
 import './production.css';
+import './v101.css';
 import { Overview } from './dashboard';
 import { creativePages, groups, pageId, primaryPage, settingsFromHash, toolNames, type Page, type SettingsSection } from './navigation';
 import { CommandPalette, StudioNavigation } from './studio-navigation';
@@ -31,6 +32,9 @@ const PreviewGallery = lazy(() => import('./preview-v10').then(module => ({ defa
 const ProductionPrompts = lazy(() => import('./production-resources').then(module => ({ default: module.ProductionPrompts })));
 const WritingAssist = lazy(() => import('./ollama-settings').then(module => ({ default: module.WritingAssist })));
 const InferenceHistory = lazy(() => import('./ollama-settings').then(module => ({ default: module.InferenceHistory })));
+const AnimatedFilm = lazy(() => import('./v101-film').then(module => ({ default: module.AnimatedFilm })));
+const FinishingStudio = lazy(() => import('./v101-tools').then(module => ({ default: module.FinishingStudio })));
+const StoryAudit = lazy(() => import('./v101-tools').then(module => ({ default: module.StoryAudit })));
 
 const descriptions: Record<Page, string> = {
   Overview: 'Create projects, organize media and move work through production.',
@@ -48,6 +52,9 @@ const descriptions: Record<Page, string> = {
   'Data Visualization': 'Edit project data and export deterministic charts.',
   'AI Workflows': 'Check local providers and run validated project workflow steps.',
   'Production Planner': 'Turn an exact requirement into an editable local production plan.',
+  'Animated Short Film': 'Plan shots, review references and assemble approved footage.',
+  'Finishing Studio': 'Key a backdrop, measure audio levels and preview camera framing.',
+  'Story Audit': 'Compare the performance of similar videos and revise a script against the evidence.',
   'Preview Gallery': 'Play, compare, annotate and approve rendered project variants.',
   'Instructions and Guides': 'Use visible workflow guides with the project or your assistant.',
   'Styles and Templates': 'Browse creative references and save selections to a project.',
@@ -87,7 +94,7 @@ function App() {
   const settings = useResource<Preferences>('/preferences');
   const project = projects.data?.find(item => item.slug === prefs.project && !item.archived);
   const slug = project?.slug || '';
-  const usesDocuments = ['Storyboards', 'Data Visualization', 'AI Workflows', 'Production Planner'].includes(page);
+  const usesDocuments = ['Storyboards', 'Data Visualization', 'AI Workflows', 'Production Planner', 'Animated Short Film', 'Finishing Studio'].includes(page);
   const files = useResource<Media[]>(slug ? projectPath(slug) + '/assets' : null, useTools || usesDocuments);
 
   function navigate(next: Page, settings?: SettingsSection) {
@@ -229,6 +236,9 @@ function App() {
     case 'Instructions and Guides': content = <ProductionPrompts slug={slug} compact openPlanner={() => navigate('Production Planner')} />; break;
     case 'AI Workflows': content = requiresProject(withAssets(<WorkflowStudio key={slug} {...workspaceProps} />)); break;
     case 'Writing Studio': content = requiresProject(<WritingAssist key={slug} slug={slug} />); break;
+    case 'Animated Short Film': content = requiresProject(withAssets(<AnimatedFilm key={slug} slug={slug} assets={files.data || []} />)); break;
+    case 'Finishing Studio': content = requiresProject(withAssets(<FinishingStudio key={slug} slug={slug} assets={files.data || []} />)); break;
+    case 'Story Audit': content = requiresProject(<StoryAudit key={slug} slug={slug} />); break;
     case 'Motion Graphics': content = <div className="stack">{renderForm(['motion'])}{catalogView([{ title: 'Motion gallery', key: 'motion', entries: catalog.data?.motion || [] }])}</div>; break;
     case 'Audio Studio': content = <div className="stack">{renderForm(['master', 'audio-extract'])}{requiresProject(withAssets(<AudioWorkspace key={slug} {...workspaceProps} operations={operations.data} />))}</div>; break;
     case 'Social Media Studio': content = <div className="stack">{renderForm(['social'])}{project && <section className="stack"><h2>Feed preview</h2><MediaLibrary key={slug} slug={slug} feed /></section>}</div>; break;

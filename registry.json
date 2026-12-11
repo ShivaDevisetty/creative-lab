@@ -2,6 +2,18 @@
   "version": 1,
   "skills": [
     {
+      "id": "animated-short-film",
+      "scope": "story, animated short shot plan, visual references, prompt handoff and approved film assembly",
+      "engine": "ffmpeg",
+      "path": "skills/animated-short-film/SKILL.md"
+    },
+    {
+      "id": "story-audit",
+      "scope": "authorized video analytics, comparable cohorts, transcript evidence and script revisions",
+      "engine": "python",
+      "path": "skills/story-audit/SKILL.md"
+    },
+    {
       "id": "production-v10",
       "scope": "master requirement, local production plan, media previews, comparison, final approval",
       "engine": "ffmpeg",

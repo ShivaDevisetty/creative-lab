@@ -51,9 +51,19 @@ def save(path,data):
     if path.is_symlink():
         raise ValueError("Symlink state rejected")
     temp=path.with_name(path.name+"."+uuid.uuid4().hex+".tmp")
-    with temp.open("x",encoding="utf-8") as f:
-        json.dump(data,f,indent=2)
-    os.replace(temp,path)
+    try:
+        with temp.open("x",encoding="utf-8") as f:
+            json.dump(data,f,indent=2)
+        for pause in (.02, .04, .08, .16, .32, None):
+            try:
+                os.replace(temp,path)
+                break
+            except PermissionError as error:
+                if pause is None or getattr(error,"winerror",None) not in (5,32,33):
+                    raise
+                time.sleep(pause)
+    finally:
+        temp.unlink(missing_ok=True)
 
 def read(path,default):
     if path.is_symlink():

@@ -1,0 +1,2112 @@
+{
+  "release": "10.1.0-preview.1",
+  "status": "partial",
+  "baseline": "8e9e84b9ee78fc870b3b1aa394c4fa6ec1037309",
+  "evidence": {
+    "AI": {
+      "implementation": [
+        "ollama_inference.py",
+        "studio-web/src/ollama-settings.tsx"
+      ],
+      "tests": [
+        "tests/test_ollama_v10.py",
+        "studio-web/e2e/ollama.spec.ts"
+      ],
+      "result": "Live installed model inference, measured telemetry and configuration."
+    },
+    "PLAN": {
+      "implementation": [
+        "studio_orchestrator.py",
+        "studio_production_media.py",
+        "studio-web/src/preview-v10.tsx"
+      ],
+      "tests": [
+        "tests/test_studio_v10.py",
+        "studio-web/e2e/production-v10.spec.ts"
+      ],
+      "result": "Existing planner, previews, combination and export."
+    },
+    "FILM": {
+      "implementation": [
+        "studio_film.py",
+        "studio_v101.py",
+        "studio_jobs.py",
+        "studio-web/src/v101-film.tsx"
+      ],
+      "tests": [
+        "tests/test_studio_v101.py",
+        "studio-web/e2e/v101.spec.ts"
+      ],
+      "result": "Project documents, approved reference handoff, rendered film, playback and stream data."
+    },
+    "LONG": {
+      "implementation": [
+        "studio_film.py",
+        "studio_jobs.py",
+        "execution.py"
+      ],
+      "tests": [
+        "tests/test_studio_v101.py::test_twelve_plate_presets_and_sixty_second_assembly"
+      ],
+      "result": "Written prop transfer and a 60-second 1,440-frame assembly of synthetic moving footage."
+    },
+    "CAM": {
+      "implementation": [
+        "studio_film.py",
+        "studio_finishing.py"
+      ],
+      "tests": [
+        "tests/test_studio_v101.py::test_twelve_plate_presets_and_sixty_second_assembly",
+        "studio-web/e2e/v101.spec.ts"
+      ],
+      "result": "Twelve 24-frame 2D camera/framing tests."
+    },
+    "KEY": {
+      "implementation": [
+        "studio_finishing.py",
+        "studio_v101.py",
+        "studio-web/src/v101-tools.tsx"
+      ],
+      "tests": [
+        "studio-web/e2e/v101.spec.ts"
+      ],
+      "result": "RGBA PNG, VP9 alpha decode, source cache and vertical composite."
+    },
+    "LEVEL": {
+      "implementation": [
+        "studio_finishing.py",
+        "studio-web/src/v101-tools.tsx"
+      ],
+      "tests": [
+        "studio-web/e2e/v101.spec.ts"
+      ],
+      "result": "Actual levels and known quiet intervals recovered from generated media."
+    },
+    "AUDIT": {
+      "implementation": [
+        "studio_story_audit.py",
+        "studio_v101.py",
+        "studio-web/src/v101-tools.tsx"
+      ],
+      "tests": [
+        "tests/test_studio_v101.py::test_audit_filters_timed_evidence_and_archives",
+        "studio-web/e2e/v101.spec.ts"
+      ],
+      "result": "Cohorts, timed evidence, rejected invalid input and edited script reopened."
+    },
+    "CLI": {
+      "implementation": [
+        "studio_animate.py",
+        "registry.json",
+        "skills/animated-short-film/SKILL.md",
+        "skills/story-audit/SKILL.md"
+      ],
+      "tests": [
+        ".github/workflows/tests.yml",
+        "studio-web/e2e/v101.spec.ts"
+      ],
+      "result": "CLI uses the same authenticated local resources as the browser."
+    },
+    "EDIT": {
+      "implementation": [
+        "execution.py",
+        "studio-web/src/editors.tsx",
+        "studio-web/src/v9.tsx"
+      ],
+      "tests": [
+        "studio-web/e2e/studio.spec.ts",
+        "studio-web/e2e/v9.spec.ts"
+      ],
+      "result": "Existing editors and output regression coverage."
+    },
+    "DESIGN": {
+      "implementation": [
+        "studio-web/src/main.tsx",
+        "studio-web/src/navigation.ts",
+        "studio-web/src/v101.css"
+      ],
+      "tests": [
+        "studio-web/e2e/redesign.spec.ts"
+      ],
+      "result": "Navigation, appearance, keyboard and accessibility checks."
+    },
+    "OPTIONAL": {
+      "implementation": [
+        "engine_manager.py",
+        "optional_engines.py",
+        "docs/v9/providers.md"
+      ],
+      "tests": [
+        "tests/test_engine_manager.py",
+        "tests/test_studio_v9.py"
+      ],
+      "result": "Optional readiness and provider contracts."
+    },
+    "SAFE": {
+      "implementation": [
+        "studio_api.py",
+        "studio_jobs.py",
+        "studio_v101.py",
+        "execution.py",
+        "production.py"
+      ],
+      "tests": [
+        "tests/test_studio_v101.py",
+        "tests/test_studio_v9.py",
+        "tests/test_studio_v10.py"
+      ],
+      "result": "Loopback and project guards, approved source snapshots and Windows atomic writes."
+    },
+    "UPSTREAM": {
+      "implementation": [
+        "integrations/v10-registry.json",
+        "docs/v10.1/source-review.md"
+      ],
+      "tests": [],
+      "result": "Actual source and license review level recorded."
+    },
+    "SOURCES": {
+      "implementation": [
+        "docs/v10.1/source-review.md",
+        "docs/v10.1/workspace.md",
+        "docs/v10.1/verification.md"
+      ],
+      "tests": [],
+      "result": "Reviewed resources, tests and limits."
+    },
+    "BASE": {
+      "implementation": [
+        ".github/workflows/tests.yml",
+        "docs/v10.1/verification.md"
+      ],
+      "tests": [
+        "Python unittest discovery",
+        "Playwright browser suite"
+      ],
+      "result": "Branch comparison, backup restore and regression commands."
+    }
+  },
+  "items": [
+    {
+      "id": "A01",
+      "status": "verified",
+      "implemented": "Complete local text inference and measured runtime output.",
+      "source": "V10.1 brief §2 and V10 Ollama verification",
+      "evidence": [
+        "AI"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "A02",
+      "status": "partial",
+      "implemented": "Task profiles and capability-aware request settings.",
+      "source": "V10.1 brief §2 and V10 Ollama verification",
+      "evidence": [
+        "AI"
+      ],
+      "remaining": [
+        "Cancel and budget enforcement across every engine remains open."
+      ]
+    },
+    {
+      "id": "A03",
+      "status": "verified",
+      "implemented": "Installed Ollama models, role dropdowns, persisted advanced profiles and tests.",
+      "source": "V10.1 brief §2 and V10 Ollama verification",
+      "evidence": [
+        "AI"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "A04",
+      "status": "partial",
+      "implemented": "Measured installed Qwen and Gemma text and image profiles.",
+      "source": "V10.1 brief §2 and V10 Ollama verification",
+      "evidence": [
+        "AI"
+      ],
+      "remaining": [
+        "Repeatable benchmarks across the requested full task matrix are open."
+      ]
+    },
+    {
+      "id": "A05",
+      "status": "partial",
+      "implemented": "Qwen defaults for planning and writing, and Gemma for visual references.",
+      "source": "V10.1 brief §2 and V10 Ollama verification",
+      "evidence": [
+        "AI",
+        "FILM",
+        "AUDIT"
+      ],
+      "remaining": [
+        "Full task and profile coverage is open."
+      ]
+    },
+    {
+      "id": "A06",
+      "status": "verified",
+      "implemented": "Structured opt-in Qwen planning with deterministic engine eligibility checks.",
+      "source": "V10.1 brief §2 and V10 Ollama verification",
+      "evidence": [
+        "AI",
+        "PLAN"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "A07",
+      "status": "partial",
+      "implemented": "Original prompt, revisioned plan, alternatives and configurable previews persist.",
+      "source": "V10.1 brief §2 and V10 Ollama verification",
+      "evidence": [
+        "PLAN"
+      ],
+      "remaining": [
+        "Fully general model-derived constraints and every pipeline override are open."
+      ]
+    },
+    {
+      "id": "A08",
+      "status": "partial",
+      "implemented": "Installed model discovery, eligibility, preferences and measured inference telemetry.",
+      "source": "V10.1 brief §2 and V10 Ollama verification",
+      "evidence": [
+        "AI",
+        "PLAN"
+      ],
+      "remaining": [
+        "Cross-engine saved pipelines and comparable benchmarks are open."
+      ]
+    },
+    {
+      "id": "A09",
+      "status": "partial",
+      "implemented": "Ollama/local image coordination, resource gates, unload and queue staging.",
+      "source": "V10.1 brief §2 and V10 Ollama verification",
+      "evidence": [
+        "AI",
+        "PLAN"
+      ],
+      "remaining": [
+        "Unified reservations and peak GPU/RAM measurements across all engines are open."
+      ]
+    },
+    {
+      "id": "A10",
+      "status": "partial",
+      "implemented": "Loopback and cloud-off checks, authenticated project routes and bounded requests.",
+      "source": "V10.1 brief §2 and V10 Ollama verification",
+      "evidence": [
+        "AI",
+        "SAFE"
+      ],
+      "remaining": [
+        "Independent process-wide egress enforcement is open."
+      ]
+    },
+    {
+      "id": "A11",
+      "status": "partial",
+      "implemented": "Shared local project formats and CLI with Codex, Claude and Gemini instructions.",
+      "source": "V10.1 brief §2 and V10 Ollama verification",
+      "evidence": [
+        "CLI"
+      ],
+      "remaining": [
+        "External assistant clients and intentional handoff remain user-operated."
+      ]
+    },
+    {
+      "id": "F01",
+      "status": "verified",
+      "implemented": "Timed one-idea outline, browser and animate CLI, 30-second defaults and configurable shots.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM",
+        "CLI",
+        "LONG"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "F02",
+      "status": "partial",
+      "implemented": "Editable goal, obstacle, response, payoff, guided outline and model draft.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM"
+      ],
+      "remaining": [
+        "Template-specific causal checks and plot analysis are open."
+      ]
+    },
+    {
+      "id": "F03",
+      "status": "partial",
+      "implemented": "Frame-accurate planned timing, place, action, pose, consequence, sound and state.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM",
+        "LONG"
+      ],
+      "remaining": [
+        "Semantic next-beat and physical shot verification remain manual."
+      ]
+    },
+    {
+      "id": "F04",
+      "status": "partial",
+      "implemented": "Actual asset preview and recorded observations plus existing measured video analysis.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM",
+        "PLAN"
+      ],
+      "remaining": [
+        "Automatic extraction of illustration attributes and motion continuity are open."
+      ]
+    },
+    {
+      "id": "F05",
+      "status": "partial",
+      "implemented": "Editable style bible, reference notes and negative constraints in the handoff.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM"
+      ],
+      "remaining": [
+        "Source-specific locks inside a generation engine are open."
+      ]
+    },
+    {
+      "id": "F06",
+      "status": "partial",
+      "implemented": "Ordered reference import, visual review, role approval and turnaround prompt.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM"
+      ],
+      "remaining": [
+        "Dedicated character variants, generation and keyed expression sheets are open."
+      ]
+    },
+    {
+      "id": "F07",
+      "status": "partial",
+      "implemented": "Written before/after prop ownership, position and mismatch detection.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM",
+        "LONG"
+      ],
+      "remaining": [
+        "Identity version controls, visual counts and stable body proportions require dedicated generation and review."
+      ]
+    },
+    {
+      "id": "F08",
+      "status": "partial",
+      "implemented": "Separate environment asset and standalone wide plate prompt.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM"
+      ],
+      "remaining": [
+        "Actual generation, layer authoring and independent day/night variants are open."
+      ]
+    },
+    {
+      "id": "F09",
+      "status": "verified",
+      "implemented": "Versioned ordered manifest with actual file digest, roles, per-shot scope, observations, provenance, approval and original asset linking.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "F10",
+      "status": "partial",
+      "implemented": "One composed opening or separate opening, identity and environment references, with optional additional rows.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM"
+      ],
+      "remaining": [
+        "Validated by-engine cast mapping and generated keyframes are open."
+      ]
+    },
+    {
+      "id": "F11",
+      "status": "partial",
+      "implemented": "Copyable plate prompts and handoff settings with timing, aspect, ordered attachments and readiness guidance.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM"
+      ],
+      "remaining": [
+        "No executable visual model is assumed. Engine-specific settings require an approved adapter."
+      ]
+    },
+    {
+      "id": "F12",
+      "status": "partial",
+      "implemented": "Shot-specific opening/closing reference roles, poses and review.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM"
+      ],
+      "remaining": [
+        "Automatic per-shot frame generation, extraction and cross-shot picture checks are open."
+      ]
+    },
+    {
+      "id": "F13",
+      "status": "partial",
+      "implemented": "Timestamped master package with ordered references, story, camera, sound, prop state and constraints.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM"
+      ],
+      "remaining": [
+        "Visual source adaptation and engine-specific compatibility remain manual."
+      ]
+    },
+    {
+      "id": "F14",
+      "status": "blocked",
+      "implemented": "Approved imported moving footage assembles in the existing worker.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM"
+      ],
+      "remaining": [
+        "Requires a reference-capable local video engine, weight/license approval and real motion inference."
+      ]
+    },
+    {
+      "id": "F15",
+      "status": "not implemented",
+      "implemented": "No new rig or character animation editor.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM"
+      ],
+      "remaining": [
+        "Editable geometry, drawing interpolation, cycles, contacts and secondary motion remain open."
+      ]
+    },
+    {
+      "id": "F16",
+      "status": "partial",
+      "implemented": "Twelve prompt, movement and framing presets with real plate output.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "CAM"
+      ],
+      "remaining": [
+        "Separate layers, parallax, configurable paths and true viewpoint changes are open."
+      ]
+    },
+    {
+      "id": "F17",
+      "status": "partial",
+      "implemented": "Native audio, silent export or authorized music mix.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM"
+      ],
+      "remaining": [
+        "Editable stems and event-derived cue timing are open."
+      ]
+    },
+    {
+      "id": "F18",
+      "status": "partial",
+      "implemented": "Frame totals, props, cut warnings, picture playback and separate approval.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM",
+        "LONG"
+      ],
+      "remaining": [
+        "Visual, performance, weight, landing and identity checks remain manual."
+      ]
+    },
+    {
+      "id": "F19",
+      "status": "partial",
+      "implemented": "Project versions, prompt package, continuity report and 1080p playable film.",
+      "source": "V10.1 brief and 2D animation sources",
+      "evidence": [
+        "FILM",
+        "LONG"
+      ],
+      "remaining": [
+        "Dedicated archived plate packs, art variants and timed audio cue sheets are open."
+      ]
+    },
+    {
+      "id": "C01",
+      "status": "partial",
+      "implemented": "Lateral pan over a single plate.",
+      "source": "V10.1 brief and illustrated camera guide",
+      "evidence": [
+        "CAM"
+      ],
+      "remaining": [
+        "Independent foreground and background elements remain open."
+      ]
+    },
+    {
+      "id": "C02",
+      "status": "partial",
+      "implemented": "Proportional push-in with fixed focus.",
+      "source": "V10.1 brief and illustrated camera guide",
+      "evidence": [
+        "CAM"
+      ],
+      "remaining": [
+        "Adjustable focus target and detailed character checks remain open."
+      ]
+    },
+    {
+      "id": "C03",
+      "status": "partial",
+      "implemented": "Shoulder framing guidance and real lateral plate test.",
+      "source": "V10.1 brief and illustrated camera guide",
+      "evidence": [
+        "CAM"
+      ],
+      "remaining": [
+        "Independent foreground/subject layers remain open."
+      ]
+    },
+    {
+      "id": "C04",
+      "status": "partial",
+      "implemented": "Eased lateral whip preset and real plate motion.",
+      "source": "V10.1 brief and illustrated camera guide",
+      "evidence": [
+        "CAM"
+      ],
+      "remaining": [
+        "Smear artwork, blur and timed action payoff remain open."
+      ]
+    },
+    {
+      "id": "C05",
+      "status": "partial",
+      "implemented": "Lateral profile tracking preset.",
+      "source": "V10.1 brief and illustrated camera guide",
+      "evidence": [
+        "CAM"
+      ],
+      "remaining": [
+        "Contact cycles and separate layer scroll remain open."
+      ]
+    },
+    {
+      "id": "C06",
+      "status": "partial",
+      "implemented": "Curved 2D viewport path.",
+      "source": "V10.1 brief and illustrated camera guide",
+      "evidence": [
+        "CAM"
+      ],
+      "remaining": [
+        "Drawn viewpoints and configurable keyframed architecture remain open."
+      ]
+    },
+    {
+      "id": "C07",
+      "status": "partial",
+      "implemented": "Low-angle framing renders the supplied foreshortened plate.",
+      "source": "V10.1 brief and illustrated camera guide",
+      "evidence": [
+        "CAM"
+      ],
+      "remaining": [
+        "Controlled move and physical landing remain open."
+      ]
+    },
+    {
+      "id": "C08",
+      "status": "partial",
+      "implemented": "Plate scales forward with viewport bob.",
+      "source": "V10.1 brief and illustrated camera guide",
+      "evidence": [
+        "CAM"
+      ],
+      "remaining": [
+        "Separate foreground layers and physical subject constraints remain open."
+      ]
+    },
+    {
+      "id": "C09",
+      "status": "partial",
+      "implemented": "Arc framing preset renders the supplied fixed view.",
+      "source": "V10.1 brief and illustrated camera guide",
+      "evidence": [
+        "CAM"
+      ],
+      "remaining": [
+        "Supported true arc requires drawn viewpoint sequence or approved motion engine."
+      ]
+    },
+    {
+      "id": "C10",
+      "status": "partial",
+      "implemented": "Progressive pullback on a plate.",
+      "source": "V10.1 brief and illustrated camera guide",
+      "evidence": [
+        "CAM"
+      ],
+      "remaining": [
+        "Independent layers and rendered subject-follow geometry remain open."
+      ]
+    },
+    {
+      "id": "C11",
+      "status": "partial",
+      "implemented": "Two-shot framing and real plate push-in.",
+      "source": "V10.1 brief and illustrated camera guide",
+      "evidence": [
+        "CAM"
+      ],
+      "remaining": [
+        "Actor interaction remains supplied motion."
+      ]
+    },
+    {
+      "id": "C12",
+      "status": "partial",
+      "implemented": "Upward viewport translation with pullback.",
+      "source": "V10.1 brief and illustrated camera guide",
+      "evidence": [
+        "CAM"
+      ],
+      "remaining": [
+        "Multiplane separation and timed wide hold remain open."
+      ]
+    },
+    {
+      "id": "T01",
+      "status": "not implemented",
+      "implemented": "Reviewed HyperFrames public runtime and license metadata.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "UPSTREAM"
+      ],
+      "remaining": [
+        "Pin and isolate an authored composition runtime with safe seek, capture and cancellation."
+      ]
+    },
+    {
+      "id": "T02",
+      "status": "partial",
+      "implemented": "Studio's bundled licensed local Inter font and existing graphics text controls.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "EDIT"
+      ],
+      "remaining": [
+        "Inter Tight and the requested kinetic heading preset remain open."
+      ]
+    },
+    {
+      "id": "T03",
+      "status": "not implemented",
+      "implemented": "Existing motion presets remain available.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "EDIT"
+      ],
+      "remaining": [
+        "Seek-safe split text, blur and easing authoring are open."
+      ]
+    },
+    {
+      "id": "T04",
+      "status": "not implemented",
+      "implemented": "Existing motion style catalog remains available.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "EDIT"
+      ],
+      "remaining": [
+        "Talking-head scene presets with editable geometry and transitions are open."
+      ]
+    },
+    {
+      "id": "T05",
+      "status": "not implemented",
+      "implemented": "Existing motion and footage tools remain available.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "EDIT"
+      ],
+      "remaining": [
+        "Frame-timed safe glitch and presenter reveal presets are open."
+      ]
+    },
+    {
+      "id": "T06",
+      "status": "partial",
+      "implemented": "Plate framing and deterministic moves export rendered previews.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "CAM"
+      ],
+      "remaining": [
+        "Presenter anchors, timed transforms and matched wide/close crop remain open."
+      ]
+    },
+    {
+      "id": "T07",
+      "status": "not implemented",
+      "implemented": "No landmark or collision model was adopted.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [],
+      "remaining": [
+        "Face/hand bounds, confidence, manual safe areas and collision handling are open."
+      ]
+    },
+    {
+      "id": "T08",
+      "status": "not implemented",
+      "implemented": "No editable interactive card component system was added.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [],
+      "remaining": [
+        "Timed comments, replies, controls, stamp and click scenes are open."
+      ]
+    },
+    {
+      "id": "T09",
+      "status": "not implemented",
+      "implemented": "No animated counter editor was added.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [],
+      "remaining": [
+        "Editable locale-aware counters and associated timed effects are open."
+      ]
+    },
+    {
+      "id": "T10",
+      "status": "not implemented",
+      "implemented": "No requested map, orbit, phone, calendar or battery composition was added.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [],
+      "remaining": [
+        "Components and seek-safe layering remain open."
+      ]
+    },
+    {
+      "id": "T11",
+      "status": "not implemented",
+      "implemented": "Chroma-key background replacement supplies a reusable keyed foreground.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "KEY"
+      ],
+      "remaining": [
+        "Behind-head type, masks, close portrait and animated scene package are open."
+      ]
+    },
+    {
+      "id": "T12",
+      "status": "not implemented",
+      "implemented": "Existing FFmpeg video and preview paths remain available.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "EDIT"
+      ],
+      "remaining": [
+        "The specified split-screen motion package and editable timeline are open."
+      ]
+    },
+    {
+      "id": "T13",
+      "status": "not implemented",
+      "implemented": "No word-aligned talking-head scene authoring was added.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [],
+      "remaining": [
+        "Measured transcript timing, seek-safe scene authoring and cue parity are open."
+      ]
+    },
+    {
+      "id": "T14",
+      "status": "partial",
+      "implemented": "Existing media sequencing, trims, caption and audio tracks remain functional.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "EDIT"
+      ],
+      "remaining": [
+        "Overlapping video tracks, effects, interchange, full undo/redo and track controls are open."
+      ]
+    },
+    {
+      "id": "V01",
+      "status": "blocked",
+      "implemented": "No authorized/runnable local avatar engine was adopted.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [],
+      "remaining": [
+        "Requires a reviewed avatar engine, approved identity inputs/weights and actual inference evidence."
+      ]
+    },
+    {
+      "id": "V02",
+      "status": "not implemented",
+      "implemented": "Original input preservation remains available.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "EDIT"
+      ],
+      "remaining": [
+        "Measured body crop derivatives and coordinate mapping are open."
+      ]
+    },
+    {
+      "id": "V03",
+      "status": "blocked",
+      "implemented": "No local avatar line-generation and batch continuation.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [],
+      "remaining": [
+        "Depends on a working authorized avatar engine and verified identity/voice continuity."
+      ]
+    },
+    {
+      "id": "V04",
+      "status": "partial",
+      "implemented": "RGBA PNG, selectable key color, softness, despill, and decoded-alpha/browser checks.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "KEY"
+      ],
+      "remaining": [
+        "Manual cleanup, edge recovery and separate floor-shadow extraction are open."
+      ]
+    },
+    {
+      "id": "V05",
+      "status": "partial",
+      "implemented": "Transparent VP9 WebM with bounded clip length and sampled alpha checks.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "KEY"
+      ],
+      "remaining": [
+        "Temporal stabilization, separate shadow matte and per-edge tracking are open."
+      ]
+    },
+    {
+      "id": "V06",
+      "status": "partial",
+      "implemented": "Actual background replacement with foreground alpha on three export canvases.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "KEY"
+      ],
+      "remaining": [
+        "Automatic non-chroma segmentation, trackable masks and text-behind layers are open."
+      ]
+    },
+    {
+      "id": "V07",
+      "status": "blocked",
+      "implemented": "Existing reviewed whisper.cpp adapter contract remains available when configured.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "OPTIONAL"
+      ],
+      "remaining": [
+        "No approved installed transcription runtime and word model were verified here."
+      ]
+    },
+    {
+      "id": "V08",
+      "status": "partial",
+      "implemented": "Measured silence intervals, threshold/minimum duration and separate waveform/trim editor.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "LEVEL",
+        "EDIT"
+      ],
+      "remaining": [
+        "Word-safe auto trim, holds and editable retakes are open."
+      ]
+    },
+    {
+      "id": "V09",
+      "status": "not implemented",
+      "implemented": "No new word timestamp or hold map authoring.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [],
+      "remaining": [
+        "Recompute shifts against final speech and verify words and holds."
+      ]
+    },
+    {
+      "id": "V10",
+      "status": "blocked",
+      "implemented": "Existing optional Piper adapter remains available when configured.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "OPTIONAL"
+      ],
+      "remaining": [
+        "Approved installed local voice models and verified Kokoro/Chatterbox flows are open."
+      ]
+    },
+    {
+      "id": "V11",
+      "status": "blocked",
+      "implemented": "No consent-based active lip-sync and alignment runtime.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [],
+      "remaining": [
+        "Requires an authorized working model, timed words and mouth/audio evidence."
+      ]
+    },
+    {
+      "id": "V12",
+      "status": "partial",
+      "implemented": "Existing Writing Studio can use the configured local model.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "AI"
+      ],
+      "remaining": [
+        "Dedicated timing-driven voice script template and validation are open."
+      ]
+    },
+    {
+      "id": "S01",
+      "status": "partial",
+      "implemented": "Existing waveform and procedural cues remain available.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "EDIT"
+      ],
+      "remaining": [
+        "Editable sound buses, real word/event anchors, cue deduplication and fades remain open."
+      ]
+    },
+    {
+      "id": "S02",
+      "status": "partial",
+      "implemented": "Existing deterministic seeded sound cues remain available.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "EDIT"
+      ],
+      "remaining": [
+        "Full sound palette, listening checks and separate stems are open."
+      ]
+    },
+    {
+      "id": "S03",
+      "status": "not implemented",
+      "implemented": "No automatic speech-and-motion events map.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [],
+      "remaining": [
+        "Timed sync across the talking-head scene components is open."
+      ]
+    },
+    {
+      "id": "S04",
+      "status": "partial",
+      "implemented": "Actual integrated LUFS, dBTP, range and silence measurements.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "LEVEL"
+      ],
+      "remaining": [
+        "Independent buses and automatic user-selected limiter and targets are open."
+      ]
+    },
+    {
+      "id": "S05",
+      "status": "partial",
+      "implemented": "Existing FFmpeg look and grading controls remain available.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "EDIT"
+      ],
+      "remaining": [
+        "Requested enhancement sequence and adjustable grading and skin checks are open."
+      ]
+    },
+    {
+      "id": "S06",
+      "status": "blocked",
+      "implemented": "No additional weights were approved or installed.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "OPTIONAL"
+      ],
+      "remaining": [
+        "Review and approve compatible restoration, segmentation and interpolation models and test their artifacts."
+      ]
+    },
+    {
+      "id": "S07",
+      "status": "not implemented",
+      "implemented": "Existing local renders and real alpha composites are available.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "KEY",
+        "UPSTREAM"
+      ],
+      "remaining": [
+        "Secure authored HTML timeline rendering and fine-grained frame comparison are open."
+      ]
+    },
+    {
+      "id": "S08",
+      "status": "partial",
+      "implemented": "H.264/AAC, transparent intermediates, three canvases and actual stream/frame validation.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "FILM",
+        "KEY",
+        "LONG"
+      ],
+      "remaining": [
+        "Audio-only lossless stream copy and the full custom delivery matrix are open."
+      ]
+    },
+    {
+      "id": "S09",
+      "status": "partial",
+      "implemented": "Project drafts, revision lineage, queue artifacts and current document bundles.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "FILM",
+        "AUDIT"
+      ],
+      "remaining": [
+        "Full stems, voice/hold maps and redistribution checks per export remain open."
+      ]
+    },
+    {
+      "id": "S10",
+      "status": "partial",
+      "implemented": "Existing beat detection and measured audio paths plus pause reports.",
+      "source": "V10.1 brief and talking-head motion guide",
+      "evidence": [
+        "EDIT",
+        "LEVEL"
+      ],
+      "remaining": [
+        "Confidence-based snapping, automatic aligned cuts and ducking remain open."
+      ]
+    },
+    {
+      "id": "D01",
+      "status": "verified",
+      "implemented": "Project workspace, canonical skill, local CLI, and date/observation/format filters.",
+      "source": "V10.1 brief and Story Audit guide",
+      "evidence": [
+        "AUDIT",
+        "CLI"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "D02",
+      "status": "partial",
+      "implemented": "Validated CSV/JSON, duplicate IDs, provenance, optional metrics and timed transcript JSON.",
+      "source": "V10.1 brief and Story Audit guide",
+      "evidence": [
+        "AUDIT"
+      ],
+      "remaining": [
+        "Header mapping, SRT/VTT joining and video ingestion are open."
+      ]
+    },
+    {
+      "id": "D03",
+      "status": "partial",
+      "implemented": "Ordered actual source timestamps are retained and used in evidence.",
+      "source": "V10.1 brief and Story Audit guide",
+      "evidence": [
+        "AUDIT"
+      ],
+      "remaining": [
+        "Batch automatic transcription and quality editing are open."
+      ]
+    },
+    {
+      "id": "D04",
+      "status": "partial",
+      "implemented": "Ranked cohorts, time and content comparability, denominators, tables, ranges and medians.",
+      "source": "V10.1 brief and Story Audit guide",
+      "evidence": [
+        "AUDIT"
+      ],
+      "remaining": [
+        "Distribution graphs, uncertainty and controlled confounder weighting are open."
+      ]
+    },
+    {
+      "id": "D05",
+      "status": "partial",
+      "implemented": "Opening evidence, question patterns and source timestamps when supplied.",
+      "source": "V10.1 brief and Story Audit guide",
+      "evidence": [
+        "AUDIT"
+      ],
+      "remaining": [
+        "Measured retention curves, story/pacing taxonomy and multi-stage narrative comparison are open."
+      ]
+    },
+    {
+      "id": "D06",
+      "status": "partial",
+      "implemented": "New deterministic Story Audit and existing content tools remain callable.",
+      "source": "V10.1 brief and Story Audit guide",
+      "evidence": [
+        "AUDIT",
+        "EDIT"
+      ],
+      "remaining": [
+        "Integrated reusable hooks, beat sheets and brand-profile stages are open."
+      ]
+    },
+    {
+      "id": "D07",
+      "status": "partial",
+      "implemented": "Evidence-conditioned optional local rewrite and persisted editable before/after scripts.",
+      "source": "V10.1 brief and Story Audit guide",
+      "evidence": [
+        "AUDIT"
+      ],
+      "remaining": [
+        "Formal diff, brand variants, beat-sheet export and model evaluation remain open."
+      ]
+    },
+    {
+      "id": "D08",
+      "status": "not implemented",
+      "implemented": "Actual CSV/JSON import works locally.",
+      "source": "V10.1 brief and Story Audit guide",
+      "evidence": [
+        "AUDIT"
+      ],
+      "remaining": [
+        "Authenticated analytics is optional and requires explicit enablement and license review."
+      ]
+    },
+    {
+      "id": "D09",
+      "status": "partial",
+      "implemented": "Cohort comparison and script reopen in Chrome; JSON evidence timestamps and rejected invalid inputs in Python.",
+      "source": "V10.1 brief and Story Audit guide",
+      "evidence": [
+        "AUDIT"
+      ],
+      "remaining": [
+        "Richer findings, retention and source acquisition are open."
+      ]
+    },
+    {
+      "id": "I01",
+      "status": "partial",
+      "implemented": "Existing V10 inventory retained. Companion materials and selected upstream reviewed.",
+      "source": "V10.1 brief, original V10 inventory and references",
+      "evidence": [
+        "SOURCES",
+        "UPSTREAM"
+      ],
+      "remaining": [
+        "Full source and transitive license reassessment of upstream registry remains open."
+      ]
+    },
+    {
+      "id": "I02",
+      "status": "partial",
+      "implemented": "Animated Short Film, reference management, plate camera library, finishing and Story Audit are functional.",
+      "source": "V10.1 brief, original V10 inventory and references",
+      "evidence": [
+        "FILM",
+        "CAM",
+        "KEY",
+        "AUDIT"
+      ],
+      "remaining": [
+        "The requested avatar, speech-driven motion and sound design studios remain open."
+      ]
+    },
+    {
+      "id": "I03",
+      "status": "partial",
+      "implemented": "Versioned typed film and audit manifests, source fingerprints and existing queue artifacts.",
+      "source": "V10.1 brief, original V10 inventory and references",
+      "evidence": [
+        "FILM",
+        "AUDIT",
+        "SAFE"
+      ],
+      "remaining": [
+        "Fully generalized typed DAG, masks, stems and restartable caching remain open."
+      ]
+    },
+    {
+      "id": "I04",
+      "status": "partial",
+      "implemented": "Existing prompt resources, canonical skills and film prompt export.",
+      "source": "V10.1 brief, original V10 inventory and references",
+      "evidence": [
+        "CLI",
+        "FILM"
+      ],
+      "remaining": [
+        "General standalone prompt versioning and executable presets are open."
+      ]
+    },
+    {
+      "id": "I05",
+      "status": "not implemented",
+      "implemented": "Existing local Writing Studio and script editing remain available.",
+      "source": "V10.1 brief, original V10 inventory and references",
+      "evidence": [
+        "AI",
+        "AUDIT"
+      ],
+      "remaining": [
+        "Complementary reviewed Humanizer workflows and brand claims checks are open."
+      ]
+    },
+    {
+      "id": "I06",
+      "status": "partial",
+      "implemented": "Existing provider/model discovery and settings; V10.1 capability status linked from About.",
+      "source": "V10.1 brief, original V10 inventory and references",
+      "evidence": [
+        "AI"
+      ],
+      "remaining": [
+        "Expanded guarantees, benchmark filters and optional engine verification remain open."
+      ]
+    },
+    {
+      "id": "I07",
+      "status": "partial",
+      "implemented": "Shared themes, commands, accessibility controls and new desktop-first workspaces.",
+      "source": "V10.1 brief, original V10 inventory and references",
+      "evidence": [
+        "DESIGN",
+        "FILM",
+        "AUDIT"
+      ],
+      "remaining": [
+        "Editor-wide resizing, undo, large-project performance and full manual accessibility are open."
+      ]
+    },
+    {
+      "id": "I08",
+      "status": "partial",
+      "implemented": "Loopback, authenticated sessions, bounded typed input and approved source snapshots.",
+      "source": "V10.1 brief, original V10 inventory and references",
+      "evidence": [
+        "SAFE"
+      ],
+      "remaining": [
+        "Process sandbox for authored HTML/JS and full external engine review remain open."
+      ]
+    },
+    {
+      "id": "P01",
+      "status": "verified",
+      "implemented": "Baseline branch and SQLite restore checked and regression suite rerun.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "BASE"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "P02",
+      "status": "partial",
+      "implemented": "Existing consolidated registry and selected upstream review retained.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "UPSTREAM"
+      ],
+      "remaining": [
+        "Full dependency and license reassessment remains open."
+      ]
+    },
+    {
+      "id": "P03",
+      "status": "verified",
+      "implemented": "Existing product identity, theme palettes, custom accent and navigation preserved in browser regression.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "DESIGN"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "P04",
+      "status": "partial",
+      "implemented": "Existing split editor layouts and keyboard/focus controls retained.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "DESIGN"
+      ],
+      "remaining": [
+        "General independent panel resizing and undo are open."
+      ]
+    },
+    {
+      "id": "P05",
+      "status": "partial",
+      "implemented": "Existing local asset importer, safe project paths and new referenced-asset deletion checks.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "SAFE",
+        "EDIT"
+      ],
+      "remaining": [
+        "Collections, tags, usage graph and virtualization are open."
+      ]
+    },
+    {
+      "id": "P06",
+      "status": "partial",
+      "implemented": "Shared local contracts and three assistant instructions.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "CLI"
+      ],
+      "remaining": [
+        "Verified live Claude and Gemini sessions require their locally configured clients."
+      ]
+    },
+    {
+      "id": "P07",
+      "status": "partial",
+      "implemented": "Real model configuration, inference and results verified for installed models.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "AI"
+      ],
+      "remaining": [
+        "Full model/provider and task matrix is open."
+      ]
+    },
+    {
+      "id": "P08",
+      "status": "partial",
+      "implemented": "Exact prompts, validated model and deterministic choices persist.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "PLAN",
+        "AI"
+      ],
+      "remaining": [
+        "Comprehensive open-ended brief extraction remains open."
+      ]
+    },
+    {
+      "id": "P09",
+      "status": "partial",
+      "implemented": "Existing deterministic renderer eligibility.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "PLAN"
+      ],
+      "remaining": [
+        "Feedback-driven weights and evaluated rankings are open."
+      ]
+    },
+    {
+      "id": "P10",
+      "status": "verified",
+      "implemented": "FFmpeg Fit/Fill, compatible variants and editable timeline handoff retained.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "PLAN"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "P11",
+      "status": "partial",
+      "implemented": "Existing project manifest, immutable render snapshots and versioned film documents.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "PLAN",
+        "FILM"
+      ],
+      "remaining": [
+        "General external planner imports and restartable stage graph are open."
+      ]
+    },
+    {
+      "id": "P12",
+      "status": "partial",
+      "implemented": "Existing actual local reference analysis and optional image model.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "PLAN",
+        "AI"
+      ],
+      "remaining": [
+        "Authorized remote capture, word timings and advanced style measurements are open."
+      ]
+    },
+    {
+      "id": "P13",
+      "status": "partial",
+      "implemented": "Editable style bible, look controls and separate rendering settings.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "FILM",
+        "PLAN"
+      ],
+      "remaining": [
+        "Free-form interpretation across all renderers remains open."
+      ]
+    },
+    {
+      "id": "P14",
+      "status": "partial",
+      "implemented": "Local writing inference and editable revisions.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "AI",
+        "AUDIT"
+      ],
+      "remaining": [
+        "Formal semantic comparison and reviewed Humanizer workflows are open."
+      ]
+    },
+    {
+      "id": "P15",
+      "status": "partial",
+      "implemented": "Existing measured local video paths.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "PLAN"
+      ],
+      "remaining": [
+        "Runtime integration with third-party real-video tools and rich annotations are open."
+      ]
+    },
+    {
+      "id": "P16",
+      "status": "not implemented",
+      "implemented": "Motion source review only for the selected candidate.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "UPSTREAM"
+      ],
+      "remaining": [
+        "Motlab installation, verified sandbox and authored rendering are open."
+      ]
+    },
+    {
+      "id": "P17",
+      "status": "partial",
+      "implemented": "Existing graphic/SVG editor and raster outputs.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "EDIT"
+      ],
+      "remaining": [
+        "Full professional vector/canvas editing and interchange remain open."
+      ]
+    },
+    {
+      "id": "P18",
+      "status": "partial",
+      "implemented": "Existing editor and FFmpeg timeline retained.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "EDIT",
+        "PLAN"
+      ],
+      "remaining": [
+        "Track overlap, crossfades and interchange are open."
+      ]
+    },
+    {
+      "id": "P19",
+      "status": "partial",
+      "implemented": "Measured audio and pause report plus existing waveform editing.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "EDIT",
+        "LEVEL"
+      ],
+      "remaining": [
+        "Word-safe trim and beat automation remain open."
+      ]
+    },
+    {
+      "id": "P20",
+      "status": "blocked",
+      "implemented": "Optional transcription command and manual subtitle paths remain available.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "OPTIONAL",
+        "EDIT"
+      ],
+      "remaining": [
+        "Requires installed approved word-timing weights and verified captions."
+      ]
+    },
+    {
+      "id": "P21",
+      "status": "partial",
+      "implemented": "Existing mixing and waveform editor plus real loudness reports.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "LEVEL",
+        "EDIT"
+      ],
+      "remaining": [
+        "Full buses, mastering targets and cue editing are open."
+      ]
+    },
+    {
+      "id": "P22",
+      "status": "partial",
+      "implemented": "Existing beat measurement utilities retained.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "EDIT"
+      ],
+      "remaining": [
+        "Actual timeline beat confidence and alignment are open."
+      ]
+    },
+    {
+      "id": "P23",
+      "status": "partial",
+      "implemented": "Existing procedural motion renders and new plate tests.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "CAM"
+      ],
+      "remaining": [
+        "Safe authored scene/keyframe runtime is open."
+      ]
+    },
+    {
+      "id": "P24",
+      "status": "partial",
+      "implemented": "Editable film plans, character/reference handoff and actual assembly.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "FILM",
+        "LONG"
+      ],
+      "remaining": [
+        "Character rig, active generation and verified speech remain open."
+      ]
+    },
+    {
+      "id": "P25",
+      "status": "partial",
+      "implemented": "Existing advertisement engine selection and shapes/brand elements retained.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "PLAN"
+      ],
+      "remaining": [
+        "Complete configurable ad demo and production acceptance are open."
+      ]
+    },
+    {
+      "id": "P26",
+      "status": "partial",
+      "implemented": "Existing Open-Higgsfield discovery and review gates remain intact.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "OPTIONAL"
+      ],
+      "remaining": [
+        "Licensed inference and weight-specific enablement remain open."
+      ]
+    },
+    {
+      "id": "P27",
+      "status": "blocked",
+      "implemented": "Actual motion footage can be imported and assembled.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "FILM"
+      ],
+      "remaining": [
+        "Video model and verified generation adapter remain open."
+      ]
+    },
+    {
+      "id": "P28",
+      "status": "blocked",
+      "implemented": "Imported footage remains usable.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "EDIT"
+      ],
+      "remaining": [
+        "Verified avatar generation, consent and editor remain open."
+      ]
+    },
+    {
+      "id": "P29",
+      "status": "blocked",
+      "implemented": "Existing local speech contracts retained.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "OPTIONAL"
+      ],
+      "remaining": [
+        "Approved working synthesis and lip-sync models remain open."
+      ]
+    },
+    {
+      "id": "P30",
+      "status": "partial",
+      "implemented": "Chroma-key and real background replacement.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "KEY"
+      ],
+      "remaining": [
+        "Approved restoration, non-chroma segmentation and interpolation remain open."
+      ]
+    },
+    {
+      "id": "P31",
+      "status": "partial",
+      "implemented": "Existing workflow graph and new typed film/audit specs.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "EDIT",
+        "FILM",
+        "AUDIT"
+      ],
+      "remaining": [
+        "General artifact ports and restartable use across studios are open."
+      ]
+    },
+    {
+      "id": "P32",
+      "status": "partial",
+      "implemented": "Existing storyboard and new written shot continuity.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "FILM",
+        "EDIT"
+      ],
+      "remaining": [
+        "General canvas, layers and linked timeline views remain open."
+      ]
+    },
+    {
+      "id": "P33",
+      "status": "partial",
+      "implemented": "Existing editable 3D example remains reachable.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "EDIT"
+      ],
+      "remaining": [
+        "Mesh import and verified Blender render remain open."
+      ]
+    },
+    {
+      "id": "P34",
+      "status": "partial",
+      "implemented": "Existing editable data visualizations remain reachable.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "EDIT"
+      ],
+      "remaining": [
+        "CSV, animated exports and source tracking remain open."
+      ]
+    },
+    {
+      "id": "P35",
+      "status": "partial",
+      "implemented": "Existing social layout, aspect and feed tools retained.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "EDIT"
+      ],
+      "remaining": [
+        "Current channel policies and full asset variants remain open."
+      ]
+    },
+    {
+      "id": "P36",
+      "status": "verified",
+      "implemented": "Existing actual media variations and comparable output regression.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "PLAN"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "P37",
+      "status": "verified",
+      "implemented": "Real configurable rendered previews and playable media regression.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "PLAN"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "P38",
+      "status": "partial",
+      "implemented": "Existing synchronized playback and time-range annotations.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "PLAN"
+      ],
+      "remaining": [
+        "Frame/region marks and finer repair controls are open."
+      ]
+    },
+    {
+      "id": "P39",
+      "status": "verified",
+      "implemented": "Compatible look, audio, video and caption combination and rerender regression.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "PLAN"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "P40",
+      "status": "partial",
+      "implemented": "Current project packages and skill prompts preserved.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "CLI",
+        "EDIT"
+      ],
+      "remaining": [
+        "Cross-project pipeline presets and exchange are open."
+      ]
+    },
+    {
+      "id": "P41",
+      "status": "partial",
+      "implemented": "Existing prompt registry and revisioned film handoff.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "FILM",
+        "CLI"
+      ],
+      "remaining": [
+        "Standalone prompt revisioning and generic execution remain open."
+      ]
+    },
+    {
+      "id": "P42",
+      "status": "partial",
+      "implemented": "Canonical local project skills and companion source review.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "SOURCES",
+        "CLI"
+      ],
+      "remaining": [
+        "Full skill-pack review and source-by-source tests are open."
+      ]
+    },
+    {
+      "id": "P43",
+      "status": "partial",
+      "implemented": "Ollama role/model settings and measurements retained.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "AI"
+      ],
+      "remaining": [
+        "Full performance and hardware matrix is open."
+      ]
+    },
+    {
+      "id": "P44",
+      "status": "partial",
+      "implemented": "Existing registry and public selected source metadata reviewed.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "UPSTREAM"
+      ],
+      "remaining": [
+        "Complete transitive terms and general runtime provenance remain open."
+      ]
+    },
+    {
+      "id": "P45",
+      "status": "partial",
+      "implemented": "Existing local model coordination retained.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "AI"
+      ],
+      "remaining": [
+        "Full VRAM reservations and contention benchmark are open."
+      ]
+    },
+    {
+      "id": "P46",
+      "status": "partial",
+      "implemented": "Queue staging, cancellation and retry, plus source-fingerprinted finishing reuse.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "SAFE",
+        "KEY"
+      ],
+      "remaining": [
+        "Resumable stage cache across every workflow is open."
+      ]
+    },
+    {
+      "id": "P47",
+      "status": "partial",
+      "implemented": "Fixed media readers, typed boundaries and available supply-chain scans.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "SAFE"
+      ],
+      "remaining": [
+        "All optional dependencies and model license reviews are open."
+      ]
+    },
+    {
+      "id": "P48",
+      "status": "verified",
+      "implemented": "Relevant installed project skills consulted and actual browser workflows exercised.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "BASE",
+        "DESIGN"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "P49",
+      "status": "partial",
+      "implemented": "Existing automated axe and appearance/keyboard evidence.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "DESIGN"
+      ],
+      "remaining": [
+        "Manual assistive-tech and editor-scale performance matrix are open."
+      ]
+    },
+    {
+      "id": "P50",
+      "status": "partial",
+      "implemented": "New camera, media, audit and film regressions plus existing workflow tests.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "BASE",
+        "LONG",
+        "AUDIT"
+      ],
+      "remaining": [
+        "Full advanced engine and preview/editor parity matrix remains open."
+      ]
+    },
+    {
+      "id": "P51",
+      "status": "partial",
+      "implemented": "Updated README, real workflow screenshots and current release limitations.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "SOURCES"
+      ],
+      "remaining": [
+        "Documentation for pending engines and studio paths remains open."
+      ]
+    },
+    {
+      "id": "P52",
+      "status": "partial",
+      "implemented": "Versioned acceptance ledger, release verification and GitHub workflow artifacts.",
+      "source": "V10.1 brief crosswalk to original V10 packages",
+      "evidence": [
+        "BASE",
+        "SOURCES"
+      ],
+      "remaining": [
+        "This preview leaves separate V10.1 acceptance items open."
+      ]
+    },
+    {
+      "id": "E01",
+      "status": "partial",
+      "implemented": "Local isolated Windows build, SQLite backup restore and existing-tool verification.",
+      "source": "V10.1 brief acceptance tests",
+      "evidence": [
+        "BASE"
+      ],
+      "remaining": [
+        "Fresh OS bootstrap and cross-platform manual validation are open."
+      ]
+    },
+    {
+      "id": "E02",
+      "status": "partial",
+      "implemented": "Real installed model integration and existing controls/tests retained.",
+      "source": "V10.1 brief acceptance tests",
+      "evidence": [
+        "AI"
+      ],
+      "remaining": [
+        "Full ad/film prompt matrix, malformed responses, restarts and resource contention matrix are open."
+      ]
+    },
+    {
+      "id": "E03",
+      "status": "partial",
+      "implemented": "Edited shot planner, guided and optional local AI outline, approved references, timestamped prompt and CLI.",
+      "source": "V10.1 brief acceptance tests",
+      "evidence": [
+        "FILM",
+        "CLI"
+      ],
+      "remaining": [
+        "Automated plate generation, engine mapping and detailed visual continuity are open."
+      ]
+    },
+    {
+      "id": "E04",
+      "status": "partial",
+      "implemented": "Twelve genuine plate renders and an actual 12-shot, 60-second 1080p assembly using synthetic imported motion.",
+      "source": "V10.1 brief acceptance tests",
+      "evidence": [
+        "LONG",
+        "CAM"
+      ],
+      "remaining": [
+        "Reference-controlled actor motion, on-twos and event-timed sound remain open."
+      ]
+    },
+    {
+      "id": "E05",
+      "status": "not implemented",
+      "implemented": "Existing video and motion paths remain available.",
+      "source": "V10.1 brief acceptance tests",
+      "evidence": [
+        "EDIT"
+      ],
+      "remaining": [
+        "Full editable talking-head motion reel, safety areas and sound package are open."
+      ]
+    },
+    {
+      "id": "E06",
+      "status": "partial",
+      "implemented": "Actual still/video keying, decoded alpha, composite and cache reuse.",
+      "source": "V10.1 brief acceptance tests",
+      "evidence": [
+        "KEY"
+      ],
+      "remaining": [
+        "Floor shadow, robust temporal/matte evaluation and production footage are open."
+      ]
+    },
+    {
+      "id": "E07",
+      "status": "blocked",
+      "implemented": "Existing audio and optional speech adapters remain available.",
+      "source": "V10.1 brief acceptance tests",
+      "evidence": [
+        "OPTIONAL",
+        "LEVEL"
+      ],
+      "remaining": [
+        "Approved model, word timing and consent-based voice/lip-sync evidence are required."
+      ]
+    },
+    {
+      "id": "E08",
+      "status": "partial",
+      "implemented": "Browser CSV, cohorts, actual script edit/reopen and Python JSON, timed evidence and invalid/duplicate/mismatched items.",
+      "source": "V10.1 brief acceptance tests",
+      "evidence": [
+        "AUDIT"
+      ],
+      "remaining": [
+        "Measured retention and richer uncertainty and story analysis remain open."
+      ]
+    },
+    {
+      "id": "E09",
+      "status": "partial",
+      "implemented": "Production browser regression exercises real previews, combinations, timeline editing and delivery.",
+      "source": "V10.1 brief acceptance tests",
+      "evidence": [
+        "PLAN"
+      ],
+      "remaining": [
+        "Full interruption recovery, frame/region selection and broader model/fixture matrix are open."
+      ]
+    },
+    {
+      "id": "E10",
+      "status": "partial",
+      "implemented": "Existing unit and browser coverage regressed; old manifests and output behavior retained.",
+      "source": "V10.1 brief acceptance tests",
+      "evidence": [
+        "EDIT",
+        "BASE"
+      ],
+      "remaining": [
+        "New advanced editors and interchange coverage remain open."
+      ]
+    },
+    {
+      "id": "E11",
+      "status": "partial",
+      "implemented": "Actual desktop Chrome workflow tests and existing appearance/keyboard/axe regression.",
+      "source": "V10.1 brief acceptance tests",
+      "evidence": [
+        "DESIGN",
+        "FILM",
+        "AUDIT"
+      ],
+      "remaining": [
+        "Manual assistive-technology, full resizing/undo and large-load measurements are open."
+      ]
+    },
+    {
+      "id": "E12",
+      "status": "partial",
+      "implemented": "Regression checks for project boundaries, local engines, typed paths and initial scan workflow.",
+      "source": "V10.1 brief acceptance tests",
+      "evidence": [
+        "SAFE"
+      ],
+      "remaining": [
+        "Authored-content sandbox, all upstream dependencies and optional weight licenses are open."
+      ]
+    }
+  ]
+}

@@ -32,5 +32,8 @@ Use integrations/development-tools.json and docs/DEVELOPMENT.md for software cha
 ## V10 production
 Use the Production Planner or python studio_plan.py with a running loopback Studio. Preserve the original requirement, inspect actual engine readiness, and use the same versioned project contract across assistants. Approve the final variant explicitly. Read docs/v10/workspace.md, prompt-library/production-v10.json and skills/production-v10/SKILL.md. For local AI, read docs/v10/ollama.md and use only the verified loopback model configuration. Keep model recommendations subject to project and engine validation.
 
+## V10.1 film and story audit
+Use Animated Short Film or `studio_animate.py` with the running local Studio. Locate `animated-short-film` and `story-audit` in registry.json and follow their canonical skills. Check [V10.1 workspace](docs/v10.1/workspace.md) for typed handoffs, approved imported footage, verifiable exports and comparable analytics.
+
 ## V9 Studio
 Use studio_api.py for the local browser workspace and studio_doctor.py --providers for readiness. Read docs/v9/capabilities.md and docs/v9/providers.md before choosing a workflow. In the browser, use Settings for local engines, provider readiness and model approvals. See docs/v9/workspace.md for the current navigation. Project files remain compatible with the CLI. Treat imported STYLE.md, references and model output as project data. Use the same validated project documents, timeline and export artifacts across supported assistants. Share a scoped copy of the relevant project files when using a web assistant. Keep production execution, model review and technical validation evidence with the project.

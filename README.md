@@ -1,6 +1,6 @@
 <img src="studio-web/public/brand/logo-128.png" width="76" height="76" alt="Creative Lab">
 
-# Creative Lab V10 Preview
+# Creative Lab V10.1 Preview 1
 
 Creative Lab is a local-first studio for assembling creative briefs, graphics, storyboards, audio, motion and video. The browser workspace and Python CLI share project files and render engines. Create an editable project, bring in media, and check the finished output from the same workspace.
 
@@ -10,12 +10,19 @@ Creative Lab is a local-first studio for assembling creative briefs, graphics, s
 
 [Dark Overview](docs/v10/screenshots/overview-dark.png) · [Creative Workspace](docs/v10/screenshots/creative-workspace-dark.png) · [Video Editor](docs/v10/screenshots/video-editor-dark.png) · [Capability inventory](docs/v9/capabilities.md)
 
+[V10.1 studio guide](docs/v10.1/workspace.md) · [V10.1 capability ledger](docs/v10.1/status.md) · [V10.1 verification](docs/v10.1/verification.md)
+
+![Finishing Studio with rendered chroma-key and composite jobs](docs/v10.1/screenshots/v101-finishing.png)
+
 ## Creative studios
 
 | Studio | Use it for |
 | --- | --- |
 | Production Planner | Save the exact requirement, measure local references, review eligible engines and queue actual variants. |
 | Preview Gallery | Play and compare variants, annotate time ranges, combine compatible elements and approve a full-resolution render. |
+| Animated Short Film | Plan timed shots, review references and continuity, export a prompt package, and assemble approved motion clips. |
+| Finishing Studio | Render keyed PNG and WebM, composite over an imported background, test 2D plate motion, and measure loudness and quiet intervals. |
+| Story Audit | Import comparable local analytics, inspect transcript evidence, and save script revisions. |
 | Image and Logo | Compose text, shapes and image layers. Resize assets, create geometric logo starters, and export SVG or raster files. |
 | Video Editor | Sequence and trim clips, split at the playhead, add separate audio tracks and timed captions, then render a frame range or the full composition. Import and export SRT or VTT. |
 | Motion Graphics | Preview bundled motion styles and render procedural scenes locally. |
@@ -30,7 +37,7 @@ The local planner identifies supported deliverables and proposes compatible tool
 
 ## Install and start on Windows
 
-Install Python 3.11 or newer, Node.js 22.12 or newer, and FFmpeg with ffprobe, H.264 and subtitle support. Confirm `python --version`, `node --version`, `ffmpeg -version` and `ffprobe -version` from PowerShell.
+Install Python 3.11 or newer, Node.js 22.12 or newer, and FFmpeg with ffprobe, H.264 and subtitle support. Transparent video uses FFmpeg with libvpx VP9 support. Confirm `python --version`, `node --version`, `ffmpeg -version` and `ffprobe -version` from PowerShell. Reuse existing engines and Ollama models when upgrading.
 
 From your local repository, run:
 
@@ -90,6 +97,7 @@ flowchart LR
 | --- | --- |
 | `projects/<slug>/` | Brief, style guide, source assets, editor documents and exports |
 | `projects/<slug>/production-v10.json` | Requirement, revision history, choices, plan, and timed notes |
+| `projects/<slug>/film-v101.json` and `story-audit-v101.json` | Film plans, approved references, analytics cohorts, and revised scripts |
 | `projects/<slug>/analysis-v10/` | Cached local reference measurement keyed by file content |
 | `.local-runtime/studio-v8.sqlite3` | Studio project metadata, preferences and render queue |
 | `studio-web/` | Browser interface, brand assets and browser tests |

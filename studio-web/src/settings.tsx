@@ -166,7 +166,8 @@ export function SettingsWorkspace({ section, changeSection, projects, project, n
     case 'about': content = <SettingsPanel title="About Creative Lab">
       <div className="about-lockup"><img src={logo} alt="" width={64} height={64} /><div><strong>Creative Lab</strong><p className="muted">Version {packageInfo.version}</p></div></div>
       <div><Button onClick={() => changeSection('integrations')}>Browse open-source integrations</Button></div>
-      <DocLink path="">GitHub repository</DocLink><DocLink path="README.md">Documentation</DocLink><DocLink path="docs/v9/licenses.md">Third-party licenses and acknowledgments</DocLink>
+      <DocLink path="">GitHub repository</DocLink><DocLink path="README.md">Documentation</DocLink>
+      <DocLink path="docs/v10.1/status.md">V10.1 capability status</DocLink><DocLink path="docs/v9/licenses.md">Third-party licenses and acknowledgments</DocLink>
     </SettingsPanel>; break;
   }
   return <div className="settings-layout">

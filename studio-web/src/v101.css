@@ -1,0 +1,9 @@
+.v101-media { display: block; max-width: 100%; max-height: 70vh; border-radius: var(--radius); object-fit: contain; background-color: var(--raised); }
+.v101-alpha { background-color: var(--raised); background-image: conic-gradient(var(--line) 25%, transparent 0 50%, var(--line) 0 75%, transparent 0); background-size: 22px 22px; }
+.v101-plate { width: min(100%, 260px); max-height: 180px; object-fit: contain; background: var(--raised); border-radius: var(--radius); }
+.v101-script { white-space: pre-wrap; overflow-wrap: anywhere; }
+.v101-table { width: 100%; border-collapse: collapse; }
+.v101-table th, .v101-table td { padding: 8px; border-bottom: 1px solid var(--line); text-align: start; }
+.v101-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.v101-subpanel { border-top: 1px solid var(--line); padding-top: 10px; }
+.v101-hold { overflow-wrap: anywhere; }

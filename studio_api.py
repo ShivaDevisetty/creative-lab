@@ -29,9 +29,12 @@ import ollama_inference
 import studio_doctor
 import studio_ollama
 import studio_documents
+import studio_film
+import studio_finishing
 import studio_orchestrator
 import studio_production_api
 import studio_production_media
+import studio_v101
 import v9_media
 import production
 import studio
@@ -472,6 +475,9 @@ def create_app(database=None):
             draft = studio_orchestrator.Requirement.model_validate(studio_orchestrator.state(slug)["draft"])
             if name in [*draft.footage, *draft.references, draft.overlay, draft.soundtrack]:
                 raise ValueError("Remove the asset from the current production requirement first")
+            film = studio_film.Film.model_validate(studio_film.state(slug)["film"])
+            if name in studio_film.assets(film):
+                raise ValueError("Remove the asset from the saved film first")
             safe_file(slug, "source", name).unlink()
         return {"removed": name}
 
@@ -804,6 +810,15 @@ def create_app(database=None):
         old = queue().get(job)
         if old["status"] not in {"failed", "cancelled"}:
             raise ValueError("Only failed or cancelled jobs can be retried")
+        if old["spec"]["operation"] in studio_finishing.OPERATIONS:
+            project, params = old["project"], old["spec"]["params"]
+
+            def verify():
+                if old["spec"]["operation"] == "film-v101" and studio_film.state(project)["revision"] != params["revision"]:
+                    raise ValueError("The saved film changed. Start a render from the current revision.")
+                studio_finishing.verify_sources(project, params["sources"])
+
+            return queue().submit(project, old["spec"], verify=verify)
         if old["spec"]["operation"] in {"production-v10", "reference-v10"}:
             project = old["project"]
             params = old["spec"]["params"]
@@ -857,6 +872,7 @@ def create_app(database=None):
 
     studio_ollama.register(app, local_project)
     studio_production_api.register(app, queue, local_project, load_production_timeline)
+    studio_v101.register(app, queue, local_project)
     if (DIST / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="frontend")
     if (DIST / "brand").is_dir():

@@ -16,12 +16,14 @@ import production
 
 ROOT=Path(__file__).resolve().parent
 MEDIA={".mp4",".mov",".mkv",".webm",".png",".jpg",".jpeg",".webp",".wav",".mp3",".m4a",".flac"}
+MEDIA_DEMUXERS = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,image2,png_pipe,apng,jpeg_pipe,webp_pipe,wav,mp3,flac,gif"
+MEDIA_READ_OPTIONS = ("-protocol_whitelist", "file,pipe", "-format_whitelist", MEDIA_DEMUXERS, "-max_streams", "64")
 def run(args, **kwargs):
     return subprocess.run([str(x) for x in args],check=True,timeout=kwargs.pop("timeout",900),capture_output=True,text=True,**kwargs)
 def ff(args,cwd=None):
     return run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-n",*args],cwd=cwd)
 def probe(path):
-    return json.loads(run(["ffprobe","-v","error","-show_streams","-show_format","-of","json","-protocol_whitelist","file,pipe",path],timeout=60).stdout)
+    return json.loads(run(["ffprobe","-v","error","-show_streams","-show_format","-of","json",*MEDIA_READ_OPTIONS,path],timeout=60).stdout)
 def src(project,name):
     path=production.local_file(studio.directory(studio.existing(project),"source"),name)
     if path.resolve() != path or not path.is_file(): raise ValueError("Missing or linked asset: "+name)
@@ -35,7 +37,7 @@ def publish(tmp,out):
     with tmp.open("rb") as a,out.open("xb") as b: shutil.copyfileobj(a,b)
 def media_input(path):
     if path.suffix.lower() not in MEDIA: raise ValueError("Unsupported local media type")
-    return ["-protocol_whitelist","file,pipe","-i",str(path)]
+    return [*MEDIA_READ_OPTIONS,"-i",str(path)]
 def number(v,lo,hi):
     if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or not lo<=v<=hi: raise ValueError("Numeric value out of range")
     return v
