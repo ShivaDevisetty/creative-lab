@@ -15,6 +15,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 import auto_editor
+import auto_vision
 import execution
 import production
 import studio
@@ -101,7 +102,7 @@ def measure_reference(path):
     report = {"duration": round(duration, 3), "analyzed_seconds": analyzed, "width": shots["width"], "height": shots["height"],
               "shots": len(shots["shots"]), "cuts_per_minute": round((len(shots["shots"]) - 1) / analyzed * 60, 2),
               "mean_shot_seconds": round(analyzed / len(shots["shots"]), 3), "color": color_stats(path, duration),
-              "pauses": None}
+              "pauses": None, "captions": auto_vision.caption_position(path, duration)}
     if shots["audio_present"]:
         silences = video_tools.detect_silence(path, -35, .1)["intervals"]
         inner = [round(row["end"] - row["start"], 3) for row in silences if row["start"] > .05 and row["end"] < duration - .05]
@@ -133,7 +134,9 @@ def measure(project, params, out, progress):
     report = {"version": 1, "kind": "auto-style-measurement", "project": project, "rights": params["rights"],
               "references": references, "observations": observations, "warnings": warnings,
               "method": {"cuts": "FFmpeg frame difference at 2 fps (first 120 s)", "pauses": "FFmpeg silencedetect -35 dB, 0.1 s",
-                         "color": "FFmpeg signalstats", "observations": "local vision model, inferred"}}
+                         "color": "FFmpeg signalstats",
+                         "captions": "pixel measurement: rows with bright/dark outlined-text edges in up to 40 frames",
+                         "observations": "local vision model, inferred"}}
     with out.open("x", encoding="utf-8") as handle:
         json.dump(report, handle, indent=2)
 
@@ -157,9 +160,19 @@ def compile_params(report, base=None):
     elif voiced:
         # Speech with no measurable pause of 0.1 s or more: a tightly cut reference.
         update |= {"keep_pause": .08, "pause_threshold": .3}
-    placements = [row["captions"] for row in report.get("observations", []) if row["captions"] != "none"]
-    if placements:
-        update["captions"] = base.captions.model_copy(update={"position": statistics.mode(placements)})
+    measured = [row["captions"] for row in rows if (row.get("captions") or {}).get("position", "none") != "none"
+                and row["captions"]["frames_with_text"] >= .3]
+    if measured:
+        # Pixel measurement wins; the margin assumes a 1920-pixel-tall frame.
+        position = statistics.mode(row["position"] for row in measured)
+        same = [row for row in measured if row["position"] == position]
+        edge = {"lower": 1 - statistics.median(row["bottom"] for row in same), "upper": statistics.median(row["top"] for row in same)}
+        update["captions"] = base.captions.model_copy(update={"position": position} | (
+            {"margin": int(clamp(round(edge[position] * 1920), 0, 1500))} if position in edge else {}))
+    else:
+        placements = [row["captions"] for row in report.get("observations", []) if row["captions"] != "none"]
+        if placements:
+            update["captions"] = base.captions.model_copy(update={"position": statistics.mode(placements)})
     return base.model_copy(update=update)
 
 
@@ -193,8 +206,12 @@ def guide(profile):
         lines += ["", "## Measured references", ""]
         for row in refs:
             pauses = row["pauses"] or {}
+            text = row.get("captions") or {}
+            where = (f" Burned-in text measured {text['position']} ({text['top']:.0%}–{text['bottom']:.0%} of the height) in "
+                     f"{text['frames_with_text']:.0%} of sampled frames." if text.get("position", "none") != "none" else
+                     " No burned-in text measured." if text else "")
             lines.append(f"- {row['file']} ({row['rights']}): {row['cuts_per_minute']} cuts/min, median pause "
-                         f"{pauses.get('median', 'n/a')} s, luma {row['color']['luma']}, saturation {row['color']['saturation']}.")
+                         f"{pauses.get('median', 'n/a')} s, luma {row['color']['luma']}, saturation {row['color']['saturation']}.{where}")
     if profile.get("observations"):
         lines += ["", "## Model observations (inferred, review before relying on them)", ""]
         lines += [f"- {row['file']} at {row['at']} s ({row['model']}): {row['description']} Captions: {row['captions']}."

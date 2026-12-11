@@ -27,7 +27,7 @@ The Windows verification used Python 3.14.7, Node.js 26.9.0, Chrome 158.0.8127.1
 
 The local Python suite passed 52 tests. The portable Chrome run passed all six applicable workflows. The separate Ollama run passed both configuration and installed-model tests.
 
-## Auto Video Editor Preview (slices 0–3)
+## Auto Video Editor Preview (slices 0–4)
 
 Every result in this section comes from synthetic fixtures. Real talking-head footage has not been tested, so that acceptance is still pending.
 
@@ -57,7 +57,7 @@ These checks follow the [consolidated plan](auto-editor-plan.md). The fixture is
 
 Chrome measured references, created and rolled back a style, passed axe, and applied the style in a second project. This browser test needs only FFmpeg, so it also runs on CI. [Style guide and history](screenshots/auto-styles.png)
 
-**Slice 3, motion and sound.** The verified scope is listed here; B-roll, screenshots, snapshots and timestamp revisions remain open:
+**Slice 3, motion and sound.** The verified scope is listed here:
 
 - Python tests checked that zoom frames change only inside their event.
 - Mastered output measured within 1.5 LU of −14 LUFS.
@@ -68,6 +68,35 @@ Chrome measured references, created and rolled back a style, passed axe, and app
 - A cancelled motion job left no renderer processes.
 
 [Motion and sound](screenshots/auto-editor-motion.png)
+
+**Slice 4, model-assisted editing.** This slice runs on synthetic fixtures and a public-domain portrait, and every item below is partial. Real footage has not been tested.
+
+- Python tests (20, plus one that needs the model file) check:
+  - validation of the requirement and revision proposals, including explicit wording overriding the model, grounded cuts, and timestamp cuts trimmed to one sentence;
+  - B-roll validation and matching;
+  - keyframe selection and served snapshot stills;
+  - framing from tracking, mapped through rotation and fill;
+  - caption bands measured in pixels;
+  - context-aware zoom, card and sound placement;
+  - screenshot guards.
+- A further style test applies one style, learned from two projects, in a third.
+- Local acceptance with Qwen 3 4B and Gemma 3 4B:
+  - The model alone mislabelled pace twice and invented phrase numbers. Validation corrected or rejected each one.
+  - Two of three timestamp revisions were applied correctly. The third was rejected because it targeted the wrong sentence.
+  - The model placed B-roll correctly in two of three cases.
+  - Shared-word matching was correct in two of two.
+  - Screenshots of a public page and a GitHub page were captured with provenance, and a loopback URL was refused.
+  - Ten keyframe stills were made from one draft in 18.8 s.
+  - The YuNet runner tracked a panned portrait in 12 of 12 samples, with at most 0.34% error.
+  - Caption bands were measured on both style references in 10 of 10 frames.
+- The YuNet model is not approved yet, so the Studio tracking route is blocked.
+- Chrome ran the following, passed axe on the proposal and the revision, and exported the result:
+  - shared-word B-roll;
+  - a Qwen requirement proposal;
+  - keyframe snapshots;
+  - a timestamp revision.
+
+[Requirement proposal](screenshots/auto-editor-proposal.png) · [Snapshots and B-roll](screenshots/auto-editor-snapshots.png) · [Measured results and limitations](../auto-editor.md#measured-results-synthetic-fixtures-only)
 
 CI runs on Ubuntu without the transcription engine. There it checks the planner, captions, rotation, API guards and the browser path for when the engine is not ready. The GPU acceptance script `tests/acceptance_auto_editor.py` runs only locally.
 

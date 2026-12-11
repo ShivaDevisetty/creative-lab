@@ -4,6 +4,7 @@ import { Button, Empty, ErrorState, Field, Loading } from './ui';
 import { useProductionAction } from './production-v10';
 import { AssetPicker, FinishingJobs } from './v101-shared';
 import { StyleStudio, type StyleSummary } from './auto-styles';
+import { Broll, ProposalCard, Snapshots, Tracking, type Proposal } from './auto-assist';
 
 type Range = { start: number; end: number; reason: string };
 type Captions = { mode: 'word' | 'phrase' | 'off'; max_words: number; font: string; size: number; color: string; highlight: string; outline: string; position: 'upper' | 'middle' | 'lower'; margin: number; uppercase: boolean };
@@ -12,11 +13,12 @@ type Settings = {
   remove_retakes: boolean; remove_stutters: boolean; remove_fillers: boolean; width: number; height: number; fps: number;
   framing: 'fill' | 'fit'; rotate: 0 | 90 | 180 | 270; captions: Captions;
 };
-type Motion = { emphasis: number[]; zoom: boolean; zoom_scale: number; anchor_x: number; anchor_y: number; min_gap: number; cards: boolean; heading: string; heading_seconds: number; sfx: boolean; master: boolean };
+type Motion = { emphasis: number[]; zoom: boolean; zoom_scale: number; anchor_x: number; anchor_y: number; min_gap: number; cards: boolean; heading: string; heading_seconds: number; sfx: boolean; master: boolean; anchor: 'auto' | 'manual' };
 type MotionEvent = { start?: number; at?: number; reason: string };
-type MotionPlan = { zooms: MotionEvent[]; cards: MotionEvent[]; sounds: (MotionEvent & { kind: string })[]; heading: (MotionEvent & { unsupported_words: string[] }) | null; files: { name: string }[]; missing: { name: string }[] };
-type Edit = { version: 1; source: string; analysis: string; requirement: string; settings: Settings; decisions: Record<string, boolean>; protected: Range[]; manual_cuts: Range[]; approved_revision: number | null;
-  style: { slug: string; revision: number } | null; grade: { brightness: number; contrast: number; saturation: number } | null; motion: Motion };
+type MotionPlan = { zooms: MotionEvent[]; cards: MotionEvent[]; sounds: (MotionEvent & { kind: string })[]; broll: MotionEvent[]; heading: (MotionEvent & { unsupported_words: string[] }) | null; files: { name: string }[]; missing: { name: string }[]; warnings: string[] };
+export type Edit = { version: 1; source: string; analysis: string; requirement: string; settings: Settings; decisions: Record<string, boolean>; protected: Range[]; manual_cuts: Range[]; approved_revision: number | null;
+  style: { slug: string; revision: number } | null; grade: { brightness: number; contrast: number; saturation: number } | null; motion: Motion;
+  tracking: string; broll: { file: string; first: number; last: number; reason: string; fit: 'cover' | 'contain' }[]; requests: { at: number; instruction: string; applied: string[] }[] };
 type Stored = { revision: number; edit: Edit };
 type Suggestion = { id: string; kind: string; action: string; start: number; end: number; words: number[]; evidence: Record<string, unknown> };
 type Plan = {
@@ -60,6 +62,8 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
   const [feedback, setFeedback] = useState({ style: '', note: '' });
   const [motionJob, setMotionJob] = useState('');
   const [hookNote, setHookNote] = useState('');
+  const [proposal, setProposal] = useState<{ title: string; proposal: Proposal }>();
+  const [emphasisNote, setEmphasisNote] = useState('');
   const styles = useResource<StyleSummary[]>('/auto-styles');
   const action = useProductionAction();
   const jobs = useQueue(store => store.jobs);
@@ -107,6 +111,7 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
     motion({ heading: result.hook.slice(0, 80) });
     setHookNote(`Suggested from the ${result.source}; every word is in the transcript.`);
   }
+  async function saved() { return dirty ? (await save())?.revision ?? revision : revision; }
   async function save(extra: Partial<Edit> = {}) {
     if (!edit) return;
     const result = await api<Stored>(url, 'PUT', { revision, edit: { ...edit, ...extra } });
@@ -132,6 +137,8 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
       {engine?.ready && <p className="muted">Transcription: Faster Whisper, model {engine.model.replace('faster-whisper-', '')} ({engine.license} license), local only{engine.cuda_libraries ? ', NVIDIA GPU when free' : ', CPU'}.</p>}
       {action.error && <ErrorState message={action.error} />}
     </section>
+    {proposal && <ProposalCard title={proposal.title} proposal={proposal.proposal} dismiss={() => setProposal(undefined)}
+      apply={() => { setEdit(proposal.proposal.edit); setDirty(true); setProposal(undefined); notify('Proposal applied. Review it, then save and approve the edit.'); }} />}
     <div className="production-layout">
       <section className="panel stack compact" aria-labelledby="auto-setup">
         <h2 id="auto-setup">1. Footage, style and requirement</h2>
@@ -159,7 +166,11 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
         <Field label="Creative requirement"><textarea rows={3} maxLength={4000} value={edit.requirement}
           placeholder="For example: tight vertical cut for Reels, keep the dramatic pause after the hook"
           onChange={event => change({ requirement: event.target.value })} /></Field>
-        <p className="muted">The requirement is saved with the plan. Cuts come from measured rules, not from a language model.</p>
+        <div><Button disabled={!plan || !edit.requirement.trim() || !!action.busy} busy={action.busy === 'direct'} onClick={() => void action.run('direct', async () => {
+          const result = await api<Proposal>(url + '/direct', 'POST', { revision: await saved() });
+          setProposal({ title: 'Editing decisions from the requirement', proposal: result });
+        })}>Interpret requirement with local model</Button></div>
+        <p className="muted">The local writing model turns the requirement into pacing, caption, emphasis, heading and cut proposals. Each one is checked against the transcript before you review and apply it; measured rules still place every cut.</p>
         <div className="field-pair">
           <Field label="Language"><select value={s.language} onChange={event => settings({ language: event.target.value })}>
             <option value="auto">Detect automatically</option>
@@ -226,6 +237,12 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
               : <button type="button" key={word.i} className="auto-word" aria-pressed={edit.motion.emphasis.includes(word.i)} title={seconds(word.start) + ' · emphasize for motion'}
                 onClick={() => motion({ emphasis: edit.motion.emphasis.includes(word.i) ? edit.motion.emphasis.filter(i => i !== word.i) : [...edit.motion.emphasis, word.i].slice(-40) })}>{word.word}</button>)}</p>}
           <p className="muted">Select words to emphasize them with zooms, keyword cards and sound cues.</p>
+          <div><Button variant="ghost" disabled={!!action.busy} onClick={() => void action.run('emphasis', async () => {
+            const result = await api<{ words: { i: number; word: string; evidence: string }[]; loudness: boolean }>(url + '/emphasis', 'POST', { revision: await saved() });
+            motion({ emphasis: result.words.map(row => row.i) });
+            setEmphasisNote(result.words.map(row => `${row.word} (${row.evidence})`).join(' · ') + (result.loudness ? '' : ' · Analyze again to add per-word loudness.'));
+          })}>Choose emphasis automatically</Button></div>
+          {emphasisNote && <p className="muted">{emphasisNote}</p>}
           <h3>Protected ranges</h3>
           <p className="muted">Pauses and silent footage inside a protected range are never cut.</p>
           {edit.protected.map((range, index) => <div key={index} className="actions">
@@ -279,18 +296,22 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
           <Field label="Subject across (%)"><input type="number" min="0" max="100" value={Math.round(edit.motion.anchor_x * 100)} onChange={event => motion({ anchor_x: Number(event.target.value) / 100 })} /></Field>
           <Field label="Subject down (%)"><input type="number" min="0" max="100" value={Math.round(edit.motion.anchor_y * 100)} onChange={event => motion({ anchor_y: Number(event.target.value) / 100 })} /></Field>
         </div>
-        <p className="muted">Zooms centre on the subject point, so keep it on the speaker's face. Keyword cards appear opposite the captions.</p>
+        <p className="muted">The subject point is the manual framing. Keyword cards appear opposite the captions and skip moments covered by B-roll.</p>
+        <Tracking slug={slug} edit={edit} revision={revision} dirty={dirty} action={action} change={change} />
         {plan && <>
           <p>{count(plan.plan.motion.zooms.length, 'zoom')} · {count(plan.plan.motion.cards.length, 'card')} · {count(plan.plan.motion.sounds.length, 'sound cue')}
             {plan.plan.motion.heading ? ' · opening heading' : ''}{plan.plan.motion.missing.length ? ` · ${plan.plan.motion.missing.length} to render` : ''}</p>
-          {plan.plan.motion.files.length > 0 && <details><summary>Why each effect is placed</summary><ul>
-            {[...plan.plan.motion.zooms, ...plan.plan.motion.cards, ...plan.plan.motion.sounds].map((row, index) => <li key={index}>{row.reason}</li>)}</ul></details>}
+          {(plan.plan.motion.files.length > 0 || plan.plan.motion.broll.length > 0) && <details><summary>Why each effect is placed</summary><ul>
+            {[...plan.plan.motion.zooms, ...plan.plan.motion.cards, ...plan.plan.motion.broll, ...plan.plan.motion.sounds].map((row, index) => <li key={index}>{row.reason}</li>)}</ul></details>}
+          {plan.plan.motion.warnings.map(row => <p key={row} className="muted">{row}</p>)}
           {plan.plan.motion.missing.length > 0 && <div><Button disabled={dirty || !!action.busy} busy={action.busy === 'motion'} onClick={() => void action.run('motion', async () => {
             const job = await api<{ id: string }>(url + '/motion', 'POST', { revision, output: `auto-motion-r${revision}-${Date.now() % 100000}.json` });
             setMotionJob(job.id);
             notify('Motion graphics queued');
           })}>Render motion graphics</Button></div>}
         </>}
+        <Broll slug={slug} edit={edit} revision={revision} dirty={dirty} action={action} change={change}
+          propose={(result, title) => setProposal({ title, proposal: result })} />
       </section>
 
       <section className="panel stack compact" aria-labelledby="auto-render">
@@ -331,11 +352,13 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
             notify(`Saved to ${result.name}, revision ${result.revision}`);
           })}>Save feedback to style</Button></div>
         </div>}
+        <Snapshots slug={slug} edit={edit} revision={revision} dirty={dirty} action={action} missing={!plan || !!plan.plan.motion.missing.length}
+          propose={(result, title) => setProposal({ title, proposal: result })} />
         {edit.source && <details><summary>Original footage</summary>
           <video className="v101-media" src={fileUrl(slug, 'source', edit.source)} controls playsInline preload="metadata" aria-label="Original footage" /></details>}
       </section>
     </div>
     <StyleStudio slug={slug} names={names} styles={styles} />
-    <FinishingJobs slug={slug} operations={['range-preview', 'timeline', 'auto-motion']} title="Preview and export jobs" />
+    <FinishingJobs slug={slug} operations={['range-preview', 'timeline', 'auto-motion', 'auto-snapshots', 'auto-track', 'capture-screenshot']} title="Preview and export jobs" />
   </div>;
 }

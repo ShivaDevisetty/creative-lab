@@ -44,12 +44,15 @@ The local planner identifies supported deliverables and proposes compatible tool
 - It removes long pauses, restarted takes, stutters and filler words, and shows the evidence for each cut.
 - It adds word-by-word captions, personal editing styles measured from your own references, keyword zooms, HyperFrames headings and cards, and sound cues.
 - It masters loudness to −14 LUFS and exports an approved vertical MP4.
+- Local Qwen 3 turns your creative requirement, and requests tied to a moment ("cut this sentence"), into proposals checked against the transcript.
+- It places B-roll and authorized website, product or GitHub screenshots on the words they illustrate, with source records.
+- It frames zooms on a tracked face, measures caption position from reference pixels and makes keyframe snapshots before the final render.
 
-Every cut is a suggestion that you can switch off, and the final export needs your approval.
+Every cut and every automatic decision is a proposal that you review, and the final export needs your approval.
 
 ![Auto Video Editor reviewing a detected retake with transcript evidence](docs/v10.1/screenshots/auto-editor-plan.png)
 
-[Motion and sound](docs/v10.1/screenshots/auto-editor-motion.png) · [Personal styles](docs/v10.1/screenshots/auto-styles.png) · [Approved export](docs/v10.1/screenshots/auto-editor-export.png) · [Full guide](docs/auto-editor.md)
+[Motion and sound](docs/v10.1/screenshots/auto-editor-motion.png) · [Requirement proposal](docs/v10.1/screenshots/auto-editor-proposal.png) · [Snapshots and revisions](docs/v10.1/screenshots/auto-editor-snapshots.png) · [Personal styles](docs/v10.1/screenshots/auto-styles.png) · [Approved export](docs/v10.1/screenshots/auto-editor-export.png) · [Full guide](docs/auto-editor.md)
 
 **Install the local engines** (once, into `.local-runtime`, outside Git):
 
@@ -58,25 +61,28 @@ Every cut is a suggestion that you can switch off, and the final export needs yo
 .\.venv\Scripts\python.exe setup_manager.py whisper-model --approve-as "Your Name"
 .\.venv\Scripts\python.exe setup_manager.py install-hyperframes            # Node.js 22.19+ and Chrome
 .\.venv\Scripts\python.exe setup_manager.py install-yt-dlp                 # optional reference downloads
+.\.venv\Scripts\python.exe setup_manager.py face-model --approve-as "Your Name"   # optional face tracking (YuNet, MIT)
+$env:STUDIO_LOCAL_INFERENCE = '1'                                          # optional Qwen/Gemma proposals via local Ollama
 .\.venv\Scripts\python.exe studio_doctor.py --providers
 ```
 
 **Use it.**
 
 1. Import footage in **Asset Library**, open **Auto Video Editor** and choose **Analyze footage**.
-2. Review the suggested cuts and the struck-through transcript. Select words to emphasize, and set captions and motion.
-3. Choose **Save edit**, then **Render motion graphics** if you use them, then **Render 8-second preview**.
-4. Approve the plan, then choose **Export final MP4**.
+2. Optionally write the creative requirement and choose **Interpret requirement with local model**, then apply or dismiss the proposal.
+3. Review the suggested cuts and the struck-through transcript. Select words to emphasize or choose **Choose emphasis automatically**, and set captions and motion. Describe B-roll or capture a screenshot, then match it to the transcript.
+4. Choose **Save edit**, then **Render motion graphics** if you use them, then **Make keyframe snapshots** or **Render 8-second preview**. Select a snapshot to request a change at that moment.
+5. Approve the plan, then choose **Export final MP4**.
 
-**Verification scope.** All measurements come from synthetic fixtures with a known script: 1.6% word error rate, 96.7% of word starts within 150 ms, no clipped words, a valid 1080 × 1920 H.264/AAC export and −14 LUFS mastering. **Real talking-head footage has not yet been tested.**
+**Verification scope.** All measurements come from synthetic fixtures with a known script: 1.6% word error rate, 96.7% of word starts within 150 ms, no clipped words, a valid 1080 × 1920 H.264/AAC export and −14 LUFS mastering. Slice 4 checks used the same synthetic voice, synthetic stills, public web pages and a public-domain NASA portrait for face tracking. **Real talking-head footage has not yet been tested.**
 
 **Current limitations.**
 
-- You choose the emphasized words and the zoom point; there is no face tracking yet.
-- The creative requirement is stored but not yet interpreted.
-- Caption placement in a style is inferred by Gemma.
-- B-roll, website screenshots, keyframe snapshots and timestamp revisions are open.
-- Avatars, lip sync, voice cloning and generative video stay deferred.
+- Qwen 3 4B proposals are validated for structure and transcript vocabulary, not for meaning; review each one.
+- Face tracking needs your approval of the YuNet model; it centres zooms but does not reframe the whole shot.
+- Pixel caption measurement detects outlined light/dark text; soft or low-contrast captions fall back to Gemma's inference.
+- B-roll comes from your project and captured pages; there is no stock search or generated B-roll.
+- Avatars, lip sync, voice cloning, cinematic animation, generative video and Story Audit work stay deferred.
 
 See the [ledger](docs/v10.1/status.md#auto-video-editor).
 

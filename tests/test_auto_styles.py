@@ -67,7 +67,7 @@ class ApiTests(unittest.TestCase):
         self.client = self.enterContext(TestClient(studio_api.create_app(root / "test.sqlite"), base_url="http://127.0.0.1:8765"))
         self.client.get("/")
         self.client.headers.update({"X-Studio-Request": "1"})
-        for slug in ("first", "second"):
+        for slug in ("first", "second", "third"):
             self.assertEqual(self.client.post("/api/projects", json={"slug": slug, "title": slug}).status_code, 201)
 
     def create(self, **extra):
@@ -119,6 +119,38 @@ class ApiTests(unittest.TestCase):
         self.assertIsNone(result["edit"]["approved_revision"])
         self.assertEqual(self.client.post(other + "/style", json={"revision": 1, "style": "bright-fast"}).status_code, 409)
         self.assertEqual(self.client.post(other + "/style", json={"revision": 2, "style": "missing"}).status_code, 404)
+
+    def test_style_learns_from_two_projects_and_a_third_reuses_both_lessons(self):
+        self.create()
+
+        def approve(slug, settings):
+            url = f"/api/projects/{slug}/auto-editor"
+            stored = self.client.get(url).json()
+            saved = self.client.put(url, json={"revision": stored["revision"], "edit": stored["edit"] | {"settings": settings}}).json()
+            return self.client.put(url, json={"revision": saved["revision"], "edit": saved["edit"] | {"approved_revision": saved["revision"] + 1}}).json()
+
+        def learn(slug, style_revision, note):
+            approved = self.client.get(f"/api/projects/{slug}/auto-editor").json()
+            response = self.client.post(f"/api/projects/{slug}/auto-editor/feedback", json={
+                "revision": approved["revision"], "style": "bright-fast", "style_revision": style_revision, "note": note})
+            self.assertEqual(response.status_code, 200, response.text)
+            return response.json()
+
+        approve("first", ae.Settings(keep_pause=.1).model_dump())
+        self.assertEqual(learn("first", 1, "Tighter pauses")["revision"], 2)
+        second = self.client.post("/api/projects/second/auto-editor/style", json={"revision": 0, "style": "bright-fast"}).json()
+        self.assertEqual(second["edit"]["style"]["revision"], 2)
+        settings = second["edit"]["settings"] | {"captions": second["edit"]["settings"]["captions"] | {"uppercase": True}}
+        approve("second", settings)
+        learned = learn("second", 2, "Uppercase captions")
+        self.assertEqual((learned["revision"], [row["project"] for row in learned["feedback"]]), (3, ["first", "second"]))
+        third = self.client.post("/api/projects/third/auto-editor/style", json={"revision": 0, "style": "bright-fast"}).json()
+        s = third["edit"]["settings"]
+        self.assertEqual((third["edit"]["style"]["revision"], s["keep_pause"], s["captions"]["uppercase"]), (3, .1, True))
+        # Earlier projects keep the revision they used; nothing changes them behind the editor's back.
+        self.assertEqual(self.client.get("/api/projects/first/auto-editor").json()["edit"]["style"], None)
+        self.assertEqual(self.client.get("/api/projects/second/auto-editor").json()["edit"]["style"]["revision"], 2)
+        self.assertIn("Uppercase captions", learned["guide"])
 
     def test_measurement_requires_rights_and_videos(self):
         url = "/api/projects/first/auto-styles/measure"

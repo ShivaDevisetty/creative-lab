@@ -12,7 +12,7 @@ const script = [
 ].map(([text, pause_ms]) => ({ text, pause_ms }));
 
 test('Auto Video Editor analyzes footage, explains cuts and exports an approved vertical MP4', async ({ page }, info) => {
-  test.setTimeout(300_000);
+  test.setTimeout(900_000);
   const slug = 'auto-editor-proof-' + Date.now();
   const root = '/api/projects/' + slug;
   const headers = { 'X-Studio-Request': '1' };
@@ -43,6 +43,9 @@ test('Auto Video Editor analyzes footage, explains cuts and exports an approved 
   }
   const upload = await page.request.post(root + '/assets', { headers, multipart: { file: createReadStream(clip) } });
   expect(upload.status(), await upload.text()).toBe(201);
+  const still = info.outputPath('editing-timeline.png');  // synthetic B-roll still
+  ffmpeg(['-f', 'lavfi', '-i', 'color=c=0x2a6f97:size=1280x720', '-frames:v', '1', still]);
+  expect((await page.request.post(root + '/assets', { headers, multipart: { file: createReadStream(still) } })).status()).toBe(201);
 
   await page.getByRole('navigation', { name: 'Studio navigation' }).getByRole('button', { name: 'Auto Video Editor', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Auto Video Editor', level: 1 })).toBeVisible();
@@ -84,6 +87,61 @@ test('Auto Video Editor analyzes footage, explains cuts and exports an approved 
   await page.getByRole('heading', { name: '4. Motion and sound' }).scrollIntoViewIfNeeded();
   await axe();
   await screenshot('auto-editor-motion');
+
+  // Slice 4: measured emphasis, face tracking readiness, B-roll on spoken words, requirement and timestamp proposals, snapshots.
+  const renderMissing = async () => {
+    const render = page.getByRole('button', { name: 'Render motion graphics' });
+    if (await render.isVisible()) {
+      await render.click();
+      await expect(render).toBeHidden({ timeout: 300_000 });
+    }
+  };
+  const face = (await (await page.request.get('/api/auto-editor/engines')).json()).face_tracking;
+  if (face.ready) {
+    await page.getByRole('button', { name: 'Track the face' }).click();
+    await expect(page.getByText(/Face found in \d+ of \d+ sampled frames/)).toBeVisible({ timeout: 120_000 });
+  } else {
+    await expect(page.getByText(/Face tracking is not ready/)).toBeVisible();
+  }
+  await page.getByRole('textbox', { name: 'Description of editing-timeline.png', exact: true }).fill('A talking head video on an editing workflow timeline');
+  await page.getByRole('button', { name: 'Save description of editing-timeline.png' }).click();
+  await expect(page.getByText('Description: editor')).toBeVisible();
+  await page.getByRole('button', { name: 'Match by shared words' }).click();
+  const brollProposal = page.getByRole('region', { name: 'B-roll matched by shared words' });
+  await expect(brollProposal).toContainText('editing-timeline.png');
+  await brollProposal.getByRole('button', { name: 'Apply proposal' }).click();
+  await page.getByRole('button', { name: 'Save edit' }).click();
+  await expect(page.getByRole('button', { name: 'Save edit' })).toBeDisabled();
+  await renderMissing();
+  await page.getByText('Why each effect is placed').click();
+  await expect(page.getByText(/^B-roll editing-timeline\.png over/)).toBeVisible();
+
+  await page.getByLabel('Creative requirement').fill('Tight cut for Reels with uppercase captions; emphasize the key idea');
+  await page.getByRole('button', { name: 'Interpret requirement with local model' }).click();
+  const direct = page.getByRole('region', { name: 'Editing decisions from the requirement' });
+  await expect(direct).toBeVisible({ timeout: 180_000 });
+  await expect(direct).toContainText(/Proposed by qwen3/);
+  await axe();
+  await screenshot('auto-editor-proposal');
+  await direct.getByRole('button', { name: 'Dismiss' }).click();
+
+  await page.getByRole('button', { name: 'Make keyframe snapshots' }).click();
+  await expect(page.locator('.auto-snapshot img').nth(2)).toBeVisible({ timeout: 240_000 });
+  await expect.poll(() => page.locator('.auto-snapshot img').evaluateAll(images =>
+    images.every(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  const brollFrame = page.locator('.auto-snapshot').filter({ hasText: 'B-roll editing-timeline.png' }).first();
+  await brollFrame.click();
+  await page.getByLabel('Change at this moment').fill('emphasize the word video here');
+  await page.getByRole('button', { name: 'Propose revision' }).click();
+  const revision = page.getByRole('region', { name: /^Revision at \d+\.\d\ds$/ });
+  await expect(revision).toBeVisible({ timeout: 180_000 });
+  await page.getByRole('heading', { name: 'Keyframe snapshots' }).scrollIntoViewIfNeeded();
+  await axe();
+  await screenshot('auto-editor-snapshots');
+  await revision.getByRole('button', { name: 'Apply proposal' }).click();
+  await page.getByRole('button', { name: 'Save edit' }).click();
+  await expect(page.getByText('1 revision request')).toBeVisible();
+  await renderMissing();
 
   await page.getByRole('button', { name: 'Render 8-second preview' }).click();
   const approve = page.getByLabel('I reviewed this plan and approve the final export');

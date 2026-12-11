@@ -22,7 +22,10 @@ import studio  # noqa: F401  refreshes a stale Windows PATH
 ROOT = Path(__file__).resolve().parent
 ENGINES = ROOT / ".local-runtime" / "engines"
 PINS = {"faster-whisper": "1.2.1", "ctranslate2": "4.9.2", "yt-dlp": "2026.12.6", "hyperframes": "0.10.35",
-        "whisper-model": "Systran/faster-whisper-small", "whisper-revision": "536b0662742c02347bc0e980a01041f333bce120"}
+        "whisper-model": "Systran/faster-whisper-small", "whisper-revision": "536b0662742c02347bc0e980a01041f333bce120",
+        "face-model": "https://media.githubusercontent.com/media/opencv/opencv_zoo/f12e12798e8314f7c074a6656816c048dcc95b7a/"
+                      "models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+        "face-sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"}
 RIGHTS = {
     "own": "My own recording or upload",
     "licensed": "Licensed to me for this use",
@@ -72,6 +75,23 @@ def whisper_status():
             "license": approval.get("license"), "version": approval.get("version"), "cuda_libraries": cuda,
             "package": installed_version("faster-whisper", "faster-whisper"),
             "remediation": None if ready else "Run python setup_manager.py install-faster-whisper, then approve the model (docs/auto-editor.md)."}
+
+
+def face_model():
+    return Path(os.getenv("STUDIO_FACE_MODEL") or ROOT / ".local-runtime" / "models" / "yunet" / "face_detection_yunet_2023mar.onnx")
+
+
+def face_status():
+    """YuNet face detection (MIT) runs with onnxruntime inside the Faster Whisper environment."""
+    model = face_model()
+    sidecar = Path(str(model) + ".approval.json")
+    approval = production.read(sidecar, {}) if sidecar.is_file() else {}
+    runtime = installed_version("faster-whisper", "onnxruntime")
+    ready = bool(runtime) and model.is_file() and approval.get("approved") is True
+    return {"id": "yunet", "ready": ready, "runtime": runtime, "model_present": model.is_file(),
+            "approved": approval.get("approved") is True, "license": approval.get("license"), "version": approval.get("version"),
+            "remediation": None if ready else "Run python setup_manager.py install-faster-whisper, then "
+                                              "python setup_manager.py face-model --approve-as \"Your name\" (docs/auto-editor.md)."}
 
 
 # ---------------------------------------------------------------- yt-dlp
@@ -213,7 +233,8 @@ def hyperframes_render(folder, out, *, fmt="mp4", fps=30, workers=2, timeout=180
 
 
 def status():
-    return {"faster_whisper": whisper_status(), "yt_dlp": ytdlp_status(), "hyperframes": hyperframes_status()}
+    return {"faster_whisper": whisper_status(), "yt_dlp": ytdlp_status(), "hyperframes": hyperframes_status(),
+            "face_tracking": face_status()}
 
 
 if __name__ == "__main__":

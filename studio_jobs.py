@@ -26,9 +26,11 @@ import production
 import social_tools
 import studio
 import video_tools
+import auto_broll
 import auto_editor
 import auto_motion
 import auto_styles
+import auto_vision
 import local_engines
 
 LOG = logging.getLogger(__name__)
@@ -41,9 +43,11 @@ SUFFIXES = {**production.EXT, "timeline": {".mp4"}, "motion": {".mp4"}, "master"
             "subtitle": {".srt", ".vtt"}, "sound-cues": {".wav"}, "workflow": {".json"},
             "graphic": {".svg", ".png", ".jpg", ".jpeg", ".webp"}, "storyboard": {".svg"}, "chart": {".svg", ".png"},
             "project-bundle": {".zip"}, "local-image": {".png"}, "speech": {".wav"}, "transcribe": {".srt", ".vtt"},
-            "auto-analyze": {".json"}, "acquire-reference": {".mp4"}, "style-measure": {".json"}, "auto-motion": {".json"}}
+            "auto-analyze": {".json"}, "acquire-reference": {".mp4"}, "style-measure": {".json"}, "auto-motion": {".json"},
+            "auto-track": {".json"}, "auto-snapshots": {".json"}, "capture-screenshot": {".json"}}
 TOOLS.update({name: ("ffmpeg", "ffprobe") for name in ("range-preview", "reference-analysis", "audio-trim", "local-image")})
-TOOLS.update({"speech": ("piper", "ffprobe"), "transcribe": ("whisper-cli", "ffmpeg"), "auto-analyze": ("ffmpeg", "ffprobe"), "acquire-reference": ("ffmpeg", "ffprobe"), "style-measure": ("ffmpeg", "ffprobe"), "auto-motion": ("ffmpeg", "ffprobe")})
+TOOLS.update({"speech": ("piper", "ffprobe"), "transcribe": ("whisper-cli", "ffmpeg"), "auto-analyze": ("ffmpeg", "ffprobe"), "acquire-reference": ("ffmpeg", "ffprobe"), "style-measure": ("ffmpeg", "ffprobe"), "auto-motion": ("ffmpeg", "ffprobe"),
+              "auto-track": ("ffmpeg", "ffprobe"), "auto-snapshots": ("ffmpeg", "ffprobe"), "capture-screenshot": ("ffmpeg", "ffprobe")})
 MODEL_ENV = {"speech": "STUDIO_PIPER_MODEL", "transcribe": "STUDIO_WHISPER_MODEL"}
 
 
@@ -98,6 +102,12 @@ def run_render(project, spec, stage):
         auto_motion.render(project, params, out, progress)
     elif operation == "style-measure":
         auto_styles.measure(project, params, out, progress)
+    elif operation == "auto-track":
+        auto_vision.track(project, params, out, progress)
+    elif operation == "auto-snapshots":
+        auto_vision.snapshots(project, params, out, progress)
+    elif operation == "capture-screenshot":
+        auto_broll.capture(project, params, out, progress)
     elif operation == "acquire-reference":
         local_engines.acquire(params["url"], params["rights"], params["note"], out,
                               record=file_path(project, "exports", spec["output"] + ".provenance.json"), progress=progress)

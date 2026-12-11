@@ -95,6 +95,23 @@ class Motion(studio_documents.Document):
     heading_seconds: float = Field(default=2.5, ge=1, le=6)
     sfx: bool = True
     master: bool = True
+    anchor: Literal["auto", "manual"] = "auto"  # auto follows the tracked face when a tracking report exists
+
+
+class Broll(studio_documents.Document):
+    """A B-roll image or video over transcript words first..last (source word indices)."""
+    file: str = Field(min_length=1, max_length=255)
+    first: int = Field(ge=0)
+    last: int = Field(ge=0)
+    reason: str = Field(default="", max_length=300)
+    fit: Literal["cover", "contain"] = "cover"
+
+
+class Request(studio_documents.Document):
+    """A timestamp-specific revision request and the changes applied from it."""
+    at: float = Field(ge=0, le=86400)
+    instruction: str = Field(max_length=300)
+    applied: list[str] = Field(default_factory=list, max_length=20)
 
 
 class Edit(studio_documents.Document):
@@ -110,6 +127,9 @@ class Edit(studio_documents.Document):
     style: StyleRef | None = None
     grade: Grade | None = None
     motion: Motion = Field(default_factory=Motion)
+    tracking: str = Field(default="", max_length=255)
+    broll: list[Broll] = Field(default_factory=list, max_length=8)
+    requests: list[Request] = Field(default_factory=list, max_length=100)
 
 
 # ---------------------------------------------------------------- engine
@@ -182,6 +202,20 @@ def refine(words, silences):
                 word["start"] = round(gap["end"], 3)
             elif word["start"] < gap["start"] < word["end"] and gap["end"] >= word["end"] - .02:
                 word["end"] = round(gap["start"], 3)
+    return words
+
+
+def loudness(words, wav):
+    """RMS level of each word in dBFS from the 16 kHz mono analysis audio (measured, for emphasis)."""
+    import array
+    import wave
+    with wave.open(str(wav), "rb") as handle:
+        rate, samples = handle.getframerate(), array.array("h", handle.readframes(handle.getnframes()))
+    for word in words:
+        chunk = samples[int(word["start"] * rate):int(word["end"] * rate)]
+        if len(chunk):
+            power = sum(x * x for x in chunk) / len(chunk)
+            word["db"] = round(10 * math.log10(max(power, 1) / 32768 ** 2), 1)
     return words
 
 
@@ -443,8 +477,8 @@ def analyze(project, params, out, progress):
         import ollama_inference
         with ollama_inference.device():
             transcript = transcribe(wav, settings.language)
-    progress(.85, 1, "Detecting pauses, retakes and repeated words")
-    words = refine(flatten(transcript), silences)
+        progress(.85, 1, "Detecting pauses, retakes and repeated words")
+        words = loudness(refine(flatten(transcript), silences), wav)
     rows = suggestions(words, duration, settings)
     report = {"version": 1, "source": params["source"], "source_sha256": production.digest(source),
               "duration": round(duration, 3), "orientation": orientation(info), "settings": settings.model_dump(),
@@ -455,6 +489,7 @@ def analyze(project, params, out, progress):
                                                  for seg in transcript["segments"]],
               "words": words, "suggestions": rows, "measured": {
                   "silence": "FFmpeg silencedetect", "words": "Faster Whisper word timestamps refined to measured silence edges",
+                  "loudness": "Per-word RMS level (dBFS) of the analysis audio",
                   "inferred": "Retake and repeated-word suggestions are text heuristics; review before applying."},
               "seconds": round(time.perf_counter() - started, 3)}
     with out.open("x", encoding="utf-8") as handle:
@@ -531,6 +566,7 @@ def register(app, queue, local_project, apply_timeline, submit_timeline):
     def engines():
         found = local_engines.status()
         return {"transcription": found["faster_whisper"], "yt_dlp": found["yt_dlp"], "hyperframes": found["hyperframes"],
+                "face_tracking": found["face_tracking"],
                 "ffmpeg": bool(shutil.which("ffmpeg") and shutil.which("ffprobe")), "rights": local_engines.RIGHTS}
 
     @app.post("/api/projects/{slug}/references/acquire", status_code=201)
@@ -637,6 +673,81 @@ def register(app, queue, local_project, apply_timeline, submit_timeline):
         missing = auto_motion.hook_check(text, words)
         return {"hook": text, "source": answer["model"], "unsupported_words": missing,
                 "status": "rejected: adds words the speaker did not say" if missing else "accepted"}
+
+    class Ask(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        revision: int = Field(ge=1)
+        model: bool = True
+
+    class Revise(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        revision: int = Field(ge=1)
+        at: float = Field(ge=0, le=86400)
+        instruction: str = Field(min_length=3, max_length=300)
+
+    @app.post("/api/projects/{slug}/auto-editor/direct")
+    def direct(slug: str, body: Ask):
+        """Interpret the saved creative requirement with the local writing model; returns a proposal, saves nothing."""
+        import auto_ai
+        stored, edit = current(slug, body.revision)
+        analysis, result, _ = build(slug, edit)
+        return auto_ai.direct(slug, edit, analysis, set(result["removed_words"]))
+
+    @app.post("/api/projects/{slug}/auto-editor/revise")
+    def revise(slug: str, body: Revise):
+        """A natural-language change tied to an output timestamp; returns a proposal, saves nothing."""
+        import auto_ai
+        stored, edit = current(slug, body.revision)
+        analysis, result, _ = build(slug, edit)
+        if body.at > result["output_seconds"]:
+            raise ValueError("That time is past the end of the edit")
+        return auto_ai.revise(slug, edit, analysis, result, body.at, body.instruction.strip())
+
+    @app.post("/api/projects/{slug}/auto-editor/emphasis")
+    def emphasis(slug: str, body: Ask):
+        """Measured emphasis suggestions (numbers, repeated topic words, louder words) with evidence."""
+        import auto_motion
+        stored, edit = current(slug, body.revision)
+        analysis, result, _ = build(slug, edit)
+        return {"words": auto_motion.suggest_emphasis(analysis, set(result["removed_words"])),
+                "loudness": any("db" in w for w in analysis["words"])}
+
+    @app.post("/api/projects/{slug}/auto-editor/broll/match")
+    def match_broll(slug: str, body: Ask):
+        """Place described B-roll on transcript phrases; returns a proposal, saves nothing."""
+        import auto_broll
+        stored, edit = current(slug, body.revision)
+        analysis, result, _ = build(slug, edit)
+        broll, report = auto_broll.match(slug, edit, analysis, result, body.model)
+        proposal = edit.model_copy(update={"broll": broll, "approved_revision": None})
+        return {"edit": proposal.model_dump(), **report}
+
+    @app.post("/api/projects/{slug}/auto-editor/track", status_code=201)
+    def track(slug: str, body: Ask):
+        """Queue face and subject tracking for the edit's footage."""
+        stored, edit = current(slug, body.revision)
+        analysis = read_analysis(slug, edit.analysis)
+        status = local_engines.face_status()
+        if not status["ready"]:
+            raise ValueError(status["remediation"])
+        name = "auto-track-" + re.sub(r"[^a-z0-9]+", "-", Path(edit.source).stem.lower()).strip("-")[:40] + "-" + os.urandom(3).hex() + ".json"
+        return queue().submit(slug, {"operation": "auto-track", "output": name,
+                                     "params": {"source": edit.source, "display": analysis["orientation"]["display"]}},
+                              verify=lambda: execution.src(slug, edit.source))
+
+    @app.post("/api/projects/{slug}/auto-editor/snapshots", status_code=201)
+    def snapshots(slug: str, body: Render):
+        """Render the saved revision once and keep stills at its cuts and effects, before the final export."""
+        import auto_vision
+        stored, edit = current(slug, body.revision)
+        _, result, built = build(slug, edit)
+        if result["motion"]["missing"]:
+            raise ValueError("Render the motion graphics and sound cues first")
+        if not body.output.endswith(".json"):
+            raise ValueError("Snapshot output must be a .json report")
+        return queue().submit(slug, {"operation": "auto-snapshots", "output": body.output, "params": {
+            "revision": body.revision, "timeline": built, "keyframes": auto_vision.keyframes(result, built),
+            "prefix": Path(production.filename(body.output)).stem}})
 
     @app.post("/api/projects/{slug}/auto-editor/render", status_code=201)
     def render(slug: str, body: Render):

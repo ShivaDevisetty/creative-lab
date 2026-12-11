@@ -91,6 +91,20 @@ def whisper_model(reviewer=None):
             "reviewer":reviewer or "","sha256":production.digest(weights),"source":"https://huggingface.co/"+local_engines.PINS["whisper-model"],"bytes":weights.stat().st_size}
     if reviewer:Path(str(weights)+".approval.json").write_text(json.dumps(record,indent=2),encoding="utf-8")
     return record
+def face_model(reviewer=None):
+    """Download the pinned YuNet face detector (MIT, 232 KB) and verify its hash before keeping it.
+    The approval sidecar is written only for a named human reviewer."""
+    import urllib.request
+    model=local_engines.face_model();model.parent.mkdir(parents=True,exist_ok=True)
+    temp=model.with_suffix(".part")
+    with urllib.request.urlopen(local_engines.PINS["face-model"],timeout=120) as response:temp.write_bytes(response.read(2_000_000))
+    if production.digest(temp)!=local_engines.PINS["face-sha256"]:
+        temp.unlink();raise ValueError("The downloaded face model does not match the pinned SHA-256")
+    temp.replace(model)
+    record={"approved":bool(reviewer),"license":"MIT","version":"YuNet 2023mar (opencv_zoo f12e127)","reviewer":reviewer or "",
+            "sha256":local_engines.PINS["face-sha256"],"source":local_engines.PINS["face-model"],"bytes":model.stat().st_size}
+    if reviewer:Path(str(model)+".approval.json").write_text(json.dumps(record,indent=2),encoding="utf-8")
+    return record
 def main():
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest="cmd",required=True)
     s.add_parser("doctor");s.add_parser("gpus")
@@ -99,6 +113,7 @@ def main():
     a=s.add_parser("install-faster-whisper");a.add_argument("--cuda",action="store_true",help="Add pinned NVIDIA cuBLAS/cuDNN wheels (about 1 GB)")
     s.add_parser("install-yt-dlp");s.add_parser("install-hyperframes");s.add_parser("engines")
     a=s.add_parser("whisper-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the MIT-licensed weights")
+    a=s.add_parser("face-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the MIT-licensed YuNet model")
     a=p.parse_args()
     try:
         if a.cmd=="doctor":r=engine_manager.doctor()
@@ -107,6 +122,7 @@ def main():
         elif a.cmd=="install-faster-whisper":r=install_engine("faster-whisper",a.cuda)
         elif a.cmd in ("install-yt-dlp","install-hyperframes"):r=install_engine(a.cmd.removeprefix("install-"))
         elif a.cmd=="whisper-model":r=whisper_model(a.approve_as)
+        elif a.cmd=="face-model":r=face_model(a.approve_as)
         elif a.cmd=="engines":r=local_engines.status()
         else:r=install_wheels(a.project,a.manifest)
         print(json.dumps(r,indent=2));return 0

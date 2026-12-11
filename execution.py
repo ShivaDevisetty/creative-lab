@@ -126,18 +126,23 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
             if len(zoom["events"]) > 40:
                 raise ValueError("Use at most 40 zoom events")
             ax, ay = number(zoom["anchor_x"], 0, 1), number(zoom["anchor_y"], 0, 1)
-            terms = []
+            terms, xs, ys = [], [str(ax)], [str(ay)]
             for event in zoom["events"]:
                 a, b = number(event["start"], 0, duration), number(event["end"], 0, duration)
                 ramp = min(.25, (b - a) / 2)
                 if b - a < .2:
                     raise ValueError("Zoom events need at least 0.2 seconds")
                 terms.append(f"{number(event['scale'], 1, 1.3) - 1:.4f}*between(it,{a:.3f},{b:.3f})*min(1,min((it-{a:.3f})/{ramp:.3f},({b:.3f}-it)/{ramp:.3f}))")
-            filters.append(f"{video}zoompan=z='1+{'+'.join(terms)}':x='(iw-iw/zoom)*{ax}':y='(ih-ih/zoom)*{ay}':d=1:s={w}x{h}:fps={fps}[zoomed]")
+                # A tracked anchor replaces the default inside its own event window.
+                for key, base, parts in (("anchor_x", ax, xs), ("anchor_y", ay, ys)):
+                    if event.get(key) is not None:
+                        parts.append(f"{number(event[key], 0, 1) - base:.4f}*between(it,{a:.3f},{b:.3f})")
+            filters.append(f"{video}zoompan=z='1+{'+'.join(terms)}':x='(iw-iw/zoom)*({'+'.join(xs)})':y='(ih-ih/zoom)*({'+'.join(ys)})'"
+                           f":d=1:s={w}x{h}:fps={fps}[zoomed]")
             video = "[zoomed]"
         overlays = manifest.get("overlays", [])
-        if len(overlays) > 8:
-            raise ValueError("Use at most eight overlay layers")
+        if len(overlays) > 16:
+            raise ValueError("Use at most 16 overlay layers")
         for index, overlay in enumerate(overlays, len(sounds) + 1):
             path = asset(overlay["file"])
             width = int(number(overlay["width"], 16, w))
@@ -152,8 +157,13 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
                 args += ["-c:v", "libvpx-vp9"]  # the native VP9 decoder drops the alpha channel
             args += media_input(path)
             alpha = number(overlay.get("opacity", 1), 0, 1)
-            filters.append(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,format=yuva420p,"
-                           f"colorchannelmixer=aa={alpha},setpts=PTS-STARTPTS+{begin}/TB[layer{index}]")
+            fit = {None: f"scale={width}:{height}:force_original_aspect_ratio=decrease,format=yuva420p",
+                   "cover": f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},format=yuva420p",
+                   "contain": f"scale={width}:{height}:force_original_aspect_ratio=decrease,format=yuva420p,"
+                              f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black@0"}.get(overlay.get("fit"))
+            if fit is None:
+                raise ValueError("Invalid overlay fit")
+            filters.append(f"[{index}:v]{fit},colorchannelmixer=aa={alpha},setpts=PTS-STARTPTS+{begin}/TB[layer{index}]")
             filters.append(f"{video}[layer{index}]overlay={x}:{y}:enable='between(t,{begin},{begin+seconds})'[with{index}]")
             video = f"[with{index}]"
         captions = manifest.get("captions", [])

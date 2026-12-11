@@ -31,3 +31,11 @@
 .auto-word { all: unset; cursor: pointer; border-radius: 4px; padding: 0 .12em; margin-right: .2em; }
 .auto-word:focus-visible { outline: 2px solid var(--primary); }
 .auto-word[aria-pressed="true"] { background: var(--primary); color: var(--accent-ink); }
+.auto-proposal { border-left: 4px solid var(--primary); }
+.auto-broll { list-style: none; padding: 0; display: grid; gap: .75rem; }
+.auto-snapshots { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .5rem; }
+.auto-snapshot { all: unset; cursor: pointer; display: grid; gap: .25rem; font-size: .75rem; border-radius: 6px; padding: .25rem; }
+.auto-snapshot img { width: 100%; border-radius: 4px; background: #000; }
+.auto-snapshot span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.auto-snapshot:focus-visible { outline: 2px solid var(--primary); }
+.auto-snapshot[aria-pressed="true"] { outline: 2px solid var(--primary); }

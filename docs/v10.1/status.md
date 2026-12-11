@@ -4,7 +4,7 @@ V10.1 Preview 1 starts from GitHub `main` at `8e9e84b`, the verified V10.0 Previ
 
 | Verified | Partial | Blocked | Unimplemented | Total |
 | ---: | ---: | ---: | ---: | ---: |
-| 18 | 126 | 9 | 17 | 170 |
+| 18 | 128 | 9 | 15 | 170 |
 
 The [machine-readable ledger](capabilities.json) gives every numbered item an implementation scope, evidence references and remaining acceptance work. Blocked items also name the required engine, weight or approval. See [verification](verification.md) and the [source review](source-review.md).
 
@@ -107,7 +107,7 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | --- | --- | --- | --- |
 | S01 | partial | Waveform tools and procedural cues, now anchored to word and motion events with a reason each and capped at 12. | Editable sound buses, deduplication and fades remain open. |
 | S02 | partial | Existing deterministic seeded sound cues remain available. | Full sound palette, listening checks and separate stems are open. |
-| S03 | partial | An events map from emphasized words to zooms, cards, heading and sound cues, with output and source times. | Automatic keyword selection remains open; you pick the words. |
+| S03 | partial | An events map from emphasized words to zooms, cards, heading, B-roll and sound cues with output and source times. Emphasis can be chosen automatically from measured evidence (numbers, repeated topic words, per-word loudness) with the reason shown. | Acceptance on real footage; selection is heuristic and reviewed by you. |
 | S04 | partial | Measured LUFS, dBTP, range and silence, plus loudnorm mastering of the Auto Editor mix to -14 LUFS, measured within 1.5 LU in the export. | Independent buses and user-selected limiter targets remain open. |
 | S05 | partial | Existing FFmpeg look and grading controls remain available. | Requested enhancement sequence and adjustable grading and skin checks are open. |
 | S06 | blocked | No additional weights were approved or installed. | Review and approve compatible restoration, segmentation and interpolation models and test their artifacts. |
@@ -149,16 +149,16 @@ New IDs from the [consolidated plan](auto-editor-plan.md). See the [Auto Video E
 
 | ID | Status | Delivered scope | Remaining acceptance work |
 | --- | --- | --- | --- |
-| AE01 | partial | Guided Auto Video Editor: footage, pacing preset or personal style, requirement note, analysis, editable plan, 8-second preview, explicit approval and final export. | The requirement note is stored, not interpreted. |
+| AE01 | partial | Guided Auto Video Editor with footage, pacing preset or personal style, analysis, editable plan, preview, explicit approval and export. The creative requirement is interpreted by local Qwen3 into pacing, caption, emphasis, heading and cut/keep proposals that are validated against the transcript and the edit rules before you apply them. | Acceptance on real talking-head footage and requirements; the 4B model's interpretation is reviewed per proposal. |
 | AE02 | verified | Rotation metadata and the legacy rotate tag are read; manual rotation, fill/fit framing and portrait, landscape or square output. | — |
 | AE03 | partial | Restarted-sentence retakes, stutters, filler words and unheard words, each with transcript text, timestamps and rule evidence. | Semantic mistake detection and acceptance on human-recorded footage remain open. |
 | AE04 | verified | Suggestions are toggled, protected or added as manual cuts in a revisioned edit with archived versions, conflict checks and an approval reset on change. | — |
-| AE05 | partial | Measured cuts per minute, shot length, pauses between phrases, luma, saturation and contrast spread across several references with a rights basis; Gemma frame notes and inferred on-screen text position, labelled inferred. | Pixel-level caption detection and acceptance on real edited references remain open. |
+| AE05 | partial | Measured cuts per minute, shot length, pauses, luma, saturation and contrast spread across references with a rights basis. Burned-in caption position, band edges and coverage are measured from pixels and set the style's caption position and margin; Gemma notes stay labelled inferred and are used only when no text is measured. | Acceptance on real edited references; captions without hard light/dark outlines are not detected. |
 | AE06 | verified | Named workspace styles with a Markdown guide and skill front matter, machine-readable parameters, archived revisions and rollback. Applying a style sets pacing and captions and a measured eq grade; the acceptance render moved luma and saturation more than 90% of the way to the target. | — |
-| AE07 | verified | Settings from an approved edit are saved to a style only on request, with a note and a diff, then reused in another project. | — |
-| AE08 | not implemented | No B-roll placement. | Semantic B-roll and authorized screenshots with reason, source and transcript segment. |
-| AE09 | partial | Keyword zooms up to 1.3× centre on a subject anchor you set, ramp in and out over 0.25 s and are spaced at least 3 s apart. Frames outside a zoom are unchanged. | Automatic face or subject tracking for the anchor remains open. |
-| AE10 | not implemented | No keyframe snapshots. | Keyframe snapshots and timestamp-specific revisions. |
+| AE07 | verified | Settings from an approved edit are saved to a style only on request, with a note and a diff. One style learned from two projects in turn and a third project reused both lessons, while earlier projects kept the revision they used. | — |
+| AE08 | partial | Described project images, videos and authorized page screenshots are placed on transcript phrases by local Qwen3 or by shared words, each with reason, source file and transcript words, and follow the speech through cuts. Website, product and GitHub screenshots need a rights basis and terms confirmation, load only public https addresses in a fresh browser and are saved with a provenance record. | Acceptance on real footage and real B-roll libraries; stock or generated B-roll sourcing is not included. |
+| AE09 | partial | Keyword zooms up to 1.3× ramp over 0.25 s and are spaced apart. With a tracking report each zoom centres on the YuNet face (or moving subject) measured during its own words, mapped through rotation and framing; a manual subject point overrides it. | Your approval of the YuNet model to enable tracking in Studio; acceptance on real faces. |
+| AE10 | partial | Keyframe snapshots render the saved revision once and keep stills after each cut and at each effect. A timestamped natural-language request becomes validated Qwen3 operations limited to words within 6 s of that moment, recorded in the edit. | Acceptance on real footage; frame-region marks are open (P38). |
 | AE11 | partial | The opening sentence, or a local Qwen rewrite, becomes the heading only if every content word and number appears in the transcript. Three Qwen runs were accepted; added numbers and claims are rejected. | The guard checks vocabulary, not meaning; you still review the heading. |
 
 ## Original V10 package crosswalk
@@ -202,7 +202,7 @@ New IDs from the [consolidated plan](auto-editor-plan.md). See the [Auto Video E
 | P35 | partial | Existing social layout, aspect and feed tools retained. | Current channel policies and full asset variants remain open. |
 | P36 | verified | Existing actual media variations and comparable output regression. | — |
 | P37 | verified | Real configurable rendered previews and playable media regression. | — |
-| P38 | partial | Existing synchronized playback and time-range annotations. | Frame/region marks and finer repair controls are open. |
+| P38 | partial | Synchronized playback, time-range annotations, keyframe snapshots and timestamp-specific revision requests. | Frame/region marks and finer repair controls are open. |
 | P39 | verified | Compatible look, audio, video and caption combination and rerender regression. | — |
 | P40 | partial | Current project packages and skill prompts preserved. | Cross-project pipeline presets and exchange are open. |
 | P41 | partial | Existing prompt registry and revisioned film handoff. | Standalone prompt revisioning and generic execution remain open. |

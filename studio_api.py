@@ -35,6 +35,7 @@ import studio_orchestrator
 import studio_production_api
 import studio_production_media
 import studio_v101
+import auto_broll
 import auto_editor
 import auto_styles
 import v9_media
@@ -85,6 +86,7 @@ class Overlay(Model):
     offset: float = Field(default=0, ge=0, le=600)
     duration: float = Field(default=1, ge=.2, le=120)
     opacity: float = Field(default=1, ge=0, le=1)
+    fit: Literal["cover", "contain"] | None = None
 
 
 class Track(Model):
@@ -127,7 +129,9 @@ class ZoomEvent(Model):
     start: float = Field(ge=0, le=600)
     end: float = Field(gt=0, le=600)
     scale: float = Field(default=1.12, ge=1, le=1.3)
-    reason: str = Field(default="", max_length=200)
+    reason: str = Field(default="", max_length=300)
+    anchor_x: float | None = Field(default=None, ge=0, le=1)
+    anchor_y: float | None = Field(default=None, ge=0, le=1)
 
 
 class Zoom(Model):
@@ -148,7 +152,7 @@ class Timeline(Model):
     clips: list[Clip] = Field(default_factory=list, max_length=200)
     audio: list[Track] = Field(default_factory=list, max_length=16)
     captions: list[Caption] = Field(default_factory=list, max_length=2000)
-    overlays: list[Overlay] = Field(default_factory=list, max_length=8)
+    overlays: list[Overlay] = Field(default_factory=list, max_length=16)
     framing: Literal["fit", "fill"] = "fit"
     look: Literal["neutral", "warm", "cool", "monochrome", "vivid", "soft"] = "neutral"
     caption_style: Literal["plain", "animated", "word"] = "plain"
@@ -878,8 +882,11 @@ def create_app(database=None):
         if old["spec"]["operation"] == "auto-analyze":
             source = old["spec"]["params"]["source"]
             return queue().submit(old["project"], old["spec"], verify=lambda: execution.src(old["project"], source))
-        if old["spec"]["operation"] == "auto-motion":
+        if old["spec"]["operation"] in {"auto-motion", "auto-snapshots", "capture-screenshot"}:
             return queue().submit(old["project"], old["spec"])
+        if old["spec"]["operation"] == "auto-track":
+            source = old["spec"]["params"]["source"]
+            return queue().submit(old["project"], old["spec"], verify=lambda: execution.src(old["project"], source))
         if old["spec"]["operation"] == "style-measure":
             names = old["spec"]["params"]["references"]
             return queue().submit(old["project"], old["spec"], verify=lambda: [execution.src(old["project"], n) for n in names])
@@ -958,6 +965,7 @@ def create_app(database=None):
 
     auto_editor.register(app, queue, local_project, apply_auto_timeline, submit_auto_timeline)
     auto_styles.register(app, queue, local_project)
+    auto_broll.register(app, queue, local_project)
     if (DIST / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="frontend")
     if (DIST / "brand").is_dir():
