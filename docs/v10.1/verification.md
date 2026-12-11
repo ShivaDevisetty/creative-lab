@@ -1,6 +1,6 @@
 # V10.1 verification
 
-Baseline `8e9e84b9ee78fc870b3b1aa394c4fa6ec1037309` on GitHub `main`. Release checks use isolated project and queue databases, except when confirming health of the live local portal. Before implementation, the existing SQLite database was backed up and tested via an in-memory restore with integrity and row-count checks. Existing project metadata was copied locally without transferring source media. Release changes use the existing schema.
+Baseline `8e9e84b9ee78fc870b3b1aa394c4fa6ec1037309` on GitHub `main`. Release checks use isolated project and queue databases, except when confirming health of the live local portal. The existing SQLite database passed a backup and in-memory restore. All 43 copied project documents matched their originals after deployment, and the live Studio still listed 18 projects.
 
 | Workflow | Evidence |
 | --- | --- |
@@ -10,9 +10,9 @@ Baseline `8e9e84b9ee78fc870b3b1aa394c4fa6ec1037309` on GitHub `main`. Release ch
 | Sound | The verified 2.5-second test file measured −22.24 LUFS and −17.36 dBTP. Its measured quiet interval begins at 1.399977 seconds and reaches the end of the source. |
 | Story Audit | Browser CSV import produced comparable cohorts and kept the edited script after reload. Python verified timed JSON evidence, observation filtering, duplicate/invalid input rejection and audit revision recovery. |
 | Existing workflows | Python and Chrome regression suites cover project assets, appearance and navigation, local render/export, V9 studios, and V10 planner, compare, combine and open-timeline workflows. The project writer was updated after detecting transient Windows contention. |
-| Ollama | With local inference explicitly enabled, the Chrome test exercised the installed Qwen3 and Gemma models through actual text, structured planning and image inference. The portable test suite runs without the host-specific test by default. Previous model configuration and raw benchmarks remain in the [Ollama guide](../v10/ollama.md). |
+| Ollama | With local inference explicitly enabled, Chrome verified Qwen3 text, structured engine suggestions, a 240-frame film outline, and Gemma image inference. A repeat run exposed a short rewrite that exhausted its token budget. A validated single-draft response fixed the tested rewrite path. The portable suite skips host-specific inference. See the [Ollama guide](../v10/ollama.md) for configuration. |
 
-[Approved film prompt and render](screenshots/v101-film.png) · [Keyed foreground and composite queue](screenshots/v101-finishing.png) · [Saved Story Audit](screenshots/v101-story-audit.png)
+[Approved film prompt and render](screenshots/v101-film.png) · [Local Qwen film outline](screenshots/v101-ollama-film.png) · [Keyed foreground and composite queue](screenshots/v101-finishing.png) · [Saved Story Audit](screenshots/v101-story-audit.png)
 
 The tests use original synthetic fixtures. GitHub Actions attaches generated media, probes, screenshots and job evidence to the run for the release commit. [Creative Lab checks](https://github.com/ShivaDevisetty/creative-lab/actions/workflows/tests.yml)
 
@@ -20,9 +20,12 @@ The Windows verification used Python 3.14.7, Node.js 26.9.0, Chrome 158.0.8127.1
 
 | Task and model | Wall seconds | Prompt / generated tokens | Ollama completion |
 | --- | ---: | ---: | --- |
-| Recommendations with Qwen3 4B | 7.108 | 150 / 41 | stop |
-| Reference image with Gemma 3 4B | 9.577 | 319 / 44 | stop |
-| Script refinement with Qwen3 4B | 25.304 | 50 / 1,132 | stop |
+| Recommendations with Qwen3 4B | 7.009 | 150 / 41 | stop |
+| Reference image with Gemma 3 4B | 9.430 | 319 / 39 | stop |
+| Script refinement with Qwen3 4B | 6.906 | 58 / 20 | stop |
+| Film outline with Qwen3 4B | 9.053 | 105 / 196 | stop |
+
+The local Python suite passed 52 tests. The portable Chrome run passed all six applicable workflows. The separate Ollama run passed both configuration and installed-model tests.
 
 ## Reproduction
 

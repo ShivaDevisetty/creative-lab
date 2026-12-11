@@ -62,7 +62,8 @@ def register(app, local_project):
     def creative_text(slug: str, body: CreativeText):
         local_project(slug)
         config = inference.settings()
+        if body.task == "refinement":
+            return inference.refine(config.writing_model, body.text, config=config, project=slug)
         directive = {"scriptwriting": "Write a production-ready script from this brief. Use a clear opening, body and conclusion.",
-                     "brainstorming": "Propose three clearly distinct ideas for this brief and explain each concisely.",
-                     "refinement": "Refine the supplied wording. Preserve its meaning, facts and constraints."}[body.task]
+                     "brainstorming": "Propose three clearly distinct ideas for this brief and explain each concisely."}[body.task]
         return inference.chat(config.writing_model, body.task, directive + "\n\n" + body.text, config=config, project=slug)

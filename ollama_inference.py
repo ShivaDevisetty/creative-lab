@@ -30,6 +30,18 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
+class RefinedDraft(Strict):
+    draft: str = Field(min_length=1, max_length=12000)
+
+    @field_validator("draft")
+    @classmethod
+    def unpadded(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError("Return a usable rewritten draft")
+        return value
+
+
 class Tuning(Strict):
     context: int = Field(ge=2048, le=16384, multiple_of=512)
     tokens: int = Field(ge=32, le=8192)
@@ -356,6 +368,13 @@ def chat(model, task, prompt, *, config=None, schema=None, images=(), reviewed=T
                     # The marker allows the next request to release a lingering model after a timeout.
                     pass
             db.commit()
+
+
+def refine(model, prompt, *, config, project):
+    directive = "Return one finished revision in the draft field. Preserve facts and constraints. Stop at the end of the revision."
+    result = chat(model, "refinement", directive + "\n\n" + prompt,
+                  config=config, project=project, schema=RefinedDraft)
+    return result | {"text": result["structured"]["draft"]}
 
 
 def color_sample(red, green, blue):

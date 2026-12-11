@@ -14,6 +14,17 @@ import studio_orchestrator as plans
 
 
 class OllamaInferenceTests(unittest.TestCase):
+    def test_refinement_returns_the_validated_draft_without_the_json_envelope(self):
+        response = {"done": True, "message": {"content": '{"draft":"  Start with rough scenes.  "}'}}
+        _, draft = ai.response_text(response, ai.RefinedDraft, {"done_reason": "stop"})
+        with patch("ollama_inference.chat", return_value={"structured": draft, "text": response["message"]["content"]}) as chat:
+            result = ai.refine(ai.DEFAULT_PLANNER, "Polish the sentence.", config=ai.Settings(), project="sample")
+        self.assertEqual(result["text"], "Start with rough scenes.")
+        self.assertIs(chat.call_args.kwargs["schema"], ai.RefinedDraft)
+        response["message"]["content"] = '{"draft":" "}'
+        with self.assertRaises(ai.ResponseError):
+            ai.response_text(response, ai.RefinedDraft, {"done_reason": "stop"})
+
     def test_completion_requires_stop_and_typed_content(self):
         result = {"done": True, "message": {"content": '{"answer":12}', "thinking": "private scratch work"}}
         from studio_ollama import TestAnswer

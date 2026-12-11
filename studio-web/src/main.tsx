@@ -6,6 +6,7 @@ import './style.css';
 import './workspace.css';
 import './production.css';
 import './v101.css';
+import { version } from '../package.json';
 import { Overview } from './dashboard';
 import { creativePages, groups, pageId, primaryPage, settingsFromHash, toolNames, type Page, type SettingsSection } from './navigation';
 import { CommandPalette, StudioNavigation } from './studio-navigation';
@@ -341,7 +342,7 @@ function Notifications() {
 
 function ConnectionStatus() {
   const connection = useQueue(state => state.connection);
-  return <footer className="footer"><span>Creative Lab V10 Preview</span><span role="status"><span className={'status-dot ' + (connection === 'Local' ? '' : 'waiting')} />{connection}</span></footer>;
+  return <footer className="footer"><span>Creative Lab {version}</span><span role="status"><span className={'status-dot ' + (connection === 'Local' ? '' : 'waiting')} />{connection}</span></footer>;
 }
 
 function CreateProject({ open, close, created }: { open: boolean; close: () => void; created: (slug: string) => void }) {

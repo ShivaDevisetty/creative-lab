@@ -24,7 +24,7 @@ test('Ollama advanced configuration validates and persists local preferences', a
 
 test('installed Qwen and Gemma complete Studio planning and real visual inference', async ({ page }, info) => {
   test.skip(process.env.STUDIO_OLLAMA_LIVE_TEST !== '1', 'Requires reviewed installed models and offline local inference');
-  test.setTimeout(270_000);
+  test.setTimeout(330_000);
   await page.setViewportSize({ width: 1440, height: 1024 });
   const screenshot = (name: string) => page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
   await page.goto('/#settings/providers');
@@ -95,7 +95,18 @@ test('installed Qwen and Gemma complete Studio planning and real visual inferenc
   await page.getByRole('textbox', { name: 'Writing input' }).fill('Refine this line into one sentence of at most 15 words: Draw the rough scenes first, then polish the details.');
   await page.getByRole('button', { name: 'Generate local draft' }).click();
   await expect(page.getByRole('textbox', { name: 'Draft from qwen3:4b' })).toBeVisible({ timeout: 105_000 });
+  await expect(page.getByRole('textbox', { name: 'Draft from qwen3:4b' })).not.toHaveValue(/^\s*\{/);
   await expect(page.getByText(/Completion: stop/)).toBeVisible();
+
+  await nav.getByRole('button', { name: 'Animated Short Film', exact: true }).click();
+  await page.getByLabel('Film idea').fill('A courier brings a lantern across a dark workshop to light a workbench.');
+  await page.getByLabel('Film duration in seconds').fill('10');
+  await page.getByLabel('Filming mode').selectOption('continuous');
+  await page.getByRole('button', { name: 'Draft with local model' }).click();
+  await expect(page.getByText('qwen3:4b · stop', { exact: true })).toBeVisible({ timeout: 105_000 });
+  await expect(page.getByLabel('Shot length in frames')).toHaveValue('240');
+  await expect(page.getByLabel('Shot action')).not.toHaveValue('');
+  await screenshot('ollama-film-outline');
 
   await nav.getByRole('button', { name: 'Production History', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Local inference history' })).toBeVisible();

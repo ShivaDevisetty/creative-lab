@@ -210,8 +210,8 @@ def rewrite(project, data, body):
         return {"video_id": body.video_id, "original": original, "text": body.text.strip(), "source": "editor"}
     evidence = [{"cohort": label, "examples": data["report"][label]["opening_evidence"][:4]} for label in ("higher", "lower")]
     config = ollama_inference.settings()
-    result = ollama_inference.chat(
-        config.writing_model, "refinement",
+    result = ollama_inference.refine(
+        config.writing_model,
         "Rewrite the supplied script for clarity and a readable opening. Preserve facts and names. A comparison suggests ideas only. "
         "Do not claim a measured improvement or copy other creators' wording. Return the revised script only.\nEvidence: "
         + json.dumps(evidence, ensure_ascii=False) + "\nOriginal script:\n" + original,
