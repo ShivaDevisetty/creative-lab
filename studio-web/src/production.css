@@ -27,3 +27,4 @@
 .auto-suggestions > li { border-top: 1px solid var(--line); padding: 7px 0; overflow-wrap: anywhere; }
 .auto-transcript { line-height: 1.8; max-height: 240px; overflow: auto; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); }
 .auto-transcript s { color: var(--muted); }
+.auto-guide { white-space: pre-wrap; max-height: 24rem; overflow: auto; font-size: .85rem; }

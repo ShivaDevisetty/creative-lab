@@ -7,7 +7,7 @@ Auto Video Editor turns raw talking-head footage into an edited, captioned MP4. 
 ## Workflow
 
 1. Open a project. In **Asset Library**, import the footage. Then open **Studios → Auto Video Editor**.
-2. Choose the footage, a pacing preset (natural, balanced, tight or fast), the output size (1080 × 1920, 1920 × 1080 or 1080 × 1080), fill or fit framing, and any extra rotation. Rotation metadata from phones is applied automatically.
+2. Choose the footage, a pacing preset (natural, balanced, tight or fast) or one of your [personal styles](#personal-editing-styles), the output size (1080 × 1920, 1920 × 1080 or 1080 × 1080), fill or fit framing, and any extra rotation. Rotation metadata from phones is applied automatically.
 3. Choose **Analyze footage**. The job extracts the audio, measures silence with FFmpeg and transcribes each word with Faster Whisper. Word edges are then snapped to the measured silence.
 4. Review the plan. Each suggestion shows its rule and evidence:
    - **Retake**: a restarted or repeated sentence. The earlier take is removed and the later one kept, and the evidence shows both texts with timestamps.
@@ -22,6 +22,29 @@ Auto Video Editor turns raw talking-head footage into an edited, captioned MP4. 
 7. Tick **I reviewed this plan and approve the final export**, then choose **Export final MP4**. A later change to the edit clears the approval.
 
 Every saved edit becomes a new revision, and the previous one is archived in the project state. Before the editor replaces an existing Video Editor timeline, it archives a copy.
+
+## Personal editing styles
+
+A personal style captures how your edited videos feel, and you can reuse it in any project. Styles are stored in `.local-runtime/auto-styles`, outside Git.
+
+1. Import two or more reference videos that you own or may use into a project. In **5. Personal editing styles**, tick them and choose your right to use them.
+2. Choose **Measure references**. FFmpeg measures:
+   - visual cuts per minute and mean shot length, from the frame difference at 2 fps over the first 120 s;
+   - the pauses left between phrases, using `silencedetect` at −35 dB for 0.1 s;
+   - mean luma, saturation and contrast spread, from `signalstats`.
+
+   With **Add local vision model notes**, Gemma 3 4B describes one frame per reference and says where any on-screen text sits. These notes are labelled inferred and shown separately from the measurements.
+3. Name the style and choose **Create style from measurements**. The rules are written into the style guide:
+   - The pause left after a cut is the references' median pause (0.05–0.6 s).
+   - The cut threshold is twice that value plus 0.15 s (0.3–1.5 s).
+   - The caption position is the most common position the model inferred.
+   - The colour target is the mean of the references.
+4. In **Editing style**, choose the style for any project's footage. Studio measures the footage colour, then stores an FFmpeg `eq` grade that moves it toward the style's target. Applying a style creates a new edit revision and clears any approval. **Remove colour grade** keeps the pacing and captions without the grade.
+5. After you approve an edit, **Save feedback to style** stores your changed settings as a new style revision, with your note and a list of every changed value. This only happens when you choose it.
+
+Every change makes a new revision and archives the previous one. **Version history** lists the reasons, and **Roll back** restores an older revision as a new one. **Download guide** saves the style as Markdown with name and description front matter. You can use it as a reusable editing skill or share it with an assistant.
+
+![Personal style measured from references, with its guide and version history](v10.1/screenshots/auto-styles.png)
 
 ## Install the local engines
 
@@ -92,11 +115,24 @@ These results come from the Windows machine with an RTX 4050 Laptop GPU (6 GB), 
 
 HyperFrames rendered a 2-second 1080 × 1920 alpha WebM in 22.9 s with two workers, at about 4.5 captured frames per second per worker. yt-dlp downloaded a public-domain Wikimedia Commons video (71.6 s, 3.2 MB) in 2.0 s, and the provenance record was written.
 
-Reproduce the browser workflow with `npm.cmd test --prefix studio-web -- auto-editor`. Run the full local acceptance with `.\.venv\Scripts\python.exe tests\acceptance_auto_editor.py`.
+**Personal styles.** This run used two synthetic 1080 × 1920 references (a hard cut every 1.5 s, pauses capped at 0.15 s, caption text near the top) and the dulled talking-head fixture in a second project:
+
+| Check | Result |
+| --- | --- |
+| Reference measurement | 7 shots and 35.9 cuts/min per reference, median pause 0.30 s, mean luma 124.9, saturation 93.7. Took 31.9 s with Gemma notes. |
+| Gemma 3 4B notes | Both labelled inferred. Both placed the on-screen text in the upper third, so the style sets upper captions. |
+| Compiled style | Leave 0.30 s and cut pauses over 0.75 s (default 0.25 s and 0.6 s). Upper captions. eq grade: brightness +0.18, contrast ×1.13, saturation ×1.54. |
+| Render in the second project | Source luma 84.8 → 121.2 against a target of 124.9, and saturation 59.3 → 93.2 against 93.7. The style closed 90.6% and 98.7% of the distance. Length 21.17 s → 21.20 s, because the measured pause is close to the default. |
+| Exports | Both 1080 × 1920 H.264/AAC with no clipped words. Renders took 17.3 s without the style and 37.3 s with it, which includes GPU contention after the model run. |
+| Feedback and reuse | Approved feedback saved `keep_pause 0.30 → 0.40` and `captions.size 72 → 90` as revision 2. A third project applied revision 2, and rolling back restored revision 1's parameters as revision 3. |
+
+Reproduce the browser workflow with `npm.cmd test --prefix studio-web -- auto-editor`. Run the full local acceptance with `.\.venv\Scripts\python.exe tests\acceptance_auto_editor.py` and `tests\acceptance_auto_styles.py`. The style run needs `STUDIO_LOCAL_INFERENCE=1` and Ollama with cloud disabled.
 
 ## Limitations
 
 - Acceptance so far uses a synthetic voice. Human-recorded speech, accents and noisy rooms have not yet been measured.
 - Mistake detection is rule-based. It covers restarts, repeats, fillers and unheard words, not factual or semantic mistakes.
-- The requirement note is stored with the edit but not interpreted. Pacing presets stand in for personal style profiles, which come in the next slice.
+- The requirement note is stored with the edit but not interpreted.
+- Caption placement in a style comes from the vision model's inference, not from pixel-level text detection. In the acceptance run Gemma placed the burned-in text correctly, but an earlier prompt answered "none". Check it in the guide.
+- Cut frequency is measured and shown, but cuts in a talking-head edit come only from pauses and retakes. The cut rate does not add cuts by itself.
 - Motion graphics, B-roll, zooms, sound effects and hook rewriting are not implemented yet. See the [capability ledger](v10.1/status.md#auto-video-editor) and the [plan](v10.1/auto-editor-plan.md).

@@ -3,6 +3,7 @@ import { api, fileUrl, notify, projectPath, useQueue, useResource, type Media } 
 import { Button, Empty, ErrorState, Field, Loading } from './ui';
 import { useProductionAction } from './production-v10';
 import { AssetPicker, FinishingJobs } from './v101-shared';
+import { StyleStudio, type StyleSummary } from './auto-styles';
 
 type Range = { start: number; end: number; reason: string };
 type Captions = { mode: 'word' | 'phrase' | 'off'; max_words: number; font: string; size: number; color: string; highlight: string; outline: string; position: 'upper' | 'middle' | 'lower'; margin: number; uppercase: boolean };
@@ -11,7 +12,8 @@ type Settings = {
   remove_retakes: boolean; remove_stutters: boolean; remove_fillers: boolean; width: number; height: number; fps: number;
   framing: 'fill' | 'fit'; rotate: 0 | 90 | 180 | 270; captions: Captions;
 };
-type Edit = { version: 1; source: string; analysis: string; requirement: string; settings: Settings; decisions: Record<string, boolean>; protected: Range[]; manual_cuts: Range[]; approved_revision: number | null };
+type Edit = { version: 1; source: string; analysis: string; requirement: string; settings: Settings; decisions: Record<string, boolean>; protected: Range[]; manual_cuts: Range[]; approved_revision: number | null;
+  style: { slug: string; revision: number } | null; grade: { brightness: number; contrast: number; saturation: number } | null };
 type Stored = { revision: number; edit: Edit };
 type Suggestion = { id: string; kind: string; action: string; start: number; end: number; words: number[]; evidence: Record<string, unknown> };
 type Plan = {
@@ -51,6 +53,8 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
   const [planError, setPlanError] = useState('');
   const [protect, setProtect] = useState({ start: 0, end: 1 });
   const [analysisJob, setAnalysisJob] = useState('');
+  const [feedback, setFeedback] = useState({ style: '', note: '' });
+  const styles = useResource<StyleSummary[]>('/auto-styles');
   const action = useProductionAction();
   const jobs = useQueue(store => store.jobs);
   const names = assets.map(asset => asset.name).filter(name => video.test(name));
@@ -94,7 +98,16 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
     setEdit(result.edit); setRevision(result.revision); setDirty(false);
     return result;
   }
-  const preset = Object.entries(pacing).find(([, value]) => value.pause_threshold === s.pause_threshold && value.keep_pause === s.keep_pause)?.[0] ?? 'custom';
+  const preset = edit.style ? 'style:' + edit.style.slug
+    : Object.entries(pacing).find(([, value]) => value.pause_threshold === s.pause_threshold && value.keep_pause === s.keep_pause)?.[0] ?? 'custom';
+  const applyStyle = (style: string) => action.run('style', async () => {
+    const base = dirty ? await save() : { revision };
+    const result = await api<Stored>(url + '/style', 'POST', { revision: base?.revision ?? revision, style });
+    setEdit(result.edit); setRevision(result.revision); setDirty(false);
+    notify('Style applied. Review the plan and approve it again.');
+  });
+  const learnInto = feedback.style || edit.style?.slug || '';
+  const g = edit.grade;
 
   return <div className="stack">
     <section className="panel stack compact">
@@ -108,15 +121,26 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
       <section className="panel stack compact" aria-labelledby="auto-setup">
         <h2 id="auto-setup">1. Footage, style and requirement</h2>
         <AssetPicker label="Raw footage" names={names} value={edit.source}
-          change={source => change({ source, analysis: source === edit.source ? edit.analysis : '', decisions: {}, approved_revision: null })} />
+          change={source => change({ source, analysis: source === edit.source ? edit.analysis : '', decisions: {}, approved_revision: null,
+            grade: source === edit.source ? edit.grade : null })} />
         {!names.length && <Empty title="No footage yet" detail="Import a video in Asset Library first." />}
         <Field label="Editing style"><select value={preset} onChange={event => {
+          if (event.target.value.startsWith('style:')) { void applyStyle(event.target.value.slice(6)); return; }
           const chosen = pacing[event.target.value as keyof typeof pacing];
-          if (chosen) settings({ pause_threshold: chosen.pause_threshold, keep_pause: chosen.keep_pause });
+          if (chosen) change({ style: null, grade: null, settings: { ...s, pause_threshold: chosen.pause_threshold, keep_pause: chosen.keep_pause } });
         }}>
-          {Object.entries(pacing).map(([id, value]) => <option key={id} value={id}>{value.label}</option>)}
-          {preset === 'custom' && <option value="custom">Custom pacing</option>}
+          <optgroup label="Pacing presets">
+            {Object.entries(pacing).map(([id, value]) => <option key={id} value={id}>{value.label}</option>)}
+            {preset === 'custom' && <option value="custom">Custom pacing</option>}
+          </optgroup>
+          {!!styles.data?.length && <optgroup label="Personal styles">
+            {styles.data.map(row => <option key={row.slug} value={'style:' + row.slug}>{row.name} (revision {row.revision})</option>)}
+          </optgroup>}
         </select></Field>
+        {edit.style && <p className="muted">Personal style {edit.style.slug}, revision {edit.style.revision}.
+          {g ? ` Colour grade measured for this footage: brightness ${g.brightness >= 0 ? '+' : ''}${g.brightness}, contrast ×${g.contrast}, saturation ×${g.saturation}.` : ''}
+          {g && <> <Button variant="ghost" onClick={() => change({ grade: null })}>Remove colour grade</Button></>}
+          {!g && edit.source && <> <Button variant="ghost" disabled={!!action.busy} onClick={() => void applyStyle(edit.style!.slug)}>Apply style to this footage</Button></>}</p>}
         <Field label="Creative requirement"><textarea rows={3} maxLength={4000} value={edit.requirement}
           placeholder="For example: tight vertical cut for Reels, keep the dramatic pause after the hook"
           onChange={event => change({ requirement: event.target.value })} /></Field>
@@ -242,10 +266,25 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
             await api(url + '/render', 'POST', { revision, output: `auto-final-r${revision}-${Date.now() % 100000}.mp4` });
             notify('Final export queued');
           })}>Export final MP4</Button></div>
+        {approved && !!styles.data?.length && <div className="stack compact">
+          <div className="field-pair">
+            <Field label="Save these approved settings to style"><select value={learnInto} onChange={event => setFeedback({ ...feedback, style: event.target.value })}>
+              <option value="">Choose a style</option>
+              {styles.data.map(row => <option key={row.slug} value={row.slug}>{row.name}</option>)}</select></Field>
+            <Field label="What changed and why"><input value={feedback.note} maxLength={500} onChange={event => setFeedback({ ...feedback, note: event.target.value })} /></Field>
+          </div>
+          <div><Button disabled={!learnInto || !!action.busy} onClick={() => void action.run('feedback', async () => {
+            const target = styles.data!.find(row => row.slug === learnInto)!;
+            const result = await api<StyleSummary>(url + '/feedback', 'POST', { revision, style: learnInto, style_revision: target.revision, note: feedback.note });
+            styles.refresh(); setFeedback({ style: '', note: '' });
+            notify(`Saved to ${result.name}, revision ${result.revision}`);
+          })}>Save feedback to style</Button></div>
+        </div>}
         {edit.source && <details><summary>Original footage</summary>
           <video className="v101-media" src={fileUrl(slug, 'source', edit.source)} controls playsInline preload="metadata" aria-label="Original footage" /></details>}
       </section>
     </div>
+    <StyleStudio slug={slug} names={names} styles={styles} />
     <FinishingJobs slug={slug} operations={['range-preview', 'timeline']} title="Preview and export jobs" />
   </div>;
 }

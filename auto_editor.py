@@ -70,6 +70,18 @@ class Settings(studio_documents.Document):
     captions: Captions = Field(default_factory=Captions)
 
 
+class Grade(studio_documents.Document):
+    """FFmpeg eq values; computed from measured footage colour when a style is applied."""
+    brightness: float = Field(default=0, ge=-.3, le=.3)
+    contrast: float = Field(default=1, ge=.5, le=2)
+    saturation: float = Field(default=1, ge=0, le=3)
+
+
+class StyleRef(studio_documents.Document):
+    slug: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,47}$")
+    revision: int = Field(ge=1)
+
+
 class Edit(studio_documents.Document):
     version: Literal[1] = 1
     source: str = Field(default="", max_length=255)
@@ -80,6 +92,8 @@ class Edit(studio_documents.Document):
     protected: list[Range] = Field(default_factory=list, max_length=200)
     manual_cuts: list[Range] = Field(default_factory=list, max_length=200)
     approved_revision: int | None = Field(default=None, ge=1)
+    style: StyleRef | None = None
+    grade: Grade | None = None
 
 
 # ---------------------------------------------------------------- engine
@@ -371,7 +385,8 @@ def timeline(edit, analysis, result):
     return {"version": 1, "width": s.width, "height": s.height, "fps": s.fps, "clips": clips, "audio": [],
             "captions": captions, "overlays": [], "framing": s.framing, "look": "neutral",
             "caption_style": "word" if s.captions.mode == "word" else "animated",
-            "caption_options": s.captions.model_dump(exclude={"mode", "max_words", "uppercase"})}
+            "caption_options": s.captions.model_dump(exclude={"mode", "max_words", "uppercase"}),
+            **({"grade": edit.grade.model_dump()} if edit.grade else {})}
 
 
 # ---------------------------------------------------------------- job
@@ -441,13 +456,13 @@ def load(project):
     return data or {"revision": 0, "edit": Edit().model_dump()}
 
 
-def read_analysis(project, name):
+def read_analysis(project, name, kind=None):
     path = production.local_file(studio.directory(studio.existing(project), "exports"), name)
     if path.resolve() != path or not path.is_file() or path.suffix != ".json" or path.stat().st_size > 64 * 1024 * 1024:
         raise ValueError("Run the analysis first")
     data = json.loads(path.read_text(encoding="utf-8"))
-    if data.get("version") != 1 or "words" not in data:
-        raise ValueError("The analysis file is not an Auto Editor report")
+    if data.get("version") != 1 or (data.get("kind") != kind if kind else "words" not in data):
+        raise ValueError("The file is not the expected Auto Editor report")
     return data
 
 

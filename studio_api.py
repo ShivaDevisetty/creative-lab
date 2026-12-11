@@ -36,6 +36,7 @@ import studio_production_api
 import studio_production_media
 import studio_v101
 import auto_editor
+import auto_styles
 import v9_media
 import production
 import studio
@@ -135,6 +136,14 @@ class Timeline(Model):
     look: Literal["neutral", "warm", "cool", "monochrome", "vivid", "soft"] = "neutral"
     caption_style: Literal["plain", "animated", "word"] = "plain"
     caption_options: CaptionOptions | None = None
+    grade: auto_editor.Grade | None = None
+
+    @model_serializer(mode="wrap")
+    def omit_empty_grade(self, handler):
+        data = handler(self)
+        if data.get("grade") is None:
+            data.pop("grade", None)
+        return data
 
 
 class Job(Model):
@@ -849,6 +858,9 @@ def create_app(database=None):
         if old["spec"]["operation"] == "auto-analyze":
             source = old["spec"]["params"]["source"]
             return queue().submit(old["project"], old["spec"], verify=lambda: execution.src(old["project"], source))
+        if old["spec"]["operation"] == "style-measure":
+            names = old["spec"]["params"]["references"]
+            return queue().submit(old["project"], old["spec"], verify=lambda: [execution.src(old["project"], n) for n in names])
         if old["spec"]["operation"] == "acquire-reference":
             return queue().submit(old["project"], old["spec"])
         if old["spec"]["operation"] in {"production-v10", "reference-v10"}:
@@ -923,6 +935,7 @@ def create_app(database=None):
         return submit(slug, job, Timeline.model_validate(data).model_dump())
 
     auto_editor.register(app, queue, local_project, apply_auto_timeline, submit_auto_timeline)
+    auto_styles.register(app, queue, local_project)
     if (DIST / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="frontend")
     if (DIST / "brand").is_dir():

@@ -4,7 +4,7 @@ V10.1 Preview 1 starts from GitHub `main` at `8e9e84b`, the verified V10.0 Previ
 
 | Verified | Partial | Blocked | Unimplemented | Total |
 | ---: | ---: | ---: | ---: | ---: |
-| 15 | 121 | 9 | 25 | 170 |
+| 17 | 122 | 9 | 22 | 170 |
 
 The [machine-readable ledger](capabilities.json) gives every numbered item an implementation scope, evidence references and remaining acceptance work. Blocked items also name the required engine, weight or approval. See [verification](verification.md) and the [source review](source-review.md).
 
@@ -149,13 +149,13 @@ New IDs from the [consolidated plan](auto-editor-plan.md). See the [Auto Video E
 
 | ID | Status | Delivered scope | Remaining acceptance work |
 | --- | --- | --- | --- |
-| AE01 | partial | Guided Auto Video Editor: footage, pacing preset, requirement note, analysis, editable plan, 8-second preview, explicit approval and final export. | Named personal style profiles replace pacing presets in Slice 2. The requirement note is stored, not interpreted. |
+| AE01 | partial | Guided Auto Video Editor: footage, pacing preset or personal style, requirement note, analysis, editable plan, 8-second preview, explicit approval and final export. | The requirement note is stored, not interpreted. |
 | AE02 | verified | Rotation metadata and the legacy rotate tag are read; manual rotation, fill/fit framing and portrait, landscape or square output. | — |
 | AE03 | partial | Restarted-sentence retakes, stutters, filler words and unheard words, each with transcript text, timestamps and rule evidence. | Semantic mistake detection and acceptance on human-recorded footage remain open. |
 | AE04 | verified | Suggestions are toggled, protected or added as manual cuts in a revisioned edit with archived versions, conflict checks and an approval reset on change. | — |
-| AE05 | not implemented | No reference style measurement yet. | Measure cut frequency, pacing, colour and caption placement across several authorized references. |
-| AE06 | not implemented | Pacing presets only. | Named style profiles compiled into render parameters that measurably change output, with history and rollback. |
-| AE07 | not implemented | No feedback capture. | Approved feedback saved to a profile and reused in a second project. |
+| AE05 | partial | Measured cuts per minute, shot length, pauses between phrases, luma, saturation and contrast spread across several references with a rights basis; Gemma frame notes and inferred on-screen text position, labelled inferred. | Pixel-level caption detection and acceptance on real edited references remain open. |
+| AE06 | verified | Named workspace styles with a Markdown guide and skill front matter, machine-readable parameters, archived revisions and rollback. Applying a style sets pacing and captions and a measured eq grade; the acceptance render moved luma and saturation more than 90% of the way to the target. | — |
+| AE07 | verified | Settings from an approved edit are saved to a style only on request, with a note and a diff, then reused in another project. | — |
 | AE08 | not implemented | No B-roll placement. | Semantic B-roll and authorized screenshots with reason, source and transcript segment. |
 | AE09 | not implemented | No keyword zooms. | Keyword-triggered zooms that keep the subject framed. |
 | AE10 | not implemented | No keyframe snapshots. | Keyframe snapshots and timestamp-specific revisions. |
@@ -176,8 +176,8 @@ New IDs from the [consolidated plan](auto-editor-plan.md). See the [Auto Video E
 | P09 | partial | Existing deterministic renderer eligibility. | Feedback-driven weights and evaluated rankings are open. |
 | P10 | verified | FFmpeg Fit/Fill, compatible variants and editable timeline handoff retained. | — |
 | P11 | partial | Existing project manifest, immutable render snapshots and versioned film documents. | General external planner imports and restartable stage graph are open. |
-| P12 | partial | Existing local reference analysis and optional image model, plus guarded yt-dlp reference acquisition: HTTPS, public addresses only, no cookies or playlists, size and duration caps, a rights basis and a provenance record. | Advanced style measurements remain open. |
-| P13 | partial | Editable style bible, look controls and separate rendering settings. | Free-form interpretation across all renderers remains open. |
+| P12 | partial | Existing local reference analysis and optional image model, plus guarded yt-dlp reference acquisition: HTTPS, public addresses only, no cookies or playlists, size and duration caps, a rights basis and a provenance record. Personal styles measure cut rate, pauses and colour across references. | Pixel-level caption and typography measurement remain open. |
+| P13 | partial | Editable style bible, look controls and separate rendering settings. Auto Video Editor styles compile into pacing, captions and a measured colour grade. | Free-form interpretation across all renderers remains open. |
 | P14 | partial | Local writing inference and editable revisions. | Formal semantic comparison and reviewed Humanizer workflows are open. |
 | P15 | partial | Existing measured local video paths. | Runtime integration with third-party real-video tools and rich annotations are open. |
 | P16 | not implemented | Motion source review only for the selected candidate. | Motlab installation, verified sandbox and authored rendering are open. |

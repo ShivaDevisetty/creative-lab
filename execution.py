@@ -114,6 +114,11 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
         if looks[look]:
             filters.append(f"{video}{looks[look]}[grade]")
             video = "[grade]"
+        if manifest.get("grade"):
+            g = manifest["grade"]
+            filters.append(f"{video}eq=brightness={number(g['brightness'],-.3,.3)}:contrast={number(g['contrast'],.5,2)}"
+                           f":saturation={number(g['saturation'],0,3)}[eq]")
+            video = "[eq]"
         overlays = manifest.get("overlays", [])
         if len(overlays) > 8:
             raise ValueError("Use at most eight overlay layers")

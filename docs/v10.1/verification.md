@@ -43,6 +43,18 @@ These checks follow the [consolidated plan](auto-editor-plan.md). The fixture is
 
 [Plan review](screenshots/auto-editor-plan.png) · [Approved export](screenshots/auto-editor-export.png) · [Guide and limitations](../auto-editor.md)
 
+**Slice 2, personal editing styles.** Two synthetic references were measured, with Gemma notes, in one project. The resulting style was applied in a second project. All eight local acceptance targets passed:
+
+- The references were measured.
+- The model notes are labelled inferred.
+- The style was reused in the second project.
+- The render changed measurably: the colour distance to the target fell by 90.6% for luma and 98.7% for saturation.
+- Both portrait exports are valid, with no clipped words.
+- Approved feedback was saved and reused in a third project.
+- Rollback restored revision 1.
+
+Chrome measured references, created and rolled back a style, passed axe, and applied the style in a second project. This browser test needs only FFmpeg, so it also runs on CI. [Style guide and history](screenshots/auto-styles.png)
+
 CI runs on Ubuntu without the transcription engine. There it checks the planner, captions, rotation, API guards and the browser path for when the engine is not ready. The GPU acceptance script `tests/acceptance_auto_editor.py` runs only locally.
 
 ## Reproduction

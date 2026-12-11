@@ -214,6 +214,21 @@
         "docs/auto-editor.md"
       ],
       "result": "Pinned isolated Faster Whisper, yt-dlp and HyperFrames runtimes with Doctor readiness, Windows PATH refresh and measured local renders."
+    },
+    "STYLES": {
+      "implementation": [
+        "auto_styles.py",
+        "auto_editor.py",
+        "execution.py",
+        "studio-web/src/auto-styles.tsx",
+        "studio-web/src/auto-editor.tsx"
+      ],
+      "tests": [
+        "tests/test_auto_styles.py",
+        "studio-web/e2e/auto-styles.spec.ts",
+        "tests/acceptance_auto_styles.py"
+      ],
+      "result": "Styles measured from synthetic references, compiled into settings and a per-footage eq grade, versioned with rollback, updated by approved feedback and reused across projects."
     }
   },
   "items": [
@@ -1495,25 +1510,27 @@
     {
       "id": "P12",
       "status": "partial",
-      "implemented": "Existing local reference analysis and optional image model, plus guarded yt-dlp reference acquisition: HTTPS, public addresses only, no cookies or playlists, size and duration caps, a rights basis and a provenance record.",
+      "implemented": "Existing local reference analysis and optional image model, plus guarded yt-dlp reference acquisition: HTTPS, public addresses only, no cookies or playlists, size and duration caps, a rights basis and a provenance record. Personal styles measure cut rate, pauses and colour across references.",
       "source": "V10.1 brief crosswalk to original V10 packages",
       "evidence": [
         "PLAN",
         "AI",
-        "ENGINES"
+        "ENGINES",
+        "STYLES"
       ],
       "remaining": [
-        "Advanced style measurements remain open."
+        "Pixel-level caption and typography measurement remain open."
       ]
     },
     {
       "id": "P13",
       "status": "partial",
-      "implemented": "Editable style bible, look controls and separate rendering settings.",
+      "implemented": "Editable style bible, look controls and separate rendering settings. Auto Video Editor styles compile into pacing, captions and a measured colour grade.",
       "source": "V10.1 brief crosswalk to original V10 packages",
       "evidence": [
         "FILM",
-        "PLAN"
+        "PLAN",
+        "STYLES"
       ],
       "remaining": [
         "Free-form interpretation across all renderers remains open."
@@ -2154,13 +2171,13 @@
     {
       "id": "AE01",
       "status": "partial",
-      "implemented": "Guided Auto Video Editor: footage, pacing preset, requirement note, analysis, editable plan, 8-second preview, explicit approval and final export.",
+      "implemented": "Guided Auto Video Editor: footage, pacing preset or personal style, requirement note, analysis, editable plan, 8-second preview, explicit approval and final export.",
       "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
       "evidence": [
         "AUTO"
       ],
       "remaining": [
-        "Named personal style profiles replace pacing presets in Slice 2. The requirement note is stored, not interpreted."
+        "The requirement note is stored, not interpreted."
       ]
     },
     {
@@ -2197,33 +2214,36 @@
     },
     {
       "id": "AE05",
-      "status": "not implemented",
-      "implemented": "No reference style measurement yet.",
+      "status": "partial",
+      "implemented": "Measured cuts per minute, shot length, pauses between phrases, luma, saturation and contrast spread across several references with a rights basis; Gemma frame notes and inferred on-screen text position, labelled inferred.",
       "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
-      "evidence": [],
+      "evidence": [
+        "STYLES",
+        "AI"
+      ],
       "remaining": [
-        "Measure cut frequency, pacing, colour and caption placement across several authorized references."
+        "Pixel-level caption detection and acceptance on real edited references remain open."
       ]
     },
     {
       "id": "AE06",
-      "status": "not implemented",
-      "implemented": "Pacing presets only.",
+      "status": "verified",
+      "implemented": "Named workspace styles with a Markdown guide and skill front matter, machine-readable parameters, archived revisions and rollback. Applying a style sets pacing and captions and a measured eq grade; the acceptance render moved luma and saturation more than 90% of the way to the target.",
       "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
-      "evidence": [],
-      "remaining": [
-        "Named style profiles compiled into render parameters that measurably change output, with history and rollback."
-      ]
+      "evidence": [
+        "STYLES"
+      ],
+      "remaining": []
     },
     {
       "id": "AE07",
-      "status": "not implemented",
-      "implemented": "No feedback capture.",
+      "status": "verified",
+      "implemented": "Settings from an approved edit are saved to a style only on request, with a note and a diff, then reused in another project.",
       "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
-      "evidence": [],
-      "remaining": [
-        "Approved feedback saved to a profile and reused in a second project."
-      ]
+      "evidence": [
+        "STYLES"
+      ],
+      "remaining": []
     },
     {
       "id": "AE08",
