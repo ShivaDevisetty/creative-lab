@@ -60,6 +60,13 @@ def follow(path):
     return (f":x='max(0,min(iw-ow,({axis(1)})*iw-ow/2))':y='max(0,min(ih-oh,({axis(2)})*ih-oh/2))'")
 
 
+def display_size(path):
+    """Width and height after FFmpeg applies rotation metadata (as decoders and the presenter matte see the picture)."""
+    s = next(r for r in probe(path)["streams"] if r.get("codec_type") == "video")
+    turn = s.get("tags", {}).get("rotate") or next((r["rotation"] for r in s.get("side_data_list", []) if "rotation" in r), 0)
+    return (int(s["height"]), int(s["width"])) if abs(int(float(turn))) % 180 == 90 else (int(s["width"]), int(s["height"]))
+
+
 def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=None):
     """Sequential trimmed clips, optional caption burn-in, narration/music/SFX mix."""
     out=dest(project,output)
@@ -83,7 +90,11 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
         return generated[name] if name in generated else src(project, name)
 
     with tempfile.TemporaryDirectory() as td:
-        d=Path(td);names=[];clip_sound=[]
+        d=Path(td);names=[];clip_sound=[];mattes=[]
+        # Graphics behind the presenter need the presenter matte cut exactly like the pictures (one per clip, black without one).
+        behind_layers = any(o.get("behind") for o in manifest.get("overlays", []))
+        if behind_layers and not any(c.get("matte") for c in clips):
+            raise ValueError("Graphics behind the presenter need a presenter matte on the clips")
         for i,c in enumerate(clips):
             p=asset(c["file"]);seconds=number(c["duration"],.2,120);start=number(c.get("start",0),0,86400)
             offset = duration
@@ -107,6 +118,17 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
             if fade:
                 vf += f",fade=t=in:st=0:d={fade},fade=t=out:st={seconds-fade}:d={fade}"
             ff(args+["-map","0:v:0","-vf",vf,"-t",str(seconds),"-an","-c:v","libx264","-threads","2","-pix_fmt","yuv420p",part])
+            if behind_layers:
+                matte = d / ("matte-%03d.mkv" % i)
+                if c.get("matte") and not args[0] == "-loop":
+                    sw, sh = display_size(p)
+                    ff(["-ss", str(start), *media_input(asset(c["matte"])), "-map", "0:v:0", "-vf",
+                        f"scale={sw}:{sh}:flags=bicubic,format=gray,{vf.split(',fade=')[0]}", "-t", str(seconds),
+                        "-c:v", "ffv1", "-pix_fmt", "gray", matte])
+                else:
+                    ff(["-f", "lavfi", "-i", f"color=black:s={w}x{h}:r={fps}", "-t", str(seconds), "-vf", "format=gray",
+                        "-c:v", "ffv1", matte])
+                mattes.append(matte.name)
             if c.get("keep_audio") and any(stream["codec_type"] == "audio" for stream in probe(p)["streams"]):
                 stem = d / f"audio-{i:03d}.wav"
                 ff(args + ["-map", "0:a:0", "-vn", "-af", f"atempo={speed}", "-ar", "48000", "-ac", "2",
@@ -116,6 +138,9 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
             if progress: progress(i+1,len(clips),"Preparing clips ("+str(i+1)+"/"+str(len(clips))+")")
         (d/"concat.txt").write_text("".join("file '"+n+"'\n" for n in names),encoding="utf-8")
         ff(["-f","concat","-safe","1","-i","concat.txt","-c","copy","joined.mp4"],cwd=d)
+        if mattes:
+            (d / "mattes.txt").write_text("".join("file '" + n + "'\n" for n in mattes), encoding="utf-8")
+            ff(["-f", "concat", "-safe", "1", "-i", "mattes.txt", "-c", "copy", "joined-matte.mkv"], cwd=d)
         if progress: progress(None,None,"Mixing audio and encoding final video")
         args=["-i","joined.mp4"];filters=[];audio=[]
         tracks=manifest.get("audio",[])
@@ -177,6 +202,50 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
             filters.append(f"{video}eq=brightness={number(g['brightness'],-.3,.3)}:contrast={number(g['contrast'],.5,2)}"
                            f":saturation={number(g['saturation'],0,3)}[eq]")
             video = "[eq]"
+        overlays = manifest.get("overlays", [])
+        if len(overlays) > 16:
+            raise ValueError("Use at most 16 overlay layers")
+        inputs = [len(sounds) + 1]
+
+        def layer(overlay, video):
+            nonlocal args
+            index = inputs[0]
+            inputs[0] += 1
+            path = asset(overlay["file"])
+            width = int(number(overlay["width"], 16, w))
+            height = int(number(overlay["height"], 16, h))
+            x = int(number(overlay["x"], 0, w-width))
+            y = int(number(overlay["y"], 0, h-height))
+            begin = number(overlay["offset"], 0, duration)
+            seconds = number(overlay["duration"], .2, duration)
+            if begin + seconds > duration + .001:
+                raise ValueError("Overlay extends beyond the composition")
+            if path.suffix.lower() == ".webm" and any(row.get("codec_name") == "vp9" for row in probe(path)["streams"]):
+                args += ["-c:v", "libvpx-vp9"]  # the native VP9 decoder drops the alpha channel
+            args += media_input(path)
+            alpha = number(overlay.get("opacity", 1), 0, 1)
+            fit = {None: f"scale={width}:{height}:force_original_aspect_ratio=decrease,format=yuva420p",
+                   "cover": f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},format=yuva420p",
+                   "contain": f"scale={width}:{height}:force_original_aspect_ratio=decrease,format=yuva420p,"
+                              f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black@0"}.get(overlay.get("fit"))
+            if fit is None:
+                raise ValueError("Invalid overlay fit")
+            filters.append(f"[{index}:v]{fit},colorchannelmixer=aa={alpha},setpts=PTS-STARTPTS+{begin}/TB[layer{index}]")
+            filters.append(f"{video}[layer{index}]overlay={x}:{y}:enable='between(t,{begin},{begin+seconds})'[with{index}]")
+            return f"[with{index}]"
+
+        behind = [o for o in overlays if o.get("behind")]
+        if behind:  # drawn over the background, then the presenter (picture through the matte) goes back on top
+            filters.append(f"{video}split=2[behindbase][behindfront]")
+            video = "[behindbase]"
+            for overlay in behind:
+                video = layer(overlay, video)
+            args += ["-i", "joined-matte.mkv"]
+            filters.append(f"[{inputs[0]}:v]format=gray,lut=c0='clip((val-128)*2.5+128,0,255)'[behindmatte]")
+            inputs[0] += 1
+            filters.append("[behindfront][behindmatte]alphamerge[behindpresenter]")
+            filters.append(f"{video}[behindpresenter]overlay=shortest=1[behind]")
+            video = "[behind]"
         zoom = manifest.get("zoom")
         if zoom and zoom.get("events"):
             if len(zoom["events"]) > 40:
@@ -210,32 +279,9 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
             filters.append(f"[splitcopy{k}]crop={w}:{half}:0:{top}[splitband{k}]")
             filters.append(f"[splitbase{k}][splitband{k}]overlay=0:{to}:enable='between(t,{a},{b})'[split{k}]")
             video = f"[split{k}]"
-        overlays = manifest.get("overlays", [])
-        if len(overlays) > 16:
-            raise ValueError("Use at most 16 overlay layers")
-        for index, overlay in enumerate(overlays, len(sounds) + 1):
-            path = asset(overlay["file"])
-            width = int(number(overlay["width"], 16, w))
-            height = int(number(overlay["height"], 16, h))
-            x = int(number(overlay["x"], 0, w-width))
-            y = int(number(overlay["y"], 0, h-height))
-            begin = number(overlay["offset"], 0, duration)
-            seconds = number(overlay["duration"], .2, duration)
-            if begin + seconds > duration + .001:
-                raise ValueError("Overlay extends beyond the composition")
-            if path.suffix.lower() == ".webm" and any(row.get("codec_name") == "vp9" for row in probe(path)["streams"]):
-                args += ["-c:v", "libvpx-vp9"]  # the native VP9 decoder drops the alpha channel
-            args += media_input(path)
-            alpha = number(overlay.get("opacity", 1), 0, 1)
-            fit = {None: f"scale={width}:{height}:force_original_aspect_ratio=decrease,format=yuva420p",
-                   "cover": f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},format=yuva420p",
-                   "contain": f"scale={width}:{height}:force_original_aspect_ratio=decrease,format=yuva420p,"
-                              f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black@0"}.get(overlay.get("fit"))
-            if fit is None:
-                raise ValueError("Invalid overlay fit")
-            filters.append(f"[{index}:v]{fit},colorchannelmixer=aa={alpha},setpts=PTS-STARTPTS+{begin}/TB[layer{index}]")
-            filters.append(f"{video}[layer{index}]overlay={x}:{y}:enable='between(t,{begin},{begin+seconds})'[with{index}]")
-            video = f"[with{index}]"
+        for overlay in overlays:
+            if not overlay.get("behind"):
+                video = layer(overlay, video)
         captions = manifest.get("captions", [])
         if captions:
             write_srt(d/"captions.srt", captions, duration)

@@ -68,6 +68,9 @@ export function Tracking({ slug, edit, revision, dirty, action, change, camera }
   const engines = useResource<{ face_tracking: { ready: boolean; remediation: string | null; version: string | null } }>('/auto-editor/engines');
   const report = useResource<Track>(edit.tracking ? projectPath(slug) + '/files/exports/' + encodeURIComponent(edit.tracking) : null);
   const running = useJobDone(job, output => { change({ tracking: output }); notify('Face tracking finished. Save the edit to keep it.'); });
+  const [matteJob, setMatteJob] = useState('');
+  const segmentation = useResource<{ ready: boolean; remediation: string | null }>('/presenter/status');
+  const matting = useJobDone(matteJob, output => { change({ matte: output }); notify('Presenter matte finished. Save the edit to keep it.'); });
   const face = engines.data?.face_tracking;
   const summary = report.data?.summary;
   const m = edit.motion;
@@ -105,6 +108,15 @@ export function Tracking({ slug, edit, revision, dirty, action, change, camera }
         setJob(queued.id); notify('Face tracking queued');
       })}>{edit.tracking ? 'Track the face again' : 'Track the face'}</Button></div>
     {running && running.status !== 'done' && <p className="muted">{running.phase ?? running.status}{running.error ? ': ' + running.error : ''}</p>}
+    <p className="muted">{edit.matte ? 'Presenter matte: ' + edit.matte + '. Graphics keep clear of the presenter\'s body and hands, and can sit behind the presenter.'
+      : 'Find the presenter to keep graphics clear of their body and hands and to put text behind them (segmentation runs on this computer).'}</p>
+    {segmentation.data && !segmentation.data.ready && <p className="muted">Presenter segmentation is not ready. {segmentation.data.remediation}</p>}
+    <div><Button disabled={!segmentation.data?.ready || dirty || !edit.analysis || !!action.busy} busy={action.busy === 'matte'}
+      onClick={() => void action.run('matte', async () => {
+        const queued = await api<{ id: string }>(url + '/matte', 'POST', { revision });
+        setMatteJob(queued.id); notify('Presenter segmentation queued');
+      })}>{edit.matte ? 'Find the presenter again' : 'Find the presenter'}</Button></div>
+    {matting && matting.status !== 'done' && <p className="muted">{matting.phase ?? matting.status}{matting.error ? ': ' + matting.error : ''}</p>}
   </div>;
 }
 
@@ -289,7 +301,7 @@ export function Snapshots({ slug, edit, revision, dirty, action, propose, missin
 type Schema = { type?: string; enum?: string[]; const?: string; default?: unknown; pattern?: string; minimum?: number; maximum?: number;
   maxLength?: number; title?: string; items?: { type?: string } };
 type Components = Record<string, { schema: { properties: Record<string, Schema>; required?: string[] }; box: number[] }>;
-type Draft = { index: number | null; component: Record<string, unknown>; first: number; seconds: number; box: number[] | null };
+type Draft = { index: number | null; component: Record<string, unknown>; first: number; seconds: number; box: number[] | null; behind: boolean };
 // Scene presets: a component with properties and timing filled in for a common talking-head moment; everything stays editable.
 const PRESETS: Record<string, { kind: string; seconds: number; props: Record<string, unknown> }> = {
   'Stat callout': { kind: 'counter', seconds: 2.5, props: { end: 100, suffix: '%', label: 'What the number means', ease: 'snappy' } },
@@ -302,9 +314,12 @@ const PRESETS: Record<string, { kind: string; seconds: number; props: Record<str
   'Quick comparison': { kind: 'bar_chart', seconds: 3.5, props: { title: 'Before and after', labels: ['Before', 'After'], values: [1, 3] } },
   'Topic orbit': { kind: 'orbit', seconds: 3, props: { center: 'Topic', items: ['Idea', 'Step', 'Result'] } },
   'Background waves': { kind: 'waves', seconds: 4, props: { opacity: .35 } },
+  'Approval stamp': { kind: 'stamp', seconds: 2, props: { text: 'Approved', note: '', shape: 'rect', angle: -8 } },
+  'Click to subscribe': { kind: 'click', seconds: 2.5, props: { label: 'Subscribe', done: 'Subscribed', from_x: .92, from_y: .95 } },
+  'Route map': { kind: 'map', seconds: 3.5, props: { title: 'Route', places: ['Start', 'Stop', 'Finish'], xs: [.15, .5, .85], ys: [.7, .35, .6], route: true } },
 };
 const label = (key: string, schema: Schema) => (schema.title ?? key).replace(/_/g, ' ');
-const freshDraft = (kind: string, components: Components): Draft => ({ index: null, first: 0, seconds: 2.5, box: null,
+const freshDraft = (kind: string, components: Components): Draft => ({ index: null, first: 0, seconds: 2.5, box: null, behind: false,
   component: Object.fromEntries(Object.entries(components[kind].schema.properties).filter(([, s]) => s.default !== undefined).map(([k, s]) => [k, s.default])) });
 
 /** Talking-head graphics: each is tied to a transcript word, with properties from the component's own schema. */
@@ -334,17 +349,17 @@ export function Graphics({ edit, change, words, reasons }: { edit: Edit; change:
   };
   const save = () => {
     if (!draft) return;
-    const row = { component: draft.component as Record<string, unknown> & { kind: string }, first: draft.first, seconds: draft.seconds, box: draft.box };
+    const row = { component: draft.component as Record<string, unknown> & { kind: string }, first: draft.first, seconds: draft.seconds, box: draft.box, behind: draft.behind };
     change({ motion: { ...edit.motion, graphics: draft.index === null ? [...graphics, row] : graphics.map((g, k) => k === draft.index ? row : g) } });
     setDraft(null);
   };
   const said = (i: number) => words?.find(w => w.i === i)?.word.trim();
   return <div className="stack compact">
     <h3>Graphics</h3>
-    <p className="muted">Kinetic text, counters, comment cards, charts and more, rendered locally with HyperFrames. Each starts on a spoken word and follows it through cuts; without a box it is placed clear of the face and the captions.</p>
+    <p className="muted">Kinetic text, counters, comment cards, charts and more, rendered locally with HyperFrames. Each starts on a spoken word and follows it through cuts; without a box it is placed clear of the face and the captions, and of the presenter's body and hands once the presenter is found.</p>
     {graphics.length > 0 && <ul>{graphics.map((g, index) => <li key={index}>
       <strong>{g.component.kind}</strong> on word {g.first}{said(g.first) ? ` (“${said(g.first)}”)` : ''} for {g.seconds}s{' '}
-      <Button variant="ghost" onClick={() => setDraft({ index, component: g.component, first: g.first, seconds: g.seconds, box: g.box ?? null })}>Edit</Button>
+      <Button variant="ghost" onClick={() => setDraft({ index, component: g.component, first: g.first, seconds: g.seconds, box: g.box ?? null, behind: !!g.behind })}>Edit</Button>
       <Button variant="ghost" onClick={() => change({ motion: { ...edit.motion, graphics: graphics.filter((_, k) => k !== index) } })}>Remove</Button></li>)}</ul>}
     {reasons.length > 0 && <details><summary>Where each graphic goes</summary><ul>{reasons.map((row, k) => <li key={k}>{row}</li>)}</ul></details>}
     {!draft && <div className="actions">
@@ -366,6 +381,8 @@ export function Graphics({ edit, change, words, reasons }: { edit: Edit; change:
           onChange={event => setDraft({ ...draft, seconds: Number(event.target.value) })} /></Field>
       </div>
       <div className="field-pair">{Object.entries(props.properties).filter(([key]) => key !== 'kind').map(([key, schema]) => input(key, schema))}</div>
+      <label className="check-label"><input type="checkbox" checked={draft.behind} onChange={event => setDraft({ ...draft, behind: event.target.checked })} />
+        Behind the presenter{edit.matte ? '' : ' (find the presenter first)'}</label>
       <label className="check-label"><input type="checkbox" checked={!!draft.box} onChange={event => setDraft({ ...draft,
         box: event.target.checked ? components.data![draft.component.kind as string].box : null })} />Place it myself</label>
       {draft.box && <div className="field-pair">{(['Left', 'Top', 'Width', 'Height'] as const).map((name, k) =>

@@ -90,6 +90,7 @@ class Graphic(studio_documents.Document):
     first: int = Field(ge=0)
     seconds: float = Field(default=2.5, ge=.6, le=12)
     box: list[float] | None = Field(default=None, min_length=4, max_length=4)  # x, y, width, height as 0-1 of the frame
+    behind: bool = False  # drawn behind the presenter (needs the edit's presenter matte)
 
     @model_validator(mode="after")
     def inside(self):
@@ -164,6 +165,7 @@ class Edit(studio_documents.Document):
     grade: Grade | None = None
     motion: Motion = Field(default_factory=Motion)
     tracking: str = Field(default="", max_length=255)
+    matte: str = Field(default="", max_length=255)  # auto-matte report: graphics avoid the presenter and can sit behind them
     broll: list[Broll] = Field(default_factory=list, max_length=8)
     requests: list[Request] = Field(default_factory=list, max_length=100)
 
@@ -863,6 +865,18 @@ def register(app, queue, local_project, apply_timeline, submit_timeline):
         name = "auto-track-" + re.sub(r"[^a-z0-9]+", "-", Path(edit.source).stem.lower()).strip("-")[:40] + "-" + os.urandom(3).hex() + ".json"
         return queue().submit(slug, {"operation": "auto-track", "output": name,
                                      "params": {"source": edit.source, "display": analysis["orientation"]["display"]}},
+                              verify=lambda: execution.src(slug, edit.source))
+
+    @app.post("/api/projects/{slug}/auto-editor/matte", status_code=201)
+    def matte(slug: str, body: Ask):
+        """Queue presenter segmentation of the edit's footage (graphics avoid the presenter; text can go behind them)."""
+        import presenter
+        stored, edit = current(slug, body.revision)
+        status = presenter.status()
+        if not status["ready"]:
+            raise ValueError(status["remediation"])
+        name = "auto-matte-" + re.sub(r"[^a-z0-9]+", "-", Path(edit.source).stem.lower()).strip("-")[:40] + "-" + os.urandom(3).hex() + ".json"
+        return queue().submit(slug, {"operation": "auto-matte", "output": name, "params": {"source": edit.source, "strength": .5}},
                               verify=lambda: execution.src(slug, edit.source))
 
     @app.post("/api/projects/{slug}/auto-editor/snapshots", status_code=201)

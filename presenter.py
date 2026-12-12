@@ -27,9 +27,10 @@ PIN = {"url": "https://media.githubusercontent.com/media/opencv/opencv_zoo/f12e1
               "models/human_segmentation_pphumanseg/human_segmentation_pphumanseg_2023mar.onnx",
        "sha256": "552d8a984054e59b5d773d24b9b12022b22046ceb2bbc4c9aaeaceb36a9ddf24", "bytes": 6163938,
        "version": "PP-HumanSeg 2023mar (opencv_zoo f12e127)", "license": "Apache-2.0"}
-OPERATIONS = {"matte-v101", "behind-v101", "crops-v101"}
+OPERATIONS = {"matte-v101", "behind-v101", "crops-v101", "auto-matte"}
 CANVAS = {"9:16": (720, 1280), "1:1": (960, 960), "4:5": (864, 1080), "16:9": (1280, 720)}
 MAX_SECONDS = 120
+ANALYSIS_SECONDS = 600  # the Auto Video Editor matte keeps no WebM layer, so longer footage is fine
 
 
 def model():
@@ -118,7 +119,7 @@ class CropRequest(MatteRequest):
 
 # ---------------------------------------------------------------- matte
 
-def video_info(path):
+def video_info(path, limit=MAX_SECONDS):
     probe = execution.probe(path)
     stream = next((row for row in probe["streams"] if row.get("codec_type") == "video"), None)
     if not stream:
@@ -132,19 +133,19 @@ def video_info(path):
         width, height = height, width
     if not (64 <= width <= 3840 and 64 <= height <= 3840) or width % 2 or height % 2:
         raise ValueError("Use an even-sized video between 64 and 3,840 pixels per side.")
-    if not .5 <= seconds <= MAX_SECONDS:
-        raise ValueError(f"Use a clip between 0.5 and {MAX_SECONDS} seconds for presenter segmentation.")
+    if not .5 <= seconds <= limit:
+        raise ValueError(f"Use a clip between 0.5 and {limit} seconds for presenter segmentation.")
     return width, height, round(min(60, max(1, fps)), 3), seconds
 
 
-def segment(project, params, folder, progress):
+def segment(project, params, folder, progress, limit=MAX_SECONDS):
     """Run the matte for the whole clip into folder/matte.mkv; returns (matte path, runner report, source info)."""
     state = status()
     if not state["ready"]:
         raise ValueError(state["remediation"])
     execution.verify_model(model())
     source = execution.src(project, params["source"])
-    width, height, fps, seconds = video_info(source)
+    width, height, fps, seconds = video_info(source, limit)
     progress(None, None, "Segmenting the presenter in every frame")
     matte = Path(folder) / "matte.mkv"
     corrections = [{k: row[k] for k in ("mode", "x", "y", "w", "h", "start", "end")} for row in params.get("corrections", [])]
@@ -359,7 +360,18 @@ def crops_job(project, params, out, progress, final):
                                                   "shots": params["shots"], "transition": params["transition"]})
 
 
+def analysis_job(project, params, out, progress, final):
+    """Auto Video Editor analysis: the per-frame report (bounds, head, presenter grid) as the output, the matte beside it."""
+    with tempfile.TemporaryDirectory(prefix="auto-matte-") as stage:
+        matte, report, info = segment(project, params | {"corrections": []}, stage, progress, ANALYSIS_SECONDS)
+        shutil.move(str(matte), str(final.with_name(final.name + ".matte.mkv")))
+    with out.open("x", encoding="utf-8") as handle:
+        json.dump({"version": 1, "kind": "auto-matte", "source": params["source"], "source_sha256": production.digest(info["source"]),
+                   "display": [info["width"], info["height"]], "fps": info["fps"], "summary": summary(report),
+                   "grid": 12, "frames": report["frames"]}, handle)
+
+
 def run_job(project, operation, params, out, progress, output):
     """Queue worker. out is the staging file; reports and the matte are written beside the final output name."""
-    job = {"matte-v101": matte_job, "behind-v101": behind_job, "crops-v101": crops_job}[operation]
+    job = {"matte-v101": matte_job, "behind-v101": behind_job, "crops-v101": crops_job, "auto-matte": analysis_job}[operation]
     job(project, params, out, progress, out.with_name(Path(output).name))

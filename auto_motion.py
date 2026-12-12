@@ -110,21 +110,53 @@ def caption_band(edit):
     return .5 - 1.5 * c.size / height, .5 + 1.5 * c.size / height
 
 
-def place(edit, graphic, face):
-    """Where a graphic goes: your box, or its default box moved off the presenter's face and the captions.
-    face is the presenter's centre in the output frame (0-1) or None. Returns (box, note)."""
+def presenter_cells(matte, start, end, edit, camera=None):
+    """Grid cells of the output frame as (x, y, presenter) over a source-time window. A cell counts as presenter when
+    the matte covers at least 30 % of it in any sampled frame of the window, so a hand passing through counts."""
+    rows = [f for f in matte["frames"] if start - .1 <= f["t"] <= end + .1 and f.get("grid")]
+    if not rows:
+        return []
+    n = matte["grid"]
+    rows = rows[::max(1, len(rows) // 40)]
+    peak = [max(int(f["grid"][k]) for f in rows) for k in range(n * n)]
+    cam = auto_vision.at(camera, (start + end) / 2) if camera else None
+    cells = []
+    for k, share in enumerate(peak):
+        r, c = divmod(k, n)
+        x, y = auto_vision.to_output(((c + .5) / n, (r + .5) / n), matte["display"], edit.settings, cam)
+        if 0 < x < 1 and 0 < y < 1:  # cells cropped out of the output frame are clamped to its edge
+            cells.append((x, y, share >= 3))
+    return cells
+
+
+def covered_share(cells, box):
+    x, y, w, h = box
+    inside = [p for cx, cy, p in cells if x <= cx <= x + w and y <= cy <= y + h]
+    return sum(inside) / len(inside) if inside else 0.
+
+
+def place(edit, graphic, face, body=None):
+    """Where a graphic goes: your box, or its default box moved off the presenter's face, body and hands and the captions.
+    face is the presenter's centre in the output frame (0-1) or None; body is presenter_cells() for the graphic's window
+    when the edit has a presenter matte. Returns (box, note)."""
     if graphic.box:
-        return list(graphic.box), "placed by you"
+        return list(graphic.box), "placed by you" + (", behind the presenter" if graphic.behind else "")
     x, y, w, h = motion_components.BOXES[graphic.component.kind]
-    if (w, h) == (1, 1):
-        return [x, y, w, h], "full frame"
+    if (w, h) == (1, 1) or graphic.behind:
+        return [x, y, w, h], "behind the presenter" if graphic.behind else "full frame"
     blocked = []
     if face:  # a generous face box: in a vertical crop a face spans roughly a fifth of the width
         blocked.append((face[1] - .14, face[1] + .14, f"the face at {face[0]:.0%}, {face[1]:.0%}"))
     band = caption_band(edit)
     if band:
         blocked.append((band[0], band[1], "the captions"))
-    hits = lambda top: [why for a, b, why in blocked if top < b and top + h > a]
+    def hits(top):
+        found = [why for a, b, why in blocked if top < b and top + h > a]
+        if body and covered_share(body, (x, top, w, h)) > .05:
+            found.append("the presenter's body and hands (matte)")
+        return found
+    if body:
+        blocked.append((-1, -1, "the presenter's body and hands (matte)"))  # named in the note even when clear
     if not hits(y):
         return [x, y, w, h], "default place, clear of " + (" and ".join(why for _, _, why in blocked) or "nothing to avoid")
     for top in sorted((t / 100 for t in range(2, int((1 - h) * 100) + 1)), key=lambda t: abs(t - y)):
@@ -139,14 +171,29 @@ def place(edit, graphic, face):
         reach = max(reach, b)
     top, bottom = max(gaps, key=lambda g: g[1] - g[0], default=(0, 0))
     scale = min(1, (bottom - top - .02) / h)
-    if scale >= .6:
-        nw, nh = round(w * scale, 3), round(h * scale, 3)
+    nw, nh = round(w * scale, 3), round(h * scale, 3)
+    if scale >= .6 and not (body and covered_share(body, (x + (w - nw) / 2, top + .01, nw, nh)) > .05):
         return ([round(x + (w - nw) / 2, 3), round(top + .01, 3), nw, nh],
                 f"shrunk to {scale:.0%} at {top + .01:.0%} from the top to keep clear of " + " and ".join(hits(y)))
+    if body:  # the least covered place when nothing is clear
+        # Anywhere in the frame, then smaller (to 60 %, same shape): clear of face and captions first, then least body.
+        best = None
+        for scale in (1, .9, .8, .7, .6):
+            sw, sh = round(w * scale, 3), round(h * scale, 3)
+            bands = lambda t: any(t < b and t + sh > a for a, b, _ in blocked)
+            spots = [(i / 100, t / 100) for i in range(2, max(3, int((1 - sw) * 100)), 2) for t in range(2, int((1 - sh) * 100) + 1, 2)]
+            left, top = min(spots, key=lambda q: (bands(q[1]), round(covered_share(body, (q[0], q[1], sw, sh)), 2),
+                                                  abs(q[1] - y) + abs(q[0] - x)))
+            share = covered_share(body, (left, top, sw, sh))
+            best = best or ([left, round(top, 3), sw, sh], share)
+            if share <= .05 and not bands(top):
+                size = "" if scale == 1 else f", shrunk to {scale:.0%}"
+                return [left, round(top, 3), sw, sh], f"moved to {left:.0%}, {top:.0%}{size} to keep clear of the presenter's body and hands"
+        return best[0], f"least overlap with the presenter at {best[0][0]:.0%}, {best[0][1]:.0%} ({best[1]:.0%} of the box)"
     return [x, y, w, h], "no clear place; overlaps " + " and ".join(hits(y))
 
 
-def events(edit, analysis, result, tracking=None, camera=None):
+def events(edit, analysis, result, tracking=None, camera=None, matte=None):
     m = edit.motion
     subject = (m.subject_x, m.subject_y) if m.subject_x is not None and m.subject_y is not None else None
     removed = set(result["removed_words"])
@@ -202,8 +249,9 @@ def events(edit, analysis, result, tracking=None, camera=None):
         seconds = round(min(g.seconds, total - w["start"]), 3)
         spot = auto_vision.anchor(tracking, source[w["i"]]["start"], source[w["i"]]["start"] + seconds, edit.settings, camera, subject) \
             if tracking else None
-        box, note = place(edit, g, (spot["anchor_x"], spot["anchor_y"]) if spot else None)
-        graphics.append({"component": g.component.model_dump(), "start": w["start"], "seconds": seconds, "box": box,
+        body = presenter_cells(matte, source[w["i"]]["start"], source[w["i"]]["start"] + seconds, edit, camera) if matte else None
+        box, note = place(edit, g, (spot["anchor_x"], spot["anchor_y"]) if spot else None, body)
+        graphics.append({"component": g.component.model_dump(), "start": w["start"], "seconds": seconds, "box": box, "behind": g.behind,
                          "reason": f'{g.component.kind} on "{text(w)}" at {w["start"]:.2f}s (source {source[w["i"]]["start"]:.2f}s)'
                                    + ("" if w["i"] == g.first else f"; word {g.first} was cut, so it starts on the next spoken word") + "; " + note})
     sounds += [{"kind": "pop", "at": row["start"], "reason": f'Graphic {row["component"]["kind"]} at {row["start"]:.2f}s'}
@@ -294,7 +342,7 @@ def layout(edit, plan):
         name = asset_name("motion-graphic", spec) + ".webm"
         graphics.append(spec | {"name": name})
         overlays.append({"file": name, "x": round(w * bx), "y": round(h * by), "width": width, "height": height,
-                         "offset": row["start"], "duration": max(.2, row["seconds"]), "opacity": 1})
+                         "offset": row["start"], "duration": max(.2, row["seconds"]), "opacity": 1, **({"behind": True} if row.get("behind") else {})})
     unique = list({row["name"]: row for row in graphics}.values())
     for row in plan["broll"]:
         split = row.get("layout") == "split"
@@ -313,8 +361,13 @@ def apply(project, edit, analysis, result, built):
         tracking = auto_editor.read_analysis(project, edit.tracking, kind="auto-track")
         if tracking["source"] != edit.source:
             tracking = None
+    matte = None
+    if edit.matte:
+        matte = auto_editor.read_analysis(project, edit.matte, kind="auto-matte")
+        if matte["source"] != edit.source:
+            matte = None
     path, plan_camera = framing(edit, tracking)
-    plan = events(edit, analysis, result, tracking, path)
+    plan = events(edit, analysis, result, tracking, path, matte)
     plan["camera"] = plan_camera
     if path and edit.settings.framing == "fill":
         display = tracking["display"] if tracking else analysis["orientation"]["display"]
@@ -329,6 +382,19 @@ def apply(project, edit, analysis, result, built):
         if lost:
             plan["graphics"].remove(row)
             plan["graphic_warnings"].append(f"Graphic {row['component']['kind']} left out: {', '.join(lost)} is not in the project")
+    if any(row["behind"] for row in plan["graphics"]):
+        if matte:  # the timeline cuts this matte like the footage and lays the presenter back over the graphic
+            name = Path(edit.matte).stem + ".matte.mkv"
+            target = production.local_file(folder, name)
+            if not target.is_file():
+                shutil.copyfile(production.local_file(studio.directory(studio.existing(project), "exports"), edit.matte + ".matte.mkv"), target)
+            built = built | {"clips": [clip | {"matte": name} if clip["file"] == edit.source else clip for clip in built["clips"]]}
+        else:
+            for row in plan["graphics"]:
+                if row["behind"]:
+                    row["behind"] = False
+                    plan["graphic_warnings"].append(f"Graphic {row['component']['kind']} is drawn in front: find the presenter matte "
+                                                    "to put it behind the presenter")
     files, overlays, tracks, zoom = layout(edit, plan)
     missing = [row for row in files if not production.local_file(folder, row["name"]).is_file()]
     names = {row["name"] for row in missing}

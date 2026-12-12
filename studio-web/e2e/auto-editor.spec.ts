@@ -114,6 +114,13 @@ test('Auto Video Editor analyzes footage, explains cuts and exports an approved 
   } else {
     await expect(page.getByText(/Face tracking is not ready/)).toBeVisible();
   }
+  const segmentation = await (await page.request.get('/api/presenter/status')).json();
+  if (segmentation.ready) {
+    await page.getByRole('button', { name: 'Find the presenter', exact: true }).click();
+    await expect(page.getByText(/^Presenter matte: auto-matte-/)).toBeVisible({ timeout: 120_000 });
+    await page.getByRole('button', { name: 'Save edit' }).click();
+    await expect(page.getByRole('button', { name: 'Save edit' })).toBeDisabled();
+  }
   await expect(page.getByLabel('Vertical framing')).toHaveValue('follow');
   await expect(page.getByRole('combobox', { name: /^Presenter/ })).toHaveValue('auto');
   await page.getByRole('textbox', { name: 'Description of editing-timeline.png', exact: true }).fill('A talking head video on an editing workflow timeline');

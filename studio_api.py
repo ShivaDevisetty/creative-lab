@@ -77,6 +77,12 @@ class Clip(Model):
     fade: float = Field(default=0, ge=0, le=1)
     keep_audio: bool = False
     rotate: Literal[0, 90, 180, 270] = 0
+    follow: list[tuple[float, float, float]] | None = Field(default=None, max_length=600)  # fill-crop camera path: seconds, x, y
+    matte: str | None = Field(default=None, max_length=255)  # presenter matte of this footage, for graphics behind the presenter
+
+    @model_serializer(mode="wrap")
+    def omit_unset(self, handler):
+        return {k: v for k, v in handler(self).items() if not (k in ("follow", "matte") and v is None)}
 
 
 class Overlay(Model):
@@ -89,6 +95,7 @@ class Overlay(Model):
     duration: float = Field(default=1, ge=.2, le=120)
     opacity: float = Field(default=1, ge=0, le=1)
     fit: Literal["cover", "contain"] | None = None
+    behind: bool = False  # drawn behind the presenter through the clips' presenter matte
 
 
 class Track(Model):
@@ -337,6 +344,11 @@ def verify_timeline(slug, timeline, ready=False):
             raise ValueError("Overlay lies outside the composition dimensions or duration")
     for row in [*timeline.clips, *timeline.audio, *timeline.overlays]:
         check_media(safe_file(slug, "source", row.file))
+    for clip in timeline.clips:
+        if clip.matte:
+            check_media(safe_file(slug, "source", clip.matte))
+    if any(overlay.behind for overlay in timeline.overlays) and not any(clip.matte for clip in timeline.clips):
+        raise ValueError("Graphics behind the presenter need a presenter matte on the clips")
     previous = 0
     if ready and any(track.offset > length for track in timeline.audio):
         raise ValueError("Audio offset exceeds timeline duration")
@@ -896,7 +908,7 @@ def create_app(database=None):
         old = queue().get(job)
         if old["status"] not in {"failed", "cancelled"}:
             raise ValueError("Only failed or cancelled jobs can be retried")
-        if old["spec"]["operation"] in studio_finishing.OPERATIONS | presenter.OPERATIONS:
+        if old["spec"]["operation"] in studio_finishing.OPERATIONS | presenter.OPERATIONS - {"auto-matte"}:
             project, params = old["project"], old["spec"]["params"]
 
             def verify():
@@ -910,7 +922,7 @@ def create_app(database=None):
             return queue().submit(old["project"], old["spec"], verify=lambda: execution.src(old["project"], source))
         if old["spec"]["operation"] in {"auto-motion", "auto-snapshots", "capture-screenshot"}:
             return queue().submit(old["project"], old["spec"])
-        if old["spec"]["operation"] == "auto-track":
+        if old["spec"]["operation"] in {"auto-track", "auto-matte"}:
             source = old["spec"]["params"]["source"]
             return queue().submit(old["project"], old["spec"], verify=lambda: execution.src(old["project"], source))
         if old["spec"]["operation"] == "style-measure":

@@ -15,7 +15,7 @@ type Settings = {
 };
 type Motion = { emphasis: number[]; zoom: boolean; zoom_scale: number; anchor_x: number; anchor_y: number; min_gap: number; cards: boolean; heading: string; heading_seconds: number; sfx: boolean; master: boolean; anchor: 'auto' | 'manual';
   reframe: 'follow' | 'centre' | 'manual'; frame_x: number; frame_y: number; subject_x: number | null; subject_y: number | null;
-  graphics?: { component: Record<string, unknown> & { kind: string }; first: number; seconds: number; box?: number[] | null }[];
+  graphics?: { component: Record<string, unknown> & { kind: string }; first: number; seconds: number; box?: number[] | null; behind?: boolean }[];
   music: string; music_db: number; duck: 'off' | 'light' | 'medium' | 'strong'; clean_voice: boolean; effects_db: number; lufs: number; true_peak: number; stems: boolean };
 type MotionEvent = { start?: number; at?: number; reason: string };
 export type Camera = { mode: 'follow' | 'centre' | 'manual'; point?: [number, number]; presenter?: { sightings: number; samples: number; share: number; median: [number, number] | null } | null;
@@ -23,7 +23,7 @@ export type Camera = { mode: 'follow' | 'centre' | 'manual'; point?: [number, nu
 type MotionPlan = { zooms: MotionEvent[]; cards: MotionEvent[]; sounds: (MotionEvent & { kind: string })[]; broll: MotionEvent[]; graphics?: MotionEvent[]; heading: (MotionEvent & { unsupported_words: string[] }) | null; files: { name: string }[]; missing: { name: string }[]; warnings: string[]; camera?: Camera };
 export type Edit = { version: 1; source: string; analysis: string; requirement: string; settings: Settings; decisions: Record<string, boolean>; protected: Range[]; manual_cuts: Range[]; approved_revision: number | null;
   style: { slug: string; revision: number } | null; grade: { brightness: number; contrast: number; saturation: number } | null; motion: Motion;
-  tracking: string; broll: { file: string; first: number; last: number; reason: string; fit: 'cover' | 'contain'; layout?: 'full' | 'split' }[]; requests: { at: number; instruction: string; applied: string[]; region?: number[] | null }[] };
+  tracking: string; matte?: string; broll: { file: string; first: number; last: number; reason: string; fit: 'cover' | 'contain'; layout?: 'full' | 'split' }[]; requests: { at: number; instruction: string; applied: string[]; region?: number[] | null }[] };
 type Stored = { revision: number; edit: Edit };
 type Suggestion = { id: string; kind: string; action: string; start: number; end: number; words: number[]; evidence: Record<string, unknown> };
 type Plan = {

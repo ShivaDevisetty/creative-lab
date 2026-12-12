@@ -140,13 +140,46 @@ class Waves(Props):
     opacity: float = Field(default=.35, ge=.1, le=1)
 
 
-Component = Annotated[Union[Kinetic, Glitch, Comment, Counter, Toggle, Phone, Calendar, Battery, Orbit, BeforeAfter, BarChart, Waves],
-                      Field(discriminator="kind")]
+class Stamp(Props):
+    kind: Literal["stamp"] = "stamp"
+    text: str = Field(min_length=1, max_length=24)
+    note: str = Field(default="", max_length=40)
+    shape: Literal["rect", "circle"] = "rect"
+    angle: float = Field(default=-8, ge=-25, le=25)
+
+
+class Click(Props):
+    kind: Literal["click"] = "click"
+    label: str = Field(min_length=1, max_length=30)  # the button
+    done: str = Field(default="", max_length=30)  # the button's text after the click, e.g. "Subscribed"
+    from_x: float = Field(default=.92, ge=0, le=1)  # where the cursor enters, 0-1 of the graphic
+    from_y: float = Field(default=.95, ge=0, le=1)
+
+
+class Map(Props):
+    kind: Literal["map"] = "map"
+    image: str = Field(default="", pattern=r"^$|" + IMAGE.pattern)  # your own (licensed) map image; empty draws a plain grid
+    title: str = Field(default="", max_length=40)
+    places: list[Annotated[str, Field(min_length=1, max_length=20)]] = Field(min_length=1, max_length=6)
+    xs: list[float] = Field(min_length=1, max_length=6)  # pin positions, 0-1 of the graphic
+    ys: list[float] = Field(min_length=1, max_length=6)
+    route: bool = True
+
+    @model_validator(mode="after")
+    def pinned(self):
+        if not len(self.places) == len(self.xs) == len(self.ys) or not all(0 <= v <= 1 for v in self.xs + self.ys):
+            raise ValueError("Give one position (0-1 across and down) per place")
+        return self
+
+
+Component = Annotated[Union[Kinetic, Glitch, Comment, Counter, Toggle, Phone, Calendar, Battery, Orbit, BeforeAfter, BarChart, Waves,
+                            Stamp, Click, Map], Field(discriminator="kind")]
 # Default box (x, y, width, height as 0-1 of the frame) for each kind when you do not place it yourself.
 BOXES = {"kinetic": (.05, .12, .9, .22), "glitch": (.05, .12, .9, .2), "comment": (.06, .1, .88, .26), "counter": (.15, .12, .7, .2),
          "toggle": (.1, .12, .8, .16), "phone": (.28, .08, .44, .5), "calendar": (.2, .08, .6, .38), "battery": (.2, .12, .6, .18),
-         "orbit": (.15, .06, .7, .4), "before_after": (.06, .08, .88, .42), "bar_chart": (.08, .08, .84, .4), "waves": (0, 0, 1, 1)}
-IMAGES = lambda c: [getattr(c, k) for k in ("image", "before", "after") if hasattr(c, k)] + list(getattr(c, "images", []))
+         "orbit": (.15, .06, .7, .4), "before_after": (.06, .08, .88, .42), "bar_chart": (.08, .08, .84, .4), "waves": (0, 0, 1, 1),
+         "stamp": (.2, .12, .6, .22), "click": (.15, .12, .7, .24), "map": (.06, .08, .88, .42)}
+IMAGES = lambda c: [getattr(c, k) for k in ("image", "before", "after") if getattr(c, k, "")] + list(getattr(c, "images", []))
 
 
 def number(value, decimals, locale):
@@ -338,6 +371,72 @@ def body(c, w, h, seconds):
                 ".v { font-weight:800; animation: fade .3s ease both; } .k { margin-top:.3em; font-size:.8em; white-space:nowrap; }"
                 "@keyframes grow { from { transform: scaleY(0); } to { transform: none; } } @keyframes fade { from { opacity:0; } to { opacity:1; } }"
                 "@keyframes pop { from { opacity:0; transform: translateY(8%); } to { opacity:1; transform:none; } }")
+    if c.kind == "stamp":
+        size = int(min(h * (.3 if c.note else .4), w * 1.3 / max(5, len(c.text) * .75)))  # border, outline and tilt need room
+        note = f'<span class="sn">{esc(c.note)}</span>' if c.note else ""
+        round_ = c.shape == "circle"
+        return (f'<div class="center"><div class="st{" ci" if round_ else ""}"><span>{esc(c.text)}</span>{note}</div></div>',
+                f".st {{ --a:{c.angle:.1f}deg; display:flex; flex-direction:column; align-items:center; color:{c.accent}; font-size:{size}px;"
+                f" font-weight:900; text-transform:uppercase; letter-spacing:.06em; line-height:1; padding:.18em .4em;"
+                f" border:{max(3, size // 9)}px solid {c.accent}; outline:{max(2, size // 18)}px solid {c.accent}; outline-offset:{max(3, size // 12)}px;"
+                f" border-radius:.12em; transform:rotate(var(--a)); animation: slam .38s cubic-bezier(.2,1.5,.4,1) both; opacity:.94; }}"
+                ".st.ci { border-radius:50%; aspect-ratio:1; justify-content:center; padding:.5em; }"
+                ".sn { font-size:.32em; letter-spacing:.12em; margin-top:.35em; }"
+                "@keyframes slam { 0% { opacity:0; transform:rotate(var(--a)) scale(2.6); } 60% { opacity:1; transform:rotate(var(--a)) scale(.92); }"
+                " 100% { opacity:.94; transform:rotate(var(--a)) scale(1); } }"
+                ".center { animation: thud .22s ease-out .3s both; }"
+                "@keyframes thud { 0%, 100% { transform:none; } 35% { transform:translate(.6%, .8%); } 70% { transform:translate(-.4%, -.3%); } }")
+    if c.kind == "click":
+        size = int(min(h * .3, w * 1.2 / max(8, max(len(c.label), len(c.done)) * .62 + 3)))
+        done = f'<span class="dn">{esc(c.done)}</span>' if c.done else ""
+        arrow = ('<svg class="cur" viewBox="0 0 24 24"><path d="M3 2 L3 20 L8 15 L11.5 22 L14.5 20.5 L11 14 L18 14 Z" '
+                 'fill="#fff" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/></svg>')
+        return (f'<div class="center"><div class="btn"><span class="lb">{esc(c.label)}</span>{done}<i class="rp"></i></div></div>{arrow}',
+                f".btn {{ position:relative; display:grid; place-items:center; background:{c.accent}; color:{c.ink}; font-size:{size}px; font-weight:800;"
+                f" padding:.45em 1.1em; border-radius:.6em; box-shadow:0 8px 26px #0006; animation: pop .35s {ease} both, press .16s ease-in 1.05s both; }}"
+                ".btn span { grid-area:1/1; white-space:nowrap; } .dn { opacity:0; animation: swap .2s ease 1.2s forwards; }"
+                + (".lb { animation: out .2s ease 1.2s forwards; }" if c.done else "") +
+                f" .rp {{ position:absolute; left:50%; top:50%; width:{size}px; height:{size}px; margin:-{size / 2:.0f}px; border-radius:50%;"
+                " background:#fff; opacity:0; animation: tap .5s ease-out 1.05s both; }"
+                f".cur {{ position:absolute; width:{max(18, int(size * 1.1))}px; left:54%; top:56%;"
+                f" animation: move .75s cubic-bezier(.3,.7,.2,1) .25s both, click .16s ease-in 1.05s both; transform-origin:10% 10%;"
+                " filter: drop-shadow(0 2px 3px #0007); }"
+                f"@keyframes move {{ from {{ left:{c.from_x * 100:.1f}%; top:{c.from_y * 100:.1f}%; }} to {{ left:54%; top:56%; }} }}"
+                "@keyframes click { 0%, 100% { transform:none; } 50% { transform:scale(.82); } }"
+                "@keyframes press { 0%, 100% { transform:none; } 50% { transform:scale(.94); filter:brightness(.88); } }"
+                "@keyframes tap { 0% { opacity:.55; transform:scale(.2); } 100% { opacity:0; transform:scale(3); } }"
+                "@keyframes swap { to { opacity:1; } } @keyframes out { to { opacity:0; } }"
+                "@keyframes pop { from { opacity:0; transform: scale(.85); } to { opacity:1; transform:none; } }")
+    if c.kind == "map":
+        size = int(min(h * .07, w * .035))
+        n = len(c.places)
+        step = min(.55, max(.25, (seconds - 1.2) / max(1, n)))
+        ground = (f'<img class="bg" src="{esc(c.image)}" alt="">' if c.image else '<div class="bg grid"></div>')
+        line = ""
+        if c.route and n > 1:
+            points = " ".join(f"{x * 1000:.0f},{y * 1000:.0f}" for x, y in zip(c.xs, c.ys))
+            line = (f'<svg class="rt" viewBox="0 0 1000 1000" preserveAspectRatio="none"><polyline points="{points}" pathLength="1" fill="none"'
+                    f' stroke="{c.accent}" stroke-width="{max(3, size // 4)}" stroke-dasharray="1" stroke-dashoffset="1"'
+                    f' vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"'
+                    f' style="animation: draw {step * (n - 1):.2f}s linear .45s both"/></svg>')
+        pins = "".join(f'<div class="pin" style="left:{x * 100:.1f}%;top:{y * 100:.1f}%;animation-delay:{.3 + k * step:.2f}s">'
+                       f'<i></i><span>{esc(place)}</span></div>' for k, (place, x, y) in enumerate(zip(c.places, c.xs, c.ys)))
+        title = f'<div class="ttl">{esc(c.title)}</div>' if c.title else ""
+        return (f'<div class="map">{ground}{line}{pins}{title}</div>',
+                f".map {{ position:absolute; inset:2%; border-radius:{size}px; overflow:hidden; box-shadow:0 10px 36px #0007; font-size:{size}px;"
+                f" animation: pop .4s {ease} both; background:#1d2733; }}"
+                ".bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }"
+                ".grid { background-image: linear-gradient(#ffffff14 1px, transparent 1px), linear-gradient(90deg, #ffffff14 1px, transparent 1px);"
+                " background-size: 8% 12%; }"
+                ".rt { position:absolute; inset:0; width:100%; height:100%; } @keyframes draw { to { stroke-dashoffset:0; } }"
+                f".pin {{ position:absolute; width:0; height:0; animation: drop .4s {ease} both; }}"
+                f".pin i {{ position:absolute; left:-.5em; top:-1.3em; width:1em; height:1em; background:{c.accent}; border:.15em solid #fff;"
+                " border-radius:50% 50% 50% 0; transform:rotate(-45deg); box-shadow:0 3px 8px #0008; }"
+                f".pin span {{ position:absolute; left:.8em; top:-1.2em; white-space:nowrap; background:#fff; color:{c.ink}; font-weight:800;"
+                " padding:.1em .45em; border-radius:.35em; box-shadow:0 2px 8px #0006; }"
+                f".ttl {{ position:absolute; left:3%; top:4%; color:{c.color}; font-weight:900; font-size:1.4em; text-shadow:0 2px 8px #000a; }}"
+                "@keyframes drop { from { opacity:0; transform:translateY(-1.6em); } to { opacity:1; transform:none; } }"
+                "@keyframes pop { from { opacity:0; transform: scale(.94); } to { opacity:1; transform:none; } }")
     # waves: a moving background pattern
     path = "M0 60 Q 150 0 300 60 T 600 60 T 900 60 T 1200 60 V 120 H 0 Z"
     layers = "".join(f'<svg class="wv" style="bottom:{k * 9}%;animation-duration:{6 + k * 2}s;opacity:{c.opacity * (1 - k * .25):.2f}"'

@@ -86,6 +86,12 @@ def head(mask, box, aspect):
             "neck": neck is not None}
 
 
+def grid(mask, cells=12):
+    """Presenter share of each cell on a cells x cells grid (rows top to bottom), as one digit 0-9 per cell."""
+    share = mask.reshape(cells, SIZE // cells, cells, SIZE // cells).mean(axis=(1, 3))
+    return "".join(str(min(9, int(v * 10))) for v in share.ravel())
+
+
 def overlap(a, b):
     union = np.logical_or(a, b).sum()
     return 1. if not union else float(np.logical_and(a, b).sum() / union)
@@ -130,7 +136,7 @@ def main():
             flicker_raw.append(1 - overlap(raw > .5, raw_previous > .5))
             flicker.append(1 - overlap(steady > .5, previous > .5))
         box = bounds(mask)
-        frames.append({"t": round(t, 3), "coverage": round(float(mask.mean()), 4), "box": box, "head": head(mask, box, a.aspect)})
+        frames.append({"t": round(t, 3), "coverage": round(float(mask.mean()), 4), "box": box, "head": head(mask, box, a.aspect), "grid": grid(mask)})
         previous, raw_previous = steady, raw
         if len(frames) % 30 == 0:
             print(f"frame {len(frames)}", file=sys.stderr, flush=True)

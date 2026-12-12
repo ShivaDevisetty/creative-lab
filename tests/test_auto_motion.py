@@ -121,6 +121,42 @@ class GraphicTests(unittest.TestCase):
         self.assertEqual(late["graphics"], [])
         self.assertIn("after the end", late["graphic_warnings"][0])
 
+    def test_graphics_keep_clear_of_the_presenter_matte_moving_or_shrinking(self):
+        edit = ae.Edit.model_validate({"settings": {"width": 1920, "height": 1080, "captions": {"mode": "off"}}})
+        counter = ae.Graphic.model_validate({"component": {"kind": "counter", "end": 5}, "first": 0})
+        right_half = [((c + .5) / 12, (r + .5) / 12, (c + .5) / 12 > .5) for r in range(12) for c in range(12)]
+        box, note = am.place(edit, counter, None, right_half)
+        self.assertLessEqual(am.covered_share(right_half, box), .05)
+        self.assertIn("shrunk", note)
+        everywhere = [(x, y, True) for x, y, _ in right_half]
+        box, note = am.place(edit, counter, None, everywhere)
+        self.assertIn("least overlap", note)
+        behind = ae.Graphic.model_validate({"component": {"kind": "kinetic", "text": "Hi"}, "first": 0, "behind": True})
+        self.assertEqual(am.place(edit, behind, None, everywhere)[1], "behind the presenter")
+        matte = {"grid": 12, "display": [1920, 1080], "frames": [{"t": 0, "grid": "".join("9" if c >= 6 else "0" for r in range(12) for c in range(12))},
+                                                                 {"t": .5, "grid": "".join("9" if c == 0 else "0" for r in range(12) for c in range(12))}]}
+        cells = am.presenter_cells(matte, 0, 1, edit)
+        self.assertEqual(sum(p for *_, p in cells), 7 * 12)  # a hand passing the left column counts for the window
+
+    def test_stamp_click_and_map_validate_and_escape(self):
+        import motion_components as mc
+        with self.assertRaises(ValueError):
+            mc.Map(places=["A", "B"], xs=[.1], ys=[.1, .2])
+        with self.assertRaises(ValueError):
+            mc.Map(places=["A"], xs=[1.4], ys=[.1])
+        plain = mc.Map(places=["<b>A</b>"], xs=[.2], ys=[.3])
+        self.assertEqual(mc.IMAGES(plain), [])  # no image: a drawn grid, nothing to copy
+        self.assertEqual(mc.IMAGES(mc.Map(image="city.png", places=["A"], xs=[.2], ys=[.3])), ["city.png"])
+        html = mc.composition(plain, 800, 400, 3)
+        self.assertIn("&lt;b&gt;A&lt;/b&gt;", html)
+        self.assertNotIn("<script", html)
+        click = mc.composition(mc.Click(label="Go", done="Done", from_x=.1, from_y=.2), 600, 200, 2.5)
+        self.assertIn("left:10.0%; top:20.0%", click)
+        stamp = mc.composition(mc.Stamp(text="OK", shape="circle", angle=12), 400, 200, 2)
+        self.assertIn("--a:12.0deg", stamp)
+        for kind in ("stamp", "click", "map"):
+            self.assertIn(kind, mc.BOXES)
+
     def test_layout_names_each_graphic_by_its_properties(self):
         edit, plan = self.plan([{"component": {"kind": "toggle", "label": "Captions"}, "first": 2}])
         files, overlays, _, _ = am.layout(edit, plan)
@@ -165,7 +201,8 @@ class ApiTests(unittest.TestCase):
                            {"component": {"kind": "phone", "image": "absent.png"}, "first": 4}]))
         url = "/api/projects/talk/auto-editor"
         kinds = self.client.get("/api/auto-editor/components").json()
-        self.assertEqual(len(kinds), 12)
+        self.assertEqual(len(kinds), 15)
+        self.assertTrue({"stamp", "click", "map"} <= set(kinds))
         self.assertIn("end", kinds["counter"]["schema"]["properties"])
         saved = self.client.put(url, json={"revision": 0, "edit": edit.model_dump() | {"approved_revision": 1}}).json()
         motion = self.client.post(url + "/plan", json=saved).json()["plan"]["motion"]
@@ -242,6 +279,27 @@ class RenderTests(unittest.TestCase):
         self.assertLess(sum(abs(layered[right + k] - plain[right + k]) for k in range(3)), 40)
 
     @unittest.skipUnless(local_engines.hyperframes_status()["ready"], "HyperFrames runtime not installed")
+    def test_graphic_behind_the_presenter_is_hidden_where_the_matte_covers_and_follows_the_cut(self):
+        # matte: the right half is the presenter (192x192 grey, like the segmentation runner writes)
+        execution.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "color=black:size=192x192:rate=30:duration=4,"
+                       "drawbox=x=96:y=0:w=96:h=192:color=white:t=fill", "-pix_fmt", "gray", "-c:v", "ffv1", str(self.source / "clip.matte.mkv")])
+        execution.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "color=red:size=320x120:rate=30:duration=3",
+                       "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-auto-alt-ref", "0", str(self.source / "band.webm")])
+        layer = {"file": "band.webm", "x": 0, "y": 60, "width": 320, "height": 120, "offset": 0, "duration": 3, "opacity": 1, "behind": True}
+        clips = [{"file": "clip.mp4", "start": 0, "duration": 1.5, "matte": "clip.matte.mkv"},
+                 {"file": "clip.mp4", "start": 2, "duration": 1.5, "matte": "clip.matte.mkv"}]
+        execution.timeline("fx", self.base | {"clips": clips, "overlays": [layer]}, "behind.mp4")
+        execution.timeline("fx", self.base | {"clips": clips}, "plain.mp4")
+        size = 320 * 240 * 3
+        for at in (.5, 2.2):  # before and after the cut
+            behind, plain = frame(self.exports / "behind.mp4", at, size), frame(self.exports / "plain.mp4", at, size)
+            left, right = (120 * 320 + 60) * 3, (120 * 320 + 260) * 3
+            self.assertGreater(behind[left], 180)
+            self.assertLess(behind[left + 1], 80)  # the graphic shows over the background
+            self.assertLess(sum(abs(behind[right + k] - plain[right + k]) for k in range(3)), 40)  # the presenter stays in front
+        with self.assertRaises(ValueError):
+            execution.timeline("fx", self.base | {"overlays": [layer]}, "no-matte.mp4")
+
     def test_hyperframes_renders_a_transparent_keyword_card(self):
         spec = {"kind": "card", "text": "MINUTES", "seconds": 1.2, "width": 540, "height": 134, "color": "#FFFFFF",
                 "highlight": "#FFD400", "outline": "#000000", "name": "motion-card-test.webm"}

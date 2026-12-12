@@ -419,6 +419,22 @@
       ],
       "result": "PP-HumanSeg 2023mar (Apache-2.0, 6.2 MB, sha256 552d8a98, OpenCV Zoo f12e127) installed through setup_manager with a recorded approval; CPU 3.8-4.2 ms/frame, 88 MB peak. On licensed Commons interviews: text behind presenter changed 0.0% of presenter pixels and 16.2% of background pixels in the graphic box, 0.0% outside the window; YuNet faces 89-91% inside the matte; stabilisation cut frame-to-frame mask change by 23-41%; head measured in 481/506 and 600/600 presenter frames; crops kept a face in 100% of sampled frames for full, medium, close-up and custom shots on 9:16, 4:5 and 16:9 canvases; cancel left no output or temp folder. Browser test covers the rights gate, a correction, both renders, reports and axe. No pixel ground truth: accuracy is by proxies.",
       "doc": "docs/v10.1/presenter.md"
+    },
+    "BEHIND": {
+      "implementation": [
+        "auto_motion.py",
+        "auto_editor.py",
+        "execution.py",
+        "motion_components.py",
+        "presenter.py",
+        "engines/segment_runner.py",
+        "studio-web/src/auto-assist.tsx"
+      ],
+      "tests": [
+        "tests/test_auto_motion.py",
+        "studio-web/e2e/auto-editor.spec.ts"
+      ],
+      "result": "Auto Video Editor 'Find the presenter' runs PP-HumanSeg over the whole footage (navy 14.2 s, wikimania 17.2 s) and saves a matte plus a per-frame 12x12 coverage grid. Placement keeps graphics clear of the matte (body and hands) inside each graphic's window: navy 16:9 counter moved to 14%/2% and shrunk to 70%, kinetic text to 4%/2% at 60%, both clear in frame review; wikimania (presenter fills the frame) keeps the least-overlap spot and reports it. 'Behind the presenter' graphics are composited under the matte cut for cut: a 9:16 'YOKOSUKA' title stayed behind both speakers across a jump cut. Stamp, click (cursor press with ripple) and map (route drawn between dropping pins, grid or project image) are HyperFrames CSS components, 14-17 s renders, escaped text, no scripts. Unit tests cover matte avoidance, the behind timeline across a cut and the missing-matte error; the browser test runs 'Find the presenter'."
     }
   },
   "items": [
@@ -1004,27 +1020,27 @@
     },
     {
       "id": "T07",
-      "status": "partial",
-      "implemented": "Graphics avoid the tracked presenter face (YuNet, per graphic window) and the caption band: moved, or shrunk to as little as 60% into the largest clear gap, with the reason in the plan; your own box overrides.",
+      "status": "verified",
+      "implemented": "Graphics avoid the tracked face (YuNet) and the caption band, and, after 'Find the presenter', the presenter's body and hands from the person matte inside each graphic's window: moved across or down, shrunk to as little as 60%, or the least-overlap spot with the overlap reported; your own box overrides. Measured on licensed real footage.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "COMPONENTS"
+        "COMPONENTS",
+        "BEHIND"
       ],
       "remaining": [
-        "Hand bounds need a hand landmark model that is not approved; face boxes use a fixed margin rather than measured face size."
+        "Hands the 192x192 matte misses (thin or fast, far from the body) are not avoided; no dedicated hand landmark model is approved."
       ]
     },
     {
       "id": "T08",
-      "status": "partial",
-      "implemented": "Comment cards with likes and a reply, and toggle controls, timed to transcript words with editable properties.",
+      "status": "verified",
+      "implemented": "Comment cards, toggles, stamps (slam and settle, rectangle or circle) and click scenes (cursor glide, press ripple, label change), timed to transcript words with schema-generated property forms and presets.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "COMPONENTS"
+        "COMPONENTS",
+        "BEHIND"
       ],
-      "remaining": [
-        "Stamp and click (cursor) scenes are open."
-      ]
+      "remaining": []
     },
     {
       "id": "T09",
@@ -1038,24 +1054,24 @@
     },
     {
       "id": "T10",
-      "status": "partial",
-      "implemented": "Orbiting words or project images, phone mockup, calendar with a circled day, battery, before/after wipe, bar chart and waves, layered as transparent HyperFrames renders; every frame renders independently of worker order.",
+      "status": "verified",
+      "implemented": "Orbit, phone mockup, calendar, battery, before/after wipe, bar chart, waves and an animated map (route drawn between up to six dropping pins over a grid or a project image), layered as transparent HyperFrames renders; every frame renders independently of worker order.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "COMPONENTS"
+        "COMPONENTS",
+        "BEHIND"
       ],
-      "remaining": [
-        "A map component is open."
-      ]
+      "remaining": []
     },
     {
       "id": "T11",
       "status": "verified",
-      "implemented": "Presenter segmentation without a green screen (PP-HumanSeg, Apache-2.0, CPU): temporally stabilised matte, transparent presenter layer plus saved lossless matte, text (any HyperFrames text component) rendered behind the presenter, timed rectangle corrections, per-frame reports; measured on licensed interviews and covered by a browser test.",
+      "implemented": "Presenter segmentation without a green screen (PP-HumanSeg, Apache-2.0, CPU): temporally stabilised matte, transparent presenter layer plus saved lossless matte, text (any HyperFrames text component) rendered behind the presenter in the Presenter tool and in Auto Video Editor exports (cut for cut), timed rectangle corrections, per-frame reports; measured on licensed interviews and covered by browser tests.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
         "KEY",
-        "PRESENTER"
+        "PRESENTER",
+        "BEHIND"
       ],
       "remaining": [
         "Mattes are 192x192 scaled up, so hair and fast hands stay soft; corrections are rectangles, not brushes."
