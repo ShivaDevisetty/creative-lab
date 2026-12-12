@@ -41,6 +41,25 @@ def media_input(path):
 def number(v,lo,hi):
     if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or not lo<=v<=hi: raise ValueError("Numeric value out of range")
     return v
+def follow(path):
+    """Crop position that follows a camera path: [[clip seconds, x 0-1, y 0-1], ...], linear between keyframes."""
+    if not path:
+        return ""
+    if not isinstance(path, list) or len(path) > 600:
+        raise ValueError("Use at most 600 camera keyframes per clip")
+    rows = [(number(t, 0, 86400), number(x, 0, 1), number(y, 0, 1)) for t, x, y in path]
+    if any(b[0] < a[0] for a, b in zip(rows, rows[1:])):
+        raise ValueError("Camera keyframes must be in time order")
+    def axis(i):
+        expr = f"{rows[-1][i]:.4f}"
+        for (t0, *a), (t1, *b) in reversed(list(zip(rows, rows[1:]))):
+            v0, v1 = a[i - 1], b[i - 1]
+            ramp = f"{v0:.4f}+({v1 - v0:.4f})*(t-{t0:.3f})/{max(t1 - t0, .001):.3f}" if t1 > t0 else f"{v1:.4f}"
+            expr = f"if(lt(t,{t1:.3f}),{ramp},{expr})"
+        return f"if(lt(t,{rows[0][0]:.3f}),{rows[0][i]:.4f},{expr})"
+    return (f":x='max(0,min(iw-ow,({axis(1)})*iw-ow/2))':y='max(0,min(ih-oh,({axis(2)})*ih-oh/2))'")
+
+
 def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=None):
     """Sequential trimmed clips, optional caption burn-in, narration/music/SFX mix."""
     out=dest(project,output)
@@ -80,7 +99,7 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
             else: args=["-ss",str(start)]
             args+=media_input(p)
             # Normalize each clip and hold its last frame if source is shorter.
-            resize = (f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}" if framing == "fill"
+            resize = (f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}{follow(c.get('follow'))}" if framing == "fill"
                       else f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2")
             turn = {0: "", 90: "transpose=1,", 180: "hflip,vflip,", 270: "transpose=2,"}.get(c.get("rotate", 0))
             if turn is None: raise ValueError("Rotate clips by 0, 90, 180 or 270 degrees")

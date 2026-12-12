@@ -13,9 +13,12 @@ type Settings = {
   remove_retakes: boolean; remove_stutters: boolean; remove_fillers: boolean; width: number; height: number; fps: number;
   framing: 'fill' | 'fit'; rotate: 0 | 90 | 180 | 270; captions: Captions;
 };
-type Motion = { emphasis: number[]; zoom: boolean; zoom_scale: number; anchor_x: number; anchor_y: number; min_gap: number; cards: boolean; heading: string; heading_seconds: number; sfx: boolean; master: boolean; anchor: 'auto' | 'manual' };
+type Motion = { emphasis: number[]; zoom: boolean; zoom_scale: number; anchor_x: number; anchor_y: number; min_gap: number; cards: boolean; heading: string; heading_seconds: number; sfx: boolean; master: boolean; anchor: 'auto' | 'manual';
+  reframe: 'follow' | 'centre' | 'manual'; frame_x: number; frame_y: number; subject_x: number | null; subject_y: number | null };
 type MotionEvent = { start?: number; at?: number; reason: string };
-type MotionPlan = { zooms: MotionEvent[]; cards: MotionEvent[]; sounds: (MotionEvent & { kind: string })[]; broll: MotionEvent[]; heading: (MotionEvent & { unsupported_words: string[] }) | null; files: { name: string }[]; missing: { name: string }[]; warnings: string[] };
+export type Camera = { mode: 'follow' | 'centre' | 'manual'; point?: [number, number]; presenter?: { sightings: number; samples: number; share: number; median: [number, number] | null } | null;
+  tracks?: number; camera_cuts?: number; bridged?: number; multiple_faces?: number; keyframes?: number; detection_jitter?: number; camera_jitter?: number; chosen_by?: string };
+type MotionPlan = { zooms: MotionEvent[]; cards: MotionEvent[]; sounds: (MotionEvent & { kind: string })[]; broll: MotionEvent[]; heading: (MotionEvent & { unsupported_words: string[] }) | null; files: { name: string }[]; missing: { name: string }[]; warnings: string[]; camera?: Camera };
 export type Edit = { version: 1; source: string; analysis: string; requirement: string; settings: Settings; decisions: Record<string, boolean>; protected: Range[]; manual_cuts: Range[]; approved_revision: number | null;
   style: { slug: string; revision: number } | null; grade: { brightness: number; contrast: number; saturation: number } | null; motion: Motion;
   tracking: string; broll: { file: string; first: number; last: number; reason: string; fit: 'cover' | 'contain' }[]; requests: { at: number; instruction: string; applied: string[] }[] };
@@ -138,6 +141,7 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
       {action.error && <ErrorState message={action.error} />}
     </section>
     {proposal && <ProposalCard title={proposal.title} proposal={proposal.proposal} dismiss={() => setProposal(undefined)}
+      update={next => setProposal({ ...proposal, proposal: next })}
       apply={() => { setEdit(proposal.proposal.edit); setDirty(true); setProposal(undefined); notify('Proposal applied. Review it, then save and approve the edit.'); }} />}
     <div className="production-layout">
       <section className="panel stack compact" aria-labelledby="auto-setup">
@@ -170,7 +174,7 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
           const result = await api<Proposal>(url + '/direct', 'POST', { revision: await saved() });
           setProposal({ title: 'Editing decisions from the requirement', proposal: result });
         })}>Interpret requirement with local model</Button></div>
-        <p className="muted">The local writing model turns the requirement into pacing, caption, emphasis, heading and cut proposals. Each one is checked against the transcript before you review and apply it; measured rules still place every cut.</p>
+        <p className="muted">Clear wording (pace, caption style and colour, times such as “remove 0:05 to 0:08”) is read by rules; the local writing model finds the sentences, subjects and effects you describe. Every step is resolved against the transcript, timestamps and your B-roll before you review it, and each part of the requirement is shown as applied, rejected or not interpreted. Times refer to the original footage unless you say “in the edit”.</p>
         <div className="field-pair">
           <Field label="Language"><select value={s.language} onChange={event => settings({ language: event.target.value })}>
             <option value="auto">Detect automatically</option>
@@ -297,7 +301,7 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
           <Field label="Subject down (%)"><input type="number" min="0" max="100" value={Math.round(edit.motion.anchor_y * 100)} onChange={event => motion({ anchor_y: Number(event.target.value) / 100 })} /></Field>
         </div>
         <p className="muted">The subject point is the manual framing. Keyword cards appear opposite the captions and skip moments covered by B-roll.</p>
-        <Tracking slug={slug} edit={edit} revision={revision} dirty={dirty} action={action} change={change} />
+        <Tracking slug={slug} edit={edit} revision={revision} dirty={dirty} action={action} change={change} camera={plan?.plan.motion.camera} />
         {plan && <>
           <p>{count(plan.plan.motion.zooms.length, 'zoom')} · {count(plan.plan.motion.cards.length, 'card')} · {count(plan.plan.motion.sounds.length, 'sound cue')}
             {plan.plan.motion.heading ? ' · opening heading' : ''}{plan.plan.motion.missing.length ? ` · ${plan.plan.motion.missing.length} to render` : ''}</p>
@@ -353,6 +357,7 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
           })}>Save feedback to style</Button></div>
         </div>}
         <Snapshots slug={slug} edit={edit} revision={revision} dirty={dirty} action={action} missing={!plan || !!plan.plan.motion.missing.length}
+          restored={saved => { setEdit(saved.edit); setRevision(saved.revision); setDirty(false); }}
           propose={(result, title) => setProposal({ title, proposal: result })} />
         {edit.source && <details><summary>Original footage</summary>
           <video className="v101-media" src={fileUrl(slug, 'source', edit.source)} controls playsInline preload="metadata" aria-label="Original footage" /></details>}

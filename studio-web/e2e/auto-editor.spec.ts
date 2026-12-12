@@ -100,9 +100,13 @@ test('Auto Video Editor analyzes footage, explains cuts and exports an approved 
   if (face.ready) {
     await page.getByRole('button', { name: 'Track the face' }).click();
     await expect(page.getByText(/Face found in \d+ of \d+ sampled frames/)).toBeVisible({ timeout: 120_000 });
+    await page.getByRole('button', { name: 'Save edit' }).click();  // the tracking report is kept with the next revision
+    await expect(page.getByRole('button', { name: 'Save edit' })).toBeDisabled();
   } else {
     await expect(page.getByText(/Face tracking is not ready/)).toBeVisible();
   }
+  await expect(page.getByLabel('Vertical framing')).toHaveValue('follow');
+  await expect(page.getByRole('combobox', { name: /^Presenter/ })).toHaveValue('auto');
   await page.getByRole('textbox', { name: 'Description of editing-timeline.png', exact: true }).fill('A talking head video on an editing workflow timeline');
   await page.getByRole('button', { name: 'Save description of editing-timeline.png' }).click();
   await expect(page.getByText('Description: editor')).toBeVisible();
@@ -121,6 +125,8 @@ test('Auto Video Editor analyzes footage, explains cuts and exports an approved 
   const direct = page.getByRole('region', { name: 'Editing decisions from the requirement' });
   await expect(direct).toBeVisible({ timeout: 180_000 });
   await expect(direct).toContainText(/Proposed by qwen3/);
+  await expect(direct.locator('.auto-coverage')).toContainText('Applied');  // each clause is reported
+  await expect(direct.locator('.auto-coverage')).toContainText('read from the wording');
   await axe();
   await screenshot('auto-editor-proposal');
   await direct.getByRole('button', { name: 'Dismiss' }).click();
@@ -142,6 +148,14 @@ test('Auto Video Editor analyzes footage, explains cuts and exports an approved 
   await page.getByRole('button', { name: 'Save edit' }).click();
   await expect(page.getByText('1 revision request')).toBeVisible();
   await renderMissing();
+  await page.getByRole('button', { name: /^Snapshots around \d+\.\d\ds only$/ }).click();
+  await expect(page.locator('.auto-snapshot').filter({ hasText: 'Revised moment' })).toBeVisible({ timeout: 240_000 });
+  await page.getByText(/^Revision history/).click();
+  await page.getByRole('button', { name: /^Undo: restore revision \d+$/ }).click();  // undo the revision
+  await expect(page.getByText('1 revision request')).toBeHidden();
+  await page.getByRole('button', { name: /^Undo: restore revision \d+$/ }).click();  // the revision before the undo comes back
+  await expect(page.getByText('1 revision request')).toBeVisible();
+  await axe();
 
   await page.getByRole('button', { name: 'Render 8-second preview' }).click();
   const approve = page.getByLabel('I reviewed this plan and approve the final export');

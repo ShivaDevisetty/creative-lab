@@ -85,8 +85,21 @@ def windows(edit, kept, total, after=0):
     return rows
 
 
-def events(edit, analysis, result, tracking=None):
+def framing(edit, tracking):
+    """The fill crop's camera path in source coordinates, with evidence. None keeps the centred crop."""
     m = edit.motion
+    if m.reframe == "manual":
+        return [(0, m.frame_x, m.frame_y)], {"mode": "manual", "point": [m.frame_x, m.frame_y]}
+    if m.reframe == "centre" or not tracking:
+        return None, {"mode": "centre"}
+    subject = (m.subject_x, m.subject_y) if m.subject_x is not None and m.subject_y is not None else None
+    path, evidence = auto_vision.camera(tracking, subject)
+    return path, {"mode": "follow" if path else "centre", **evidence}
+
+
+def events(edit, analysis, result, tracking=None, camera=None):
+    m = edit.motion
+    subject = (m.subject_x, m.subject_y) if m.subject_x is not None and m.subject_y is not None else None
     removed = set(result["removed_words"])
     source = {w["i"]: w for w in analysis["words"]}
     kept = auto_editor.remap([w for w in analysis["words"] if w["i"] not in removed], result["keeps"])
@@ -103,8 +116,8 @@ def events(edit, analysis, result, tracking=None):
         # A zoom under full-frame B-roll is invisible, so it is skipped.
         if m.zoom and w["start"] - last_zoom >= m.min_gap and w["start"] < total - .3 and not covered(a, b):
             zoom = {"start": round(a, 3), "end": round(b, 3), "scale": m.zoom_scale, "reason": "Keyword " + where}
-            spot = auto_vision.anchor(tracking, source[w["i"]]["start"] - .1, source[w["i"]]["end"] + 1, edit.settings) \
-                if tracking and m.anchor == "auto" else None
+            spot = auto_vision.anchor(tracking, source[w["i"]]["start"] - .1, source[w["i"]]["end"] + 1, edit.settings,
+                                      camera, subject) if tracking and m.anchor == "auto" else None
             if spot:
                 zoom |= {"anchor_x": spot["anchor_x"], "anchor_y": spot["anchor_y"], "reason": zoom["reason"] + "; centred on " + spot["tracked"]}
             zooms.append(zoom)
@@ -215,7 +228,13 @@ def apply(project, edit, analysis, result, built):
         tracking = auto_editor.read_analysis(project, edit.tracking, kind="auto-track")
         if tracking["source"] != edit.source:
             tracking = None
-    plan = events(edit, analysis, result, tracking)
+    path, plan_camera = framing(edit, tracking)
+    plan = events(edit, analysis, result, tracking, path)
+    plan["camera"] = plan_camera
+    if path and edit.settings.framing == "fill":
+        display = tracking["display"] if tracking else analysis["orientation"]["display"]
+        built = built | {"clips": [clip | {"follow": auto_vision.crop_path(path, display, edit.settings, clip["start"], clip["duration"])}
+                                   for clip in built["clips"]]}
     folder = studio.directory(studio.existing(project), "source")
     absent = [row["file"] for row in plan["broll"] if not production.local_file(folder, row["file"]).is_file()]
     plan["broll"] = [row for row in plan["broll"] if row["file"] not in absent]

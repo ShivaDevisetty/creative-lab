@@ -39,3 +39,10 @@
 .auto-snapshot span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .auto-snapshot:focus-visible { outline: 2px solid var(--primary); }
 .auto-snapshot[aria-pressed="true"] { outline: 2px solid var(--primary); }
+.auto-coverage { display: grid; gap: 6px; padding-left: 20px; margin: 0; }
+.auto-coverage ul { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
+.auto-status { display: inline-block; min-width: 9ch; margin-right: 6px; font-weight: 600; }
+.auto-status-applied { color: var(--success); }
+.auto-status-rejected { color: var(--danger); }
+.auto-status-not-interpreted, .auto-status-partly-applied { color: var(--warning); }
+.auto-history { display: grid; gap: 4px; padding-left: 20px; }

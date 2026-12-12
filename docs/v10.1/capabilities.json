@@ -264,6 +264,25 @@
         "tests/acceptance_auto_assist.py"
       ],
       "result": "Qwen3 requirement and timestamp proposals validated against the transcript, B-roll placed on transcript words, authorized screenshots with provenance, keyframe snapshots from the export pipeline, YuNet face tracking for zoom anchors, pixel caption measurement and measured automatic emphasis. Synthetic and public-domain fixtures only."
+    },
+    "REAL": {
+      "implementation": [
+        "auto_ai.py",
+        "auto_broll.py",
+        "auto_vision.py",
+        "auto_motion.py",
+        "auto_editor.py",
+        "auto_styles.py",
+        "execution.py",
+        "studio-web/src/auto-assist.tsx",
+        "studio-web/src/auto-editor.tsx"
+      ],
+      "tests": [
+        "tests/acceptance_real_footage.py",
+        "tests/test_auto_assist.py",
+        "studio-web/e2e/auto-editor.spec.ts"
+      ],
+      "result": "Local acceptance on four licensed real talking-head videos from Wikimedia Commons (three public domain, one CC BY 4.0) with approved YuNet, Qwen 3 4B and Gemma 3 4B: presenter tracking and follow framing (a face in the middle half of a 9:16 crop in 100 of 101 samples, against 3 of 101 centred), 21 requirements (67 checks) and 22 revisions with two held-out sets reported at first run, undo, selective snapshots, B-roll, caption measurement, style reuse and an approved 1080 x 1920 export at -14.1 LUFS matching its preview. No personal footage."
     }
   },
   "items": [
@@ -1102,16 +1121,15 @@
     },
     {
       "id": "S03",
-      "status": "partial",
-      "implemented": "An events map from emphasized words to zooms, cards, heading, B-roll and sound cues with output and source times. Emphasis can be chosen automatically from measured evidence (numbers, repeated topic words, per-word loudness) with the reason shown.",
+      "status": "verified",
+      "implemented": "An events map from emphasized words to zooms, cards, heading, B-roll and sound cues with output and source times. Emphasis can be chosen automatically from measured evidence with the reason shown. On real footage the map placed 3 presenter-centred zooms, 4 cards, 6 cues, a heading and B-roll in an approved export.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
         "MOTION",
-        "ASSIST"
+        "ASSIST",
+        "REAL"
       ],
-      "remaining": [
-        "Acceptance on real footage; selection is heuristic and reviewed by you."
-      ]
+      "remaining": []
     },
     {
       "id": "S04",
@@ -1874,11 +1892,12 @@
     {
       "id": "P38",
       "status": "partial",
-      "implemented": "Synchronized playback, time-range annotations, keyframe snapshots and timestamp-specific revision requests.",
+      "implemented": "Synchronized playback, time-range annotations, keyframe snapshots (whole edit or around one moment), sentence- or timestamp-specific revision requests, revision history, undo and rollback.",
       "source": "V10.1 brief crosswalk to original V10 packages",
       "evidence": [
         "PLAN",
-        "ASSIST"
+        "ASSIST",
+        "REAL"
       ],
       "remaining": [
         "Frame/region marks and finer repair controls are open."
@@ -2213,14 +2232,15 @@
     {
       "id": "AE01",
       "status": "partial",
-      "implemented": "Guided Auto Video Editor with footage, pacing preset or personal style, analysis, editable plan, preview, explicit approval and export. The creative requirement is interpreted by local Qwen3 into pacing, caption, emphasis, heading and cut/keep proposals that are validated against the transcript and the edit rules before you apply them.",
+      "implemented": "Guided Auto Video Editor with footage, pacing preset or personal style, analysis, editable plan, preview, explicit approval and export. The creative requirement is split into clauses; clear wording (pace, captions, timestamp ranges, named sentences, emphasis, B-roll, effects) is resolved by code and the rest by local Qwen3, then every operation is resolved against transcript sentences, timestamps and assets and validated. Each clause is shown as applied, partly applied, rejected or not interpreted before you apply it. On real footage 21 requirements pass all 67 checks; held-out sets passed 15 of 21 and 14 of 15 on first run.",
       "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
       "evidence": [
         "AUTO",
-        "ASSIST"
+        "ASSIST",
+        "REAL"
       ],
       "remaining": [
-        "Acceptance on real talking-head footage and requirements; the 4B model's interpretation is reviewed per proposal."
+        "Free wording still depends on a 4B model that misses or misreads clauses; validation reports them, but you review each proposal."
       ]
     },
     {
@@ -2258,15 +2278,16 @@
     {
       "id": "AE05",
       "status": "partial",
-      "implemented": "Measured cuts per minute, shot length, pauses, luma, saturation and contrast spread across references with a rights basis. Burned-in caption position, band edges and coverage are measured from pixels and set the style's caption position and margin; Gemma notes stay labelled inferred and are used only when no text is measured.",
+      "implemented": "Measured cuts per minute, shot length, pauses, luma, saturation and contrast spread across references with a rights basis. Burned-in caption position, band edges, coverage and a confidence are measured from pixels with two channels (changing edges, bright strokes) and set the style's caption position and margin only at confidence 0.5 or more; Gemma notes stay labelled inferred. 221 of 225 synthetic caption variants and the real Wikimania captions (lower, 70-72%) were measured correctly; a style from that reference was reused in two projects with feedback.",
       "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
       "evidence": [
         "STYLES",
         "AI",
-        "ASSIST"
+        "ASSIST",
+        "REAL"
       ],
       "remaining": [
-        "Acceptance on real edited references; captions without hard light/dark outlines are not detected."
+        "Low-contrast captions on gradients are missed; acceptance on more real edited references."
       ]
     },
     {
@@ -2293,38 +2314,39 @@
     {
       "id": "AE08",
       "status": "partial",
-      "implemented": "Described project images, videos and authorized page screenshots are placed on transcript phrases by local Qwen3 or by shared words, each with reason, source file and transcript words, and follow the speech through cuts. Website, product and GitHub screenshots need a rights basis and terms confirmation, load only public https addresses in a fresh browser and are saved with a provenance record.",
+      "implemented": "Described project images, videos and authorized page screenshots are placed on transcript phrases with a 0-1 confidence and evidence: distinctive words shared with the description, plus words local Qwen3 links to the asset. Uncertain matches are listed for review and never inserted. Placements follow the speech through cuts. Screenshots need a rights basis and terms confirmation, load only public https addresses in a fresh browser and keep a provenance record.",
       "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
       "evidence": [
-        "ASSIST"
+        "ASSIST",
+        "REAL"
       ],
       "remaining": [
-        "Acceptance on real footage and real B-roll libraries; stock or generated B-roll sourcing is not included."
+        "Over two real-footage runs, 2 of 3 placements were correct, and 1 of the 5 expected matches was found; the rest, which need meaning (laboratory and research), were missed or only listed for review; Qwen 3 4B links alone were unreliable. Trying a local embedding model needs your model approval."
       ]
     },
     {
       "id": "AE09",
-      "status": "partial",
-      "implemented": "Keyword zooms up to 1.3× ramp over 0.25 s and are spaced apart. With a tracking report each zoom centres on the YuNet face (or moving subject) measured during its own words, mapped through rotation and framing; a manual subject point overrides it.",
+      "status": "verified",
+      "implemented": "YuNet presenter tracking with track linking, gap bridging, multiple-face handling and a manual subject point drives a smoothed, speed-limited follow crop with cuts at shot changes, and zooms up to 1.3x centred on the presenter during their own words. On four real clips the camera moved 0-0.55% of the frame per sample against 0.59-1.4% in the raw detections, a face stayed in the middle half of a 9:16 crop in 100 of 101 samples (3 of 101 centred), and preview and export frames matched.",
       "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
       "evidence": [
         "MOTION",
-        "ASSIST"
+        "ASSIST",
+        "REAL"
       ],
-      "remaining": [
-        "Your approval of the YuNet model to enable tracking in Studio; acceptance on real faces."
-      ]
+      "remaining": []
     },
     {
       "id": "AE10",
       "status": "partial",
-      "implemented": "Keyframe snapshots render the saved revision once and keep stills after each cut and at each effect. A timestamped natural-language request becomes validated Qwen3 operations limited to words within 6 s of that moment, recorded in the edit.",
+      "implemented": "Keyframe snapshots of the whole edit or of six seconds around a moment, from the export pipeline. Revisions target one sentence by edit time, original time or quoted words and never change another sentence; clear requests are resolved by code, others by Qwen3 with action and contradiction checks. History, undo and rollback save new revisions. 22 of 22 real-footage revisions passed, with every cut inside its target sentence.",
       "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
       "evidence": [
-        "ASSIST"
+        "ASSIST",
+        "REAL"
       ],
       "remaining": [
-        "Acceptance on real footage; frame-region marks are open (P38)."
+        "Free-form requests through Qwen 3 4B were correct in 1 of 4 after validation; frame-region marks are open (P38)."
       ]
     },
     {

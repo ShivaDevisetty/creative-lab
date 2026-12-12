@@ -160,8 +160,9 @@ def compile_params(report, base=None):
     elif voiced:
         # Speech with no measurable pause of 0.1 s or more: a tightly cut reference.
         update |= {"keep_pause": .08, "pause_threshold": .3}
+    # Pixel measurement wins when it is confident; the vision model's observation is only a fallback.
     measured = [row["captions"] for row in rows if (row.get("captions") or {}).get("position", "none") != "none"
-                and row["captions"]["frames_with_text"] >= .3]
+                and row["captions"]["frames_with_text"] >= .3 and row["captions"].get("confidence", 1) >= .5]
     if measured:
         # Pixel measurement wins; the margin assumes a 1920-pixel-tall frame.
         position = statistics.mode(row["position"] for row in measured)
@@ -208,7 +209,8 @@ def guide(profile):
             pauses = row["pauses"] or {}
             text = row.get("captions") or {}
             where = (f" Burned-in text measured {text['position']} ({text['top']:.0%}–{text['bottom']:.0%} of the height) in "
-                     f"{text['frames_with_text']:.0%} of sampled frames." if text.get("position", "none") != "none" else
+                     f"{text['frames_with_text']:.0%} of sampled frames, confidence {text.get('confidence', 'n/a')}"
+                     f"{' from ' + text['channel'] if text.get('channel') else ''}." if text.get("position", "none") != "none" else
                      " No burned-in text measured." if text else "")
             lines.append(f"- {row['file']} ({row['rights']}): {row['cuts_per_minute']} cuts/min, median pause "
                          f"{pauses.get('median', 'n/a')} s, luma {row['color']['luma']}, saturation {row['color']['saturation']}.{where}")

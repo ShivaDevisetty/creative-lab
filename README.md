@@ -74,14 +74,19 @@ $env:STUDIO_LOCAL_INFERENCE = '1'                                          # opt
 4. Choose **Save edit**, then **Render motion graphics** if you use them, then **Make keyframe snapshots** or **Render 8-second preview**. Select a snapshot to request a change at that moment.
 5. Approve the plan, then choose **Export final MP4**.
 
-**Verification scope.** All measurements come from synthetic fixtures with a known script: 1.6% word error rate, 96.7% of word starts within 150 ms, no clipped words, a valid 1080 × 1920 H.264/AAC export and −14 LUFS mastering. Slice 4 checks used the same synthetic voice, synthetic stills, public web pages and a public-domain NASA portrait for face tracking. **Real talking-head footage has not yet been tested.**
+**Verification scope.** Transcription accuracy (1.6% word error rate, 96.7% of word starts within 150 ms) and mastering are measured on synthetic fixtures with a known script. Slice 4.1 adds local acceptance on four licensed real talking-head videos from Wikimedia Commons (three public domain, one CC BY 4.0), run with the approved local models. It tested tracking, framing, requirements, revisions, B-roll, captions, snapshots, style reuse and an approved 1080 × 1920 export. Personal footage was not used. Measured results and sources are in [docs/auto-editor.md](docs/auto-editor.md#real-footage).
+
+- **Face tracking.** A face stayed in the middle half of a 9:16 crop of a 16:9 interview in 100 of 101 samples, against 3 of 101 with a centred crop. Preview and export frames matched.
+- **Requirements.** 21 requirements pass all 67 checks. Two held-out sets passed 15 of 21 and 14 of 15 checks on their first run, before fixes.
+- **Revisions.** All 22 sentence and timestamp revisions pass, and every cut stayed in its target sentence. Free-form requests handled by Qwen 3 4B were correct in 1 of 4.
 
 **Current limitations.**
 
-- Qwen 3 4B proposals are validated for structure and transcript vocabulary, not for meaning; review each one.
-- Face tracking needs your approval of the YuNet model; it centres zooms but does not reframe the whole shot.
-- Pixel caption measurement detects outlined light/dark text; soft or low-contrast captions fall back to Gemma's inference.
-- B-roll comes from your project and captured pages; there is no stock search or generated B-roll.
+- Clear wording is read by rules. Other wording depends on Qwen 3 4B, which misses or misreads clauses. Every step is checked and each clause is reported as applied, partly applied, rejected or not interpreted, so review each proposal.
+- Semantic B-roll is weak. Over two real-footage runs, 2 of 3 placements were correct, and 1 of the 5 expected matches was found; the rest, which need meaning (laboratory and research), were missed or only listed for review. Uncertain matches are listed for review, not inserted. Trying a local embedding model needs your approval.
+- Face tracking frames the largest face. Choose the subject by hand when an interviewer is closer to the camera. Following the presenter crops source lower-thirds.
+- Pixel caption measurement misses low-contrast captions on gradients, and only one real captioned reference has been measured.
+- B-roll comes from your project and captured pages. There is no stock search or generated B-roll.
 - Avatars, lip sync, voice cloning, cinematic animation, generative video and Story Audit work stay deferred.
 
 See the [ledger](docs/v10.1/status.md#auto-video-editor).

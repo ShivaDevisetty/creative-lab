@@ -4,7 +4,7 @@ Auto Video Editor turns raw talking-head footage into an edited, captioned MP4. 
 
 This is a **preview**, not a fully autonomous editor. Automatic decisions (requirement interpretation, emphasis, B-roll, framing and revisions) arrive as proposals with their evidence. You review and apply them and approve the final export. Some planned capabilities are still open (see [Limitations](#limitations)).
 
-> **Verification scope.** All results on this page come from **synthetic fixtures**: Windows System.Speech voices over generated test cards, with a known script and known word timings. **Real talking-head footage has not yet been tested.** Accuracy on human speech, accents, noisy rooms, real faces and real edited references is still pending.
+> **Verification scope.** Results on this page come from two sources. **Synthetic fixtures** (Windows System.Speech voices over generated test cards, with a known script) measure transcription and cut accuracy. **Four licensed real talking-head videos** from Wikimedia Commons (three public domain, one CC BY 4.0) measure face tracking, framing, requirements, revisions, B-roll, caption measurement, style reuse and the full export (see [Real footage](#real-footage)). No personal footage was used. Transcription accuracy on real speech has not been scored against a reference transcript.
 
 ![Auto Video Editor plan review with a detected retake](v10.1/screenshots/auto-editor-plan.png)
 
@@ -37,13 +37,13 @@ A personal style captures how your edited videos feel, and you can reuse it in a
    - visual cuts per minute and mean shot length, from the frame difference at 2 fps over the first 120 s;
    - the pauses left between phrases, using `silencedetect` at −35 dB for 0.1 s;
    - mean luma, saturation and contrast spread, from `signalstats`;
-   - where burned-in caption text sits, from pixels: in up to 40 grey frames, the rows where bright (above 200) and dark (below 60) pixels meet, as they do at outlined caption text, give the text band, its top and bottom edges and the share of frames that contain it.
+   - where burned-in caption text sits, from pixels, with a confidence. Up to 48 grey frames over the first 120 s are searched with two independent channels: **changing edges** (edges that differ from the median of their neighbouring frames, so captions that change word by word stand out from a still background) and **bright strokes** (pixels above 200 next to a pixel at least 60 levels darker, as at outlined or shadowed text). Each channel finds the horizontal band whose text density is highest against the rest of the frame. The stronger band gives the position, its top and bottom edges, the share of frames with text, the channel and a 0–1 confidence. A band under 0.5 confidence is not used for the style; you can set the caption position by hand.
 
    With **Add local vision model notes**, Gemma 3 4B describes one frame per reference and says where any on-screen text sits. These notes are labelled inferred and shown separately from the measurements.
 3. Name the style and choose **Create style from measurements**. The rules are written into the style guide:
    - The pause left after a cut is the references' median pause (0.05–0.6 s).
    - The cut threshold is twice that value plus 0.15 s (0.3–1.5 s).
-   - The caption position and margin come from the pixel measurement (for a 1920-pixel-tall frame). The model's inferred position is used only when no reference measures any text.
+   - The caption position and margin come from the pixel measurement (for a 1920-pixel-tall frame) when its confidence is at least 0.5. The model's inferred position is used only when no reference measures text with enough confidence. The style guide lists each measurement with its confidence and channel.
    - The colour target is the mean of the references.
 4. In **Editing style**, choose the style for any project's footage. Studio measures the footage colour, then stores an FFmpeg `eq` grade that moves it toward the style's target. Applying a style creates a new edit revision and clears any approval. **Remove colour grade** keeps the pacing and captions without the grade.
 5. After you approve an edit, **Save feedback to style** stores your changed settings as a new style revision, with your note and a list of every changed value. This only happens when you choose it.
@@ -69,7 +69,15 @@ Motion is driven by emphasized words. Select them in the transcript, or choose *
 
 ## Face tracking
 
-**Track the face** samples the footage at 2 fps. FFmpeg decodes it with rotation metadata applied, and YuNet (MIT, from the OpenCV model zoo) finds face boxes with onnxruntime inside the Faster Whisper environment. Where no face is found, the centre of moving pixels (frame difference above 25 levels) stands in for the subject. Each zoom takes the median face centre over its own words, mapped through extra rotation and fill/fit framing into output coordinates. **Why each effect is placed** names the source, for example "centred on face in 3 of 3 samples". **Manual subject point** overrides tracking for every zoom. The tracking report is a project export.
+**Track the face** samples the footage at 2 fps. FFmpeg decodes it with rotation metadata applied, and YuNet (MIT, from the OpenCV model zoo) finds face boxes with onnxruntime inside the Faster Whisper environment. The detections then become a presenter and a camera path:
+
+- **Presenter.** Faces in consecutive samples are linked into tracks when they are within 1.2 face sizes of each other. The presenter at each moment is the track with the largest total face area that is on screen (or, with **Presenter: face nearest a point**, the track closest to the point you set). With several faces, the others are ignored, and the report counts the samples with more than one face.
+- **Lost faces.** When a track is missed for up to 3 s but seen on both sides, its position is interpolated and the camera holds. If no face is found at all, the centre of moving pixels (frame difference above 25 levels) stands in for the subject.
+- **Stable camera.** Positions are smoothed with a median of three, then a dead zone of 4% of the frame and a speed limit of 25% of the frame per second. When the presenter changes, at a shot change for example, the camera cuts instead of panning.
+- **Framing.** **Vertical framing** is *Follow the presenter* (the fill crop pans along the camera path), *Centre* or *Manual* (your across and down point). **Zoom framing** chooses where keyword zooms centre: the tracked face, measured over their own words, or the manual subject point. The zoom intensity is the existing **Zoom strength** (up to 1.3×).
+- **Same in preview and export.** The camera path is stored in the motion plan as crop keyframes, and both the 8-second preview and the final export apply the same FFmpeg crop expression.
+
+The tracking report and its camera evidence (presenter share, tracks, camera cuts, bridged samples, multiple-face samples, and the camera's movement against the raw detections') are a project export. **Why each effect is placed** names the source, for example "presenter in 3 of 3 samples".
 
 Install the model with `setup_manager.py face-model --approve-as "Your Name"`. The download is pinned to an opencv_zoo commit and checked against its SHA-256. Studio refuses to track until the approval record exists.
 
@@ -77,8 +85,10 @@ Install the model with `setup_manager.py face-model --approve-as "Your Name"`. T
 
 In **4. Motion and sound → B-roll**, every project image and video except the footage and generated graphics is a candidate. Give each one a description, or choose **Describe with local vision model** (Gemma 3; labelled inferred). Then:
 
-- **Match B-roll with local model**: Qwen 3 reads the numbered transcript phrases and the descriptions and proposes placements, each with a reason.
+- **Match B-roll with local model**: semantic matching. Qwen 3 rates how well each described asset illustrates each transcript phrase (0–3, with a reason), one call per asset. Studio combines the rating with the words the phrase shares with the description and file name, and with how the description was made (yours or a screenshot record counts more than Gemma's inference), into a 0–1 confidence. A match is placed only at confidence 0.6 or more with a rating of at least 2. Matches from 0.4 to 0.6 are listed under **Uncertain matches, not inserted**, each with an **Add** button. Every placement shows its confidence and evidence.
 - **Match by shared words**: a deterministic match on shared word stems, which needs no model.
+
+No local embedding model is installed: Qwen 3 4B and Gemma 3 4B do not serve embeddings through Ollama. Adding one (for example a small sentence-embedding model through Ollama) would need your approval as a new model.
 
 Both are validated: an asset is used once, placements do not overlap, the phrase must last at least 0.8 s, and at most eight are kept. The result is a proposal that lists the file, the phrase, its time and the reason. A placement is stored as the transcript words it covers, so it follows the speech through every cut. It lasts 1.5–5 s, videos and photos fill the frame, and screenshots are shown whole.
 
@@ -86,16 +96,31 @@ Both are validated: an asset is used once, placements do not overlap, the phrase
 
 ## Requirement, revisions and snapshots
 
-**Interpret requirement with local model** sends the saved creative requirement and the numbered transcript to the configured local writing model (Qwen 3 4B). The answer uses a fixed schema: pace, caption mode, position and case, emphasized word numbers, an opening heading, and phrases to cut or keep. Studio then validates it:
+**Interpret requirement with local model** splits the saved creative requirement into clauses and turns each clause into operations on the actual transcript, timestamps and project assets:
 
-- word and phrase numbers must exist among the kept words;
-- the heading must pass the transcript-vocabulary guard;
+- **Read from the wording** (no model needed): pace (*fast*, *snappy*, *tight*, *balanced*, *relaxed*), caption position, case, mode, colour, highlight, outline and size; timestamp ranges to remove or keep ("remove 0:31 to 0:34", "cut from 1:00 to 1:10 in the edit"); a zoom at a time ("zoom in at 0:40"); "emphasize / zoom on / highlight *word*"; "show the *asset* photo/screenshot when *subject* is mentioned"; and "remove/keep the opening, first or last sentence/question". Times are in the original footage unless the clause says *edit*, *output* or *final*.
+- **Interpreted by the local model** (Qwen 3 4B): everything else, such as "remove the sentence about the meet and greet", "keep the sentence where they required statistics", "add a punch-in zoom on the sentence about protecting workers", or an opening heading from the speaker's words. The model returns steps in a fixed schema (remove or keep a sentence, B-roll, zoom, emphasis, effect, heading, unsupported). A clause it skips is asked about once more.
+
+Studio then resolves and validates every operation:
+
+- a sentence is found from the clause's own topic first ("the sentence about …"), then from the model's sentence number or quote. It must match one sentence; an ambiguous or missing match is rejected with the candidates;
+- a remove step is accepted only in a clause that says remove, cut, delete or drop, and a keep step only in one that says keep, preserve or protect;
+- timestamps must lie inside the footage (or the edit) and cut whole words only;
 - removals that would cut more than half of the speech are refused;
-- the result must still plan without clipping a word.
+- a mention must be in the kept speech, and the B-roll asset must exist and be described;
+- the heading must use only the speaker's words;
+- effects on a sentence are limited to a zoom or keyword card; anything else (slow motion, music volume) is listed as not supported.
 
-You see the summary, the change list, the length before and after, and anything rejected. **Apply proposal** puts it in the editor unsaved, and the edit still needs approval.
+The proposal shows every clause with its status (**Applied**, **Rejected** or **Not interpreted**), each operation with the exact sentence, words and times it touches, and whether it was read from the wording or by the model. Nothing is applied until you choose **Apply proposal**, and the edit still needs approval. A requirement clause is never dropped silently.
 
-**Make keyframe snapshots** renders the saved revision once through the export pipeline. It keeps a still after every cut and at each heading, card, zoom and B-roll, each with its reason, then deletes the draft render. Choose a still, or type a time, then describe a change in **Revise at a moment**, for example "cut this sentence" or "emphasize the price". The model may only touch words within 6 s of that moment. Its actions are fixed: cut, restore, emphasize, unemphasize, remove B-roll, move captions or change the heading. Out-of-range words and unsupported headings are rejected. Each request is recorded in the edit with what it changed.
+**Make keyframe snapshots** renders the saved revision once through the export pipeline. It keeps a still after every cut and at each heading, card, zoom and B-roll, each with its reason, then deletes the draft render. **Snapshots around *N* s only** renders only six seconds around the moment you are revising.
+
+**Revise at a moment** targets one sentence, chosen in **Find the sentence by**: the time in the edit, the time in the original footage, or words from the sentence. The proposal names the target sentence before anything is applied:
+
+- "cut this sentence", "remove this line", "delete this", "restore this sentence" and "move the captions to the top" are read from the wording and apply to the target sentence only;
+- other requests go to the model, which sees only the target sentence and its neighbours. Its actions are fixed (cut, restore, emphasize, unemphasize, remove B-roll, caption position, heading). Cuts and restores are trimmed to the target sentence, and words outside the neighbours are rejected.
+
+Each request is recorded in the edit with what it changed. **Revision history** lists every saved revision with its changes. **Undo** restores the previous revision and **Restore revision N** any earlier one; both save a new revision, so nothing is lost and you can redo by restoring again.
 
 Local model features need Ollama with cloud disabled and Studio started with `STUDIO_LOCAL_INFERENCE=1` ([local inference](v10/ollama.md)).
 
@@ -152,7 +177,39 @@ The upstream agent skills are copied into `.agents/skills` without their scripts
 
 Use synthetic or licensed fixtures for development and CI. Use personal footage only for local acceptance testing that you authorize. Footage, references, transcripts, analyses, screenshots of private media and renders stay in the project folder and `.local-runtime`, which are both outside Git. The CI artifact patterns in `.github/workflows/tests.yml` upload only screenshots, probes and named media made from the synthetic browser fixtures. No analysis or transcript JSON is uploaded, and the GPU acceptance evidence stays in `.local-runtime/evidence`. The screenshots in this guide show a synthetic test card and voice.
 
-## Measured results (synthetic fixtures only)
+## Measured results
+
+### Real footage
+
+Final run on 11 December 2026, on the committed code, on the Windows machine with an RTX 4050 Laptop GPU (6 GB), with Faster Whisper small, YuNet 2023mar, Qwen 3 4B and Gemma 3 4B, all local. The footage, stills and evidence stay in `.local-runtime`, outside Git.
+
+| Clip (Wikimedia Commons) | Licence | Use |
+| --- | --- | --- |
+| [Commander, Fleet Activities Yokosuka Interview](https://commons.wikimedia.org/wiki/File:Commander,_Fleet_Activities_Yokosuka_Interview_(997782).webm), 60 s, 1920 × 1080 | Public domain (US Navy) | Two speakers with shot changes; the full production run |
+| [RAI – Yokota Mental Health Radio Interview](https://commons.wikimedia.org/wiki/File:RAI_-_Yokota_Mental_Health_Radio_Interview_(996365).webm), 60 s | Public domain (US Air Force) | Two speakers, shot changes |
+| [Science Speaks – Talking to Women in Science (Liz, Epidemiologist)](https://commons.wikimedia.org/wiki/File:Science_Speaks_-_Talking_to_Women_in_Science_(Liz,_Epidemiologist).webm), 283 s, 1280 × 720 | Public domain (NIOSH) | One presenter, B-roll cutaways |
+| [Interview at Wikimania 2024 – What does Free Knowledge mean to you?](https://commons.wikimedia.org/wiki/File:Interview_at_Wikimania_2024_%E2%80%93_What_does_Free_Knowledge_mean_to_you%3F.webm), 83 s, 1080 × 1920 | CC BY 4.0 | Two people in frame, burned-in word captions |
+
+Six stills from Wikimedia Commons (public domain, CC0 and CC BY 4.0) served as the B-roll library, and a Wikipedia main-page screenshot was captured with provenance.
+
+| Check | Result |
+| --- | --- |
+| Presenter tracking (YuNet, 2 fps) | Navy: presenter in 87.5% of samples, 2 tracks, a camera cut at each of the 3 shot changes. RAI: 4 cuts, 5 samples bridged. NIOSH: 80 samples bridged across look-aways and cutaways, 0 cuts. Wikimania: 155 samples with two faces; the larger face (the interviewer) was chosen. |
+| Camera smoothness | Mean camera movement per sample against the raw detections: navy 0 against 1.1%, RAI 0 against 0.74%, NIOSH 0.03% against 0.59%, Wikimania 0.55% against 1.4% of the frame. |
+| Framing of a 16:9 interview in a 9:16 export | A face sat in the middle half of the frame in 100 of 101 samples with **Follow the presenter**, against 3 of 101 with a centred crop. A frame review showed each speaker framed and a clean cut at the shot change. |
+| Preview against final export | The same moments differ by 0, 0 and 0.45 mean luma levels (of 255). |
+| Full production (navy, 60 s → 50.6 s) | Requirement (pace, captions, a cut of the silent opening, ship B-roll on "ship"), automatic emphasis, heading, 4 presenter-centred zooms ("centred on presenter in 3–5 of 3–5 samples"), 4 cards, 6 sound cues, 14 keyframe snapshots in 83 s, a timestamp revision with 3 snapshots around it in 51 s, approval, an 8-second preview in 48 s and the final 1080 × 1920 H.264/AAC export in 79 s at −14.1 LUFS. An earlier run took 194 s for the snapshots, so expect these times to vary. |
+| Requirements (21 requirements, 67 checks) | The 10 development requirements pass 31 of 31 checks. A first held-out set of 6 passed 15 of 21 checks on its first run; a second held-out set of 5, written after fixes for the first, passed 14 of 15. After fixing what they exposed, all 67 checks pass. Every clause that could not be carried out (background music, slow motion, a sentence about dinosaurs) was listed as rejected; none was dropped silently. Each run took 11–30 s. |
+| Timestamp and sentence revisions (22) | 12 development revisions pass; held-out sets passed 5 of 6 and 3 of 4 on first run, and all 22 pass now. 21 of the 22 are read from the wording without the model. Every cut stayed inside its target sentence, and undo restored the previous edit exactly. |
+| Free-form revisions through Qwen 3 4B (4) | 0 of 4 on first run: the model returned contradictory operations and once a cut for "protect this sentence". With the agreement and contradiction checks, 1 is correct, 2 are refused with the reason and change nothing, and 1 cuts more words than asked, inside the target sentence, for you to review. |
+| Semantic B-roll (2 clips, 6 Gemma-described stills each) | Gemma describes the stills afresh on each run, so results vary. In the final run on the navy clip, the spring-festival photo was placed over "our spring festival" (correct). The chart, held at confidence 0.55, and the ship photo, at 0.35 over "ship tours", were listed for review and not inserted. In the run before it, the chart was placed over "food, entertainment" (wrong: Gemma had described it with those words). On the NIOSH clip nothing was placed in either run. The expected matches there (laboratory with research, classroom with teaching) need meaning that neither Qwen 3 4B nor word matching supplies. In earlier designs, Qwen 3 4B rated every phrase 0 or picked phrases at random, so its links can no longer place B-roll on their own. |
+| Caption measurement | Wikimania's burned-in captions: lower, band 70.3–72.0% of the height, in 81% of frames, confidence 0.61 ("bright strokes"). The three clips without captions: "none", confidence 0.90–0.93. On a synthetic matrix of 225 clips (5 backgrounds, 3 positions, 3 sizes, 5 caption styles), 221 were correct (98%); the four failures are low-contrast text on a gradient. |
+| Style from a real reference, reused | A style measured from the Wikimania captions and pauses (lower captions, margin 538, cut pauses over 0.37 s) was applied to two other projects, and approved feedback (caption size 84) carried into the second. On these very different sources, the colour grade reached its limits (saturation ×2.5), so check a graded preview. |
+| Screenshot | Wikipedia main page: HTTP 200, 33 requests, 0 blocked, provenance with SHA-256. |
+
+Run it with `.\.venv\Scripts\python.exe tests\acceptance_real_footage.py` after placing the clips and stills listed in `.local-runtime/fixtures/real/provenance.json`. It needs `STUDIO_LOCAL_INFERENCE=1`, Ollama with qwen3:4b and gemma3:4b, the approved YuNet model and HyperFrames.
+
+### Synthetic fixtures
 
 These results come from the Windows machine with an RTX 4050 Laptop GPU (6 GB), on a 32.6-second synthetic fixture: a System.Speech voice over a test card, with an intentional restarted sentence.
 
@@ -183,7 +240,7 @@ HyperFrames rendered a 2-second 1080 × 1920 alpha WebM in 22.9 s with two worke
 
 **Motion.** The browser run emphasized "minutes." and "take" and used the opening sentence as the heading. That gave one zoom (the two words were under 3 s apart), two cards, four cues and the heading. HyperFrames rendered the graphics, and the final 1080 × 1920 export measured within 1.5 LU of −14 LUFS. In a frame review, the heading builds in over the first 2.5 s, the cards sit in the upper band and the captions stay readable. Three Qwen 3 4B hook requests took about 10 s each, and every word was in the transcript. A cancelled motion job left no HyperFrames or headless Chrome process and no partial file.
 
-**Requirement, B-roll, screenshots, tracking and snapshots.** Run on 11 December 2026 with Qwen 3 4B and Gemma 3 4B through local Ollama, on the synthetic talking-head fixture plus three synthetic stills. Real talking-head footage has not been tested.
+**Requirement, B-roll, screenshots, tracking and snapshots (Slice 4, before the real-footage work).** Run on 11 December 2026 with Qwen 3 4B and Gemma 3 4B through local Ollama, on the synthetic talking-head fixture plus three synthetic stills. The real-footage results above supersede these.
 
 | Check | Result |
 | --- | --- |
@@ -204,12 +261,13 @@ Reproduce the browser workflow with `npm.cmd test --prefix studio-web -- auto-ed
 
 ## Limitations
 
-- Acceptance so far uses a synthetic voice and synthetic stills. Human-recorded speech, accents and noisy rooms have not yet been measured.
+- Transcription and cut accuracy are scored on synthetic speech only. Real-footage runs show plausible transcripts, but no reference transcript was scored.
 - Mistake detection is rule-based. It covers restarts, repeats, fillers and unheard words, not factual or semantic mistakes.
-- Requirement interpretation and timestamp revisions use a 4B local model. Its proposals are often partly wrong, and validation rejects only what it can check: phrases outside the transcript, cuts or keeps the requirement does not ask for, and cuts that are not the sentence at the timestamp. Always review a proposal before applying it.
-- Model B-roll matching gets some placements wrong. Check placements marked "no shared words".
-- Face tracking needs the YuNet model approved by you (`python setup_manager.py face-model --approve-as "Your Name"`). Until then, zooms use the motion centroid or a manual point. Tracking has been verified only on a panned public-domain portrait, not on recorded footage.
-- Caption measurement finds bright or dark text bands. Captions on busy backgrounds, low contrast or several text bands may be measured wrongly. If no band covers 30% of the frames, the vision model's observation is used.
-- Cut frequency is measured and shown, but cuts in a talking-head edit come only from pauses and retakes. The cut rate does not add cuts by itself.
-- Screenshots capture public HTTPS pages only, without login. You confirm the rights and platform terms. Pages that need cookies or a login are out of scope.
+- Requirements and revisions in clear wording are resolved by code and were reliable on real footage. Freer wording depends on Qwen 3 4B, which is often wrong: it misses clauses, picks the wrong action and contradicts itself. Validation refuses what it can check and lists every clause it could not carry out, but a wrong operation that stays inside the target sentence (for example cutting more words than asked) is only caught by your review.
+- Semantic B-roll with the available models is weak. Placement needs distinctive words shared with the asset description; model links only add evidence or go to review. No embedding model is installed; trying one (for example nomic-embed-text through Ollama) needs your approval as a new model.
+- With several faces, the presenter is the largest face seen longest, or the one nearest your point, not the person speaking. Active-speaker detection is not implemented.
+- Following the presenter in a vertical crop of landscape footage cuts off the source's own on-screen graphics, such as lower-third name titles. Use **Centre** or **Fit** framing when those must stay visible.
+- Caption measurement misses low-contrast text on gradients, and confidence below 0.5 leaves the position to you or the vision model's note.
+- Cut frequency is measured and shown, but cuts in a talking-head edit come only from pauses, retakes and your requests.
+- Screenshots capture public HTTPS pages only, without login. You confirm the rights and platform terms.
 - Avatars, lip sync, voice cloning, cinematic animation, generative video and Story Audit integration are not part of this preview. See the [capability ledger](v10.1/status.md#auto-video-editor) and the [plan](v10.1/auto-editor-plan.md).

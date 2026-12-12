@@ -69,7 +69,7 @@ Chrome measured references, created and rolled back a style, passed axe, and app
 
 [Motion and sound](screenshots/auto-editor-motion.png)
 
-**Slice 4, model-assisted editing.** This slice runs on synthetic fixtures and a public-domain portrait, and every item below is partial. Real footage has not been tested.
+**Slice 4, model-assisted editing.** This slice ran on synthetic fixtures and a public-domain portrait. Slice 4.1, below, adds real footage.
 
 - Python tests (20, plus one that needs the model file) check:
   - validation of the requirement and revision proposals, including explicit wording overriding the model, grounded cuts, and timestamp cuts trimmed to one sentence;
@@ -114,3 +114,30 @@ npm.cmd audit --prefix studio-web --audit-level=high
 ```
 
 The checked dependency advisories reported no known vulnerabilities in the pinned npm and Python requirements at the time of the check. Gitleaks reported no findings in the staged files, and the Impeccable detector reported no findings in the changed web UI. FFmpeg fixture outputs use the local CPU. See the [capability ledger](status.md) for unresolved production acceptance.
+
+**Slice 4.1: real footage, face tracking and intelligent editing.**
+
+`tests/acceptance_real_footage.py` is a local acceptance run and is not part of CI. Each expectation is written before the run, and every result is recorded in `.local-runtime/evidence/auto-editor-real.json`, outside Git. It used:
+
+- four Wikimedia Commons talking-head videos (three public domain, one CC BY 4.0);
+- six stills;
+- the approved Faster Whisper, YuNet, Qwen 3 4B and Gemma 3 4B models.
+
+No personal footage was used. Sources, licences and measured results are in [docs/auto-editor.md](../auto-editor.md#real-footage).
+
+- **AE09 verified.** Presenter tracking and the follow crop were checked on all four clips:
+  - the camera is smooth;
+  - cuts fall at shot changes;
+  - two-face clips are handled;
+  - gaps are bridged;
+  - a face sat in the middle half of a 9:16 crop in 100 of 101 samples;
+  - preview and export frames matched.
+- **S03 verified.** The events map drove presenter-centred zooms, cards, sound cues, a heading and B-roll in an approved export at −14.1 LUFS.
+- **AE01 partial.** 21 requirements pass 67 of 67 checks; held-out sets passed 15 of 21 and 14 of 15 on their first run. Free wording still depends on a 4B model.
+- **AE10 partial.** 22 of 22 revisions pass, with cuts confined to their target sentence. Undo and selective snapshots work. Free-form model revisions were correct in 1 of 4, and frame-region marks are open.
+- **AE08 partial.** Over two real-footage runs, 2 of 3 placements were correct, and 1 of the 5 expected matches was found; the rest, which need meaning (laboratory and research), were missed or only listed for review. No embedding model is approved.
+- **AE05 partial.** One real captioned reference was measured correctly, and 221 of 225 synthetic variants.
+- **Unit tests.** 115 Python tests pass.
+- **Browser test.** The Chrome test passed with YuNet approved: tracking, save, requirement coverage with an applied and a rejected clause, snapshots, preview and approved export.
+
+[Requirement proposal](screenshots/auto-editor-proposal.png) · [Keyframe snapshots](screenshots/auto-editor-snapshots.png)

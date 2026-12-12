@@ -96,6 +96,13 @@ class Motion(studio_documents.Document):
     sfx: bool = True
     master: bool = True
     anchor: Literal["auto", "manual"] = "auto"  # auto follows the tracked face when a tracking report exists
+    # Framing of the fill crop: follow the tracked presenter, keep it centred, or hold a manual point (source 0-1).
+    reframe: Literal["follow", "centre", "manual"] = "follow"
+    frame_x: float = Field(default=.5, ge=0, le=1)
+    frame_y: float = Field(default=.5, ge=0, le=1)
+    # A manual subject point (source 0-1) picks which face is the presenter when several are visible.
+    subject_x: float | None = Field(default=None, ge=0, le=1)
+    subject_y: float | None = Field(default=None, ge=0, le=1)
 
 
 class Broll(studio_documents.Document):
@@ -548,6 +555,7 @@ def register(app, queue, local_project, apply_timeline, submit_timeline):
         revision: int = Field(ge=1)
         output: str = Field(min_length=5, max_length=120)
         preview_seconds: float | None = Field(default=None, gt=0, le=60)
+        around: float | None = Field(default=None, ge=0, le=86400)  # snapshots: only the moments near this output time
 
     def current(slug, revision):
         stored = load(slug)
@@ -596,6 +604,51 @@ def register(app, queue, local_project, apply_timeline, submit_timeline):
             if edit.approved_revision is not None and edit.approved_revision != stored["revision"] + 1:
                 edit = edit.model_copy(update={"approved_revision": None})
             saved = {"revision": stored["revision"] + 1, "edit": edit.model_dump()}
+            production.save(state_path(slug), saved)
+        return saved
+
+    def kept(slug, n):
+        return production.read(production.state(slug) / f"auto-editor-{n}.json", None)
+
+    @app.get("/api/projects/{slug}/auto-editor/history")
+    def history(slug: str):
+        """Saved revisions, newest first, with what changed from the one before (up to 50)."""
+        import auto_ai
+        local_project(slug)
+        stored = load(slug)
+        rows, newer = [], None
+        for n in range(stored["revision"], max(0, stored["revision"] - 51), -1):
+            data = stored if n == stored["revision"] else kept(slug, n)
+            if not data:
+                break
+            edit = Edit.model_validate(data["edit"])
+            if newer:
+                newer[1]["changes"] = auto_ai.summary(edit, newer[0])
+            row = {"revision": n, "restored_from": data.get("restored_from"), "changes": [],
+                   "request": edit.requests[-1].instruction if edit.requests else None, "approved": edit.approved_revision == n}
+            rows.append(row)
+            newer = (edit, row)
+        return rows
+
+    class Rollback(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        revision: int = Field(ge=1)
+        to: int = Field(ge=1)
+
+    @app.post("/api/projects/{slug}/auto-editor/rollback")
+    def rollback(slug: str, body: Rollback):
+        """Undo or roll back: save an earlier revision's edit as a new revision. Nothing is deleted."""
+        local_project(slug)
+        with queue().lock:
+            stored, _ = current(slug, body.revision)
+            if body.to >= stored["revision"]:
+                raise ValueError("Choose an earlier revision")
+            old = kept(slug, body.to)
+            if not old:
+                raise ValueError("That revision is not kept")
+            edit = Edit.model_validate(old["edit"]).model_copy(update={"approved_revision": None})
+            production.save(production.state(slug) / f"auto-editor-{stored['revision']}.json", stored)
+            saved = {"revision": stored["revision"] + 1, "edit": edit.model_dump(), "restored_from": body.to}
             production.save(state_path(slug), saved)
         return saved
 
@@ -682,7 +735,9 @@ def register(app, queue, local_project, apply_timeline, submit_timeline):
     class Revise(BaseModel):
         model_config = ConfigDict(extra="forbid")
         revision: int = Field(ge=1)
-        at: float = Field(ge=0, le=86400)
+        at: float | None = Field(default=None, ge=0, le=86400)
+        timeline: Literal["edit", "source"] = "edit"
+        quote: str = Field(default="", max_length=200)
         instruction: str = Field(min_length=3, max_length=300)
 
     @app.post("/api/projects/{slug}/auto-editor/direct")
@@ -691,7 +746,7 @@ def register(app, queue, local_project, apply_timeline, submit_timeline):
         import auto_ai
         stored, edit = current(slug, body.revision)
         analysis, result, _ = build(slug, edit)
-        return auto_ai.direct(slug, edit, analysis, set(result["removed_words"]))
+        return auto_ai.direct(slug, edit, analysis, set(result["removed_words"]), result["keeps"])
 
     @app.post("/api/projects/{slug}/auto-editor/revise")
     def revise(slug: str, body: Revise):
@@ -699,9 +754,11 @@ def register(app, queue, local_project, apply_timeline, submit_timeline):
         import auto_ai
         stored, edit = current(slug, body.revision)
         analysis, result, _ = build(slug, edit)
-        if body.at > result["output_seconds"]:
+        if body.at is None and not body.quote.strip():
+            raise ValueError("Choose a moment or quote the sentence to revise")
+        if body.at is not None and body.timeline == "edit" and body.at > result["output_seconds"]:
             raise ValueError("That time is past the end of the edit")
-        return auto_ai.revise(slug, edit, analysis, result, body.at, body.instruction.strip())
+        return auto_ai.revise(slug, edit, analysis, result, body.at, body.instruction.strip(), body.timeline, body.quote)
 
     @app.post("/api/projects/{slug}/auto-editor/emphasis")
     def emphasis(slug: str, body: Ask):
@@ -745,8 +802,16 @@ def register(app, queue, local_project, apply_timeline, submit_timeline):
             raise ValueError("Render the motion graphics and sound cues first")
         if not body.output.endswith(".json"):
             raise ValueError("Snapshot output must be a .json report")
+        frames, window = auto_vision.keyframes(result, built), None
+        if body.around is not None:  # selective: render only the six seconds around a revised moment
+            if body.around > result["output_seconds"]:
+                raise ValueError("That time is past the end of the edit")
+            a, b = max(0, body.around - 3), min(result["output_seconds"], body.around + 3)
+            frames = sorted([row for row in frames if a <= row["t"] <= b] + [{"t": round(body.around, 3), "reason": "Revised moment"}],
+                            key=lambda row: row["t"])
+            window = [int(a * edit.settings.fps), max(int(a * edit.settings.fps) + 1, int(b * edit.settings.fps))]
         return queue().submit(slug, {"operation": "auto-snapshots", "output": body.output, "params": {
-            "revision": body.revision, "timeline": built, "keyframes": auto_vision.keyframes(result, built),
+            "revision": body.revision, "timeline": built, "keyframes": frames, "window": window,
             "prefix": Path(production.filename(body.output)).stem}})
 
     @app.post("/api/projects/{slug}/auto-editor/render", status_code=201)

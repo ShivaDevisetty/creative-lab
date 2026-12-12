@@ -62,7 +62,7 @@ class TrackingTests(unittest.TestCase):
         settings = ae.Settings()
         spot = av.anchor(report, 0, .5, settings)
         self.assertEqual((spot["anchor_x"], spot["anchor_y"]), (.35, .25))
-        self.assertIn("face in 2 of 2", spot["tracked"])
+        self.assertIn("presenter in 2 of 2", spot["tracked"])
         self.assertIn("moving subject", av.anchor(report, 3.8, 4.2, settings)["tracked"])
         self.assertIsNone(av.anchor(report, 10, 11, settings))
 
@@ -89,6 +89,65 @@ class TrackingTests(unittest.TestCase):
         xs = [av.centre(av.biggest(s["faces"]))[0] for s in samples]
         self.assertTrue(all(s["faces"] for s in samples))
         self.assertAlmostEqual(xs[-1] - xs[0], 80 * 3.5 / 1080, delta=.02)  # the face moved 280 px in 3.5 s
+
+
+def face(x, y, w=.2, h=.36):
+    return {"x": x - w / 2, "y": y - h / 2, "w": w, "h": h, "score": .9}
+
+
+class CameraTests(unittest.TestCase):
+    def report(self, rows):
+        return {"display": [1920, 1080], "samples": [{"t": i / 2, "faces": faces, "motion": None} for i, faces in enumerate(rows)]}
+
+    def test_noisy_detections_give_a_still_camera_and_gaps_are_bridged(self):
+        jitter = [.012, -.01, .008, -.014, .01, -.006]
+        rows = [[] if 8 <= i < 12 else [face(.62 + jitter[i % 6], .4 + jitter[(i + 2) % 6] / 2)] for i in range(30)]
+        rows = [r + ([face(.2, .45, .08, .14)] if i % 3 == 0 else []) for i, r in enumerate(rows)]  # a smaller second face
+        path, evidence = av.camera(self.report(rows))
+        self.assertEqual(len(path), 2)  # one still position for the whole clip
+        self.assertAlmostEqual(path[0][1], .62, delta=.02)
+        self.assertEqual((evidence["camera_jitter"], evidence["camera_cuts"]), (0, 0))
+        self.assertGreater(evidence["detection_jitter"], .005)
+        self.assertEqual(evidence["bridged"], 4)  # the 2-second dropout is bridged, not handed to the other face
+        chosen, evidence = av.camera(self.report(rows), subject=(.2, .45))
+        self.assertAlmostEqual(chosen[0][1], .2, delta=.01)
+        self.assertEqual(evidence["chosen_by"], "manual subject point")
+
+    def test_movement_is_eased_and_shot_changes_cut(self):
+        moving = [[face(.3 + .4 * min(1, i / 10), .4)] for i in range(24)]
+        path, _ = av.camera(self.report(moving))
+        speeds = [abs(b[1] - a[1]) / (b[0] - a[0]) for a, b in zip(path, path[1:]) if b[0] > a[0]]
+        self.assertLessEqual(max(speeds), av.SPEED + 1e-6)
+        self.assertAlmostEqual(path[-1][1], .7, delta=av.DEAD + .001)
+        shots = [[face(.35, .4)]] * 8 + [[face(.7, .4)]] * 8
+        path, evidence = av.camera(self.report(shots))
+        self.assertEqual(evidence["camera_cuts"], 1)
+        self.assertEqual([p[0] for p in path if p[0] == 3.75], [3.75, 3.75])  # an instant cut between the samples
+        self.assertEqual(av.at(path, 3.7)[0], .35)
+        self.assertEqual(av.at(path, 3.8)[0], .7)
+
+    def test_crop_keyframes_are_clip_relative_and_rotated(self):
+        path = [(0, .3, .4), (10, .7, .4)]
+        rows = av.crop_path(path, [1920, 1080], ae.Settings(), 5, 2)
+        self.assertEqual(rows[0], [0, .5, .4])
+        self.assertEqual(av.crop_path(path, [1920, 1080], ae.Settings(rotate=90), 5, 2)[0], [0, .6, .5])
+        self.assertEqual(execution.follow(None), "")
+        with self.assertRaises(ValueError):
+            execution.follow([[2, .5, .5], [1, .5, .5]])
+
+    @unittest.skipUnless(FFMPEG, "FFmpeg and ffprobe required")
+    def test_follow_crop_keeps_an_off_centre_subject_in_a_vertical_frame(self):
+        with tempfile.TemporaryDirectory() as folder:
+            wide = Path(folder) / "wide.mp4"
+            ffmpeg("-f", "lavfi", "-i", "color=c=black:s=640x360:r=30:d=2", "-vf", "drawbox=x=480:y=140:w=60:h=80:color=white:t=fill",
+                   "-c:v", "libx264", "-pix_fmt", "yuv420p", wide)
+            out = Path(folder) / "tall.mp4"
+            crop = execution.follow([[0, (480 + 30) / 640, .5]])
+            ffmpeg("-i", wide, "-vf", f"scale=202:360:force_original_aspect_ratio=increase,crop=202:360{crop}", "-frames:v", "5", out)
+            centred = Path(folder) / "centre.mp4"
+            ffmpeg("-i", wide, "-vf", "scale=202:360:force_original_aspect_ratio=increase,crop=202:360", "-frames:v", "5", centred)
+            self.assertGreater(luma(out, 0, "40:60:81:150"), 200)  # the subject sits in the middle of the followed frame
+            self.assertLess(luma(centred, 0, "40:60:81:150"), 30)  # a centred crop loses it
 
 
 @unittest.skipUnless(FFMPEG, "FFmpeg and ffprobe required")
@@ -165,25 +224,84 @@ class ModelDecisionTests(unittest.TestCase):
                          "words": words("Hi everyone. Um this part is boring. Today I show three editing tricks that save hours.")}
         self.edit = ae.Edit(requirement="Fast Reels cut, uppercase captions, drop the boring part")
 
-    def test_requirement_answer_is_validated_before_it_becomes_a_proposal(self):
-        answer = auto_ai.Direction(pace="fast", captions="keep", caption_position="middle", uppercase="yes", emphasis=[11, 999],
-                                   heading="Three tricks that save hours", remove_phrases=[1, 40], keep_phrases=[], summary="Tight cut")
+    def steps(self, *rows, summary=""):
+        return auto_ai.Steps(steps=[auto_ai.Step(clause=c, action=a, quote=q, value=v) for c, a, q, v in rows], summary=summary)
+
+    def test_requirement_steps_are_resolved_against_the_transcript_and_every_clause_is_reported(self):
+        edit = self.edit.model_copy(update={"requirement": "Fast pace with yellow uppercase captions at the top. Remove the sentence "
+                                            "about the boring part. Zoom on three. Add a glitch effect to the intro. Make it go viral."})
+        answer = self.steps(("Remove the sentence about the boring part", "remove_sentence", "this part is boring", ""),
+                            ("Zoom on three", "zoom", "three", ""),
+                            ("Add a glitch effect to the intro", "effect", "Hi everyone", "glitch"),
+                            ("Ten secret tricks", "heading", "", "Ten secret tricks"))
         with patch.object(auto_ai, "ask", return_value=(answer, "qwen3:4b")):
-            out = auto_ai.direct("p", self.edit, self.analysis, set())
-        edit = ae.Edit.model_validate(out["edit"])
-        self.assertEqual((edit.settings.pause_threshold, edit.settings.captions.position, edit.settings.captions.uppercase), (.35, "middle", True))
-        self.assertEqual(edit.motion.emphasis, [11])
-        self.assertEqual(edit.manual_cuts[0].start, self.analysis["words"][2]["start"])
-        self.assertTrue(any("#999" in row for row in out["rejected"]) and any("P40" in row for row in out["rejected"]))
+            out = auto_ai.direct("p", edit, self.analysis, set())
+        result = ae.Edit.model_validate(out["edit"])
+        c = result.settings.captions
+        self.assertEqual((result.settings.pause_threshold, c.position, c.uppercase, c.color), (.35, "upper", True, "#FFD400"))
+        self.assertEqual((result.manual_cuts[0].start, result.manual_cuts[0].end),
+                         (self.analysis["words"][2]["start"], self.analysis["words"][6]["end"]))  # "Um this part is boring."
+        self.assertEqual(result.motion.emphasis, [10])  # "three"
+        status = {row["clause"]: row["status"] for row in out["coverage"]}
+        self.assertEqual(status["Add a glitch effect to the intro"], "rejected")  # unsupported effect, said so
+        self.assertEqual(status["Make it go viral"], "not interpreted")  # never silently ignored
+        self.assertTrue(any("not words from the requirement" in row for row in out["rejected"]))  # the invented heading
+        self.assertEqual(result.motion.heading, "")
         self.assertLess(out["output_seconds"][1], out["output_seconds"][0])
-        invented = answer.model_copy(update={"heading": "Ten secret tricks"})
-        with patch.object(auto_ai, "ask", return_value=(invented, "qwen3:4b")):
-            out = auto_ai.direct("p", self.edit, self.analysis, set())
-        self.assertEqual(out["edit"]["motion"]["heading"], "")
-        self.assertTrue(any("adds words" in row for row in out["rejected"]))
-        kept = self.edit.model_copy(update={"motion": ae.Motion(heading="Three editing tricks")})
-        with patch.object(auto_ai, "ask", return_value=(answer.model_copy(update={"heading": ""}), "qwen3:4b")):
-            self.assertEqual(auto_ai.direct("p", kept, self.analysis, set())["edit"]["motion"]["heading"], "Three editing tricks")
+
+    def test_rules_beat_the_model_and_timestamps_cut_whole_words(self):
+        edit = self.edit.model_copy(update={"requirement": "Relaxed natural pacing; remove the footage between 1.2s and 0:03.3"})
+        with patch.object(auto_ai, "ask", return_value=(self.steps(), "qwen3:4b")):
+            out = auto_ai.direct("p", edit, self.analysis, set())
+        result = ae.Edit.model_validate(out["edit"])
+        self.assertEqual(result.settings.pause_threshold, .8)
+        cut = result.manual_cuts[0]
+        # 1.2 s falls inside "this" (1.5-1.9 is mostly inside the range; 1.0-1.4 "Um" is mostly outside) -> whole words only
+        self.assertEqual((cut.start, cut.end), (1.4, 3.4))
+        self.assertTrue(any("times in the original footage" in row for row in out["operations"]))
+        with patch.object(auto_ai, "ask", return_value=(self.steps(), "qwen3:4b")):
+            late = auto_ai.direct("p", edit.model_copy(update={"requirement": "Cut 0:20 to 0:30"}), self.analysis, set())
+        self.assertEqual(late["edit"]["manual_cuts"], [])
+        self.assertTrue(any("outside the footage" in row for row in late["rejected"]))
+
+    def test_plain_wording_and_the_clause_topic_outrank_the_model(self):
+        self.assertEqual(auto_ai.rules("Show the ship photo when ship tours are mentioned and zoom on misinformation"),
+                         [("broll", {"quote": "ship tours", "value": "", "asset": "ship", "screenshot": False}),
+                          ("emphasis", {"quote": "misinformation"})])
+        self.assertEqual(auto_ai.topic("Keep the sentence where they required statistics"), "they required statistics")
+        # the model quotes the numbered listing and the clause copy; the clause topic still finds the sentence
+        steps = auto_ai.Steps(summary="", steps=[auto_ai.Step(clause="Remove the sentence about the boring part", action="remove_sentence",
+                                                              quote="S0 [0.0-1.0s]: Hi everyone.", value="")])
+        edit = self.edit.model_copy(update={"requirement": "Remove the sentence about the boring part"})
+        with patch.object(auto_ai, "ask", return_value=(steps, "qwen3:4b")):
+            out = auto_ai.direct("p", edit, self.analysis, set())
+        cut = out["edit"]["manual_cuts"][0]
+        self.assertEqual((cut["start"], cut["end"]), (self.analysis["words"][2]["start"], self.analysis["words"][6]["end"]))
+        # a clause the model skipped is asked about once more, then reported as not interpreted
+        none = auto_ai.Steps(summary="", steps=[])
+        with patch.object(auto_ai, "ask", return_value=(none, "qwen3:4b")) as asked:
+            out = auto_ai.direct("p", edit.model_copy(update={"requirement": "Make it feel warmer"}), self.analysis, set())
+        self.assertEqual((asked.call_count, out["coverage"][0]["status"]), (2, "not interpreted"))
+
+    def test_every_wish_in_a_clause_is_carried_out_or_reported(self):
+        none = auto_ai.Steps(summary="", steps=[])
+        with patch.object(auto_ai, "ask", return_value=(none, "qwen3:4b")):
+            named = auto_ai.direct("p", self.edit.model_copy(update={"requirement": "Relaxed pace and a heading from the first sentence"}),
+                                   self.analysis, set())
+            missing = auto_ai.direct("p", self.edit.model_copy(update={"requirement": "Fast pace with a strong hook"}), self.analysis, set())
+            styled = auto_ai.direct("p", self.edit.model_copy(update={"requirement": "Tight cut with uppercase captions"}), self.analysis, set())
+        self.assertEqual(styled["coverage"][0]["status"], "applied")  # "tight cut" is pacing, not a removal
+        self.assertEqual((named["edit"]["motion"]["heading"], named["coverage"][0]["status"]), ("Hi everyone.", "applied"))
+        self.assertEqual(missing["coverage"][0]["status"], "partly applied")
+        self.assertTrue(any("heading: asked for here but no step carried it out" in row for row in missing["rejected"]))
+
+    def test_ambiguous_or_missing_sentences_are_rejected_not_guessed(self):
+        rows = auto_ai.sentence_rows(words("Captions help. Add captions now. Thanks for watching."))
+        self.assertIsNone(auto_ai.find_sentence("captions", rows)[0])
+        self.assertIn("matches 2 sentences", auto_ai.find_sentence("captions", rows)[1])
+        self.assertEqual(auto_ai.find_sentence("add captions", rows)[0]["n"], 1)
+        self.assertIn("no sentence", auto_ai.find_sentence("pricing table", rows)[1])
+        self.assertEqual(auto_ai.times("from 1:05 to 70.5 seconds, 3 tips"), [65.0, 70.5])
 
     def test_revision_only_touches_words_near_the_timestamp_and_is_recorded(self):
         result = ae.plan(self.analysis["words"], 10, [], [], self.edit)
@@ -191,11 +309,12 @@ class ModelDecisionTests(unittest.TestCase):
                                                auto_ai.Op(action="emphasize", first=9, last=9, value=""),
                                                auto_ai.Op(action="caption_position", first=0, last=0, value="upper")])
         with patch.object(auto_ai, "ask", return_value=(ops, "qwen3:4b")):
-            out = auto_ai.revise("p", self.edit, self.analysis, result, 1.5, "drop the boring bit")
+            out = auto_ai.revise("p", self.edit, self.analysis, result, 1.5, "drop the boring bit and move the captions up")
         edit = ae.Edit.model_validate(out["edit"])
         self.assertEqual(len(edit.manual_cuts), 1)
-        self.assertEqual(edit.motion.emphasis, [9])  # 4.5 s: inside the six-second window around 1.5 s
-        self.assertEqual(edit.requests[-1].instruction, "drop the boring bit")
+        self.assertEqual(edit.motion.emphasis, [])  # not asked for
+        self.assertTrue(any("does not ask to emphasize" in row for row in out["rejected"]))
+        self.assertEqual(edit.requests[-1].instruction, "drop the boring bit and move the captions up")
         self.assertIn("Captions moved to the upper third", out["changes"])
         far = auto_ai.Revision(summary="", ops=[auto_ai.Op(action="cut", first=0, last=0, value="")])
         with patch.object(auto_ai, "ask", return_value=(far, "qwen3:4b")):
@@ -203,29 +322,57 @@ class ModelDecisionTests(unittest.TestCase):
         self.assertEqual(ae.Edit.model_validate(out["edit"]).manual_cuts, [])
         self.assertTrue(out["rejected"])
 
-    def test_explicit_wording_wins_and_cuts_must_be_requested_and_grounded(self):
-        answer = auto_ai.Direction(pace="tight", captions="keep", caption_position="keep", uppercase="keep", emphasis=[],
-                                   heading="", remove_phrases=[0, 1], keep_phrases=[], summary="")
-        relaxed = self.edit.model_copy(update={"requirement": "Relaxed natural pacing please"})
-        with patch.object(auto_ai, "ask", return_value=(answer, "qwen3:4b")):
-            out = auto_ai.direct("p", relaxed, self.analysis, set())
-        self.assertEqual(out["edit"]["settings"]["pause_threshold"], .8)
-        self.assertTrue(any("conflicts with the requirement wording" in row for row in out["rejected"]))
-        self.assertEqual(out["edit"]["manual_cuts"], [])  # nothing asked to be removed
-        cut = self.edit.model_copy(update={"requirement": "Cut the boring part"})
-        with patch.object(auto_ai, "ask", return_value=(answer, "qwen3:4b")):
-            out = auto_ai.direct("p", cut, self.analysis, set())
-        self.assertEqual(len(out["edit"]["manual_cuts"]), 1)  # P1 mentions "boring"; P0 shares no words
-        self.assertTrue(any(row.startswith("P0 ") for row in out["rejected"]))
+    def test_revision_by_quote_or_source_time_targets_one_sentence(self):
+        result = ae.plan(self.analysis["words"], 10, [], [], self.edit)
+        ops = auto_ai.Revision(summary="", ops=[auto_ai.Op(action="cut", first=0, last=16, value="")])
+        with patch.object(auto_ai, "ask", return_value=(ops, "qwen3:4b")):
+            out = auto_ai.revise("p", self.edit, self.analysis, result, None, "cut it", quote="editing tricks that save hours")
+        cut = ae.Edit.model_validate(out["edit"]).manual_cuts[0]
+        self.assertEqual((cut.start, cut.end), (self.analysis["words"][7]["start"], self.analysis["words"][15]["end"]))
+        self.assertEqual(out["target"]["first"], 7)
+        with patch.object(auto_ai, "ask", return_value=(ops, "qwen3:4b")):
+            out = auto_ai.revise("p", self.edit, self.analysis, result, .2, "cut it", timeline="source")
+        cut = ae.Edit.model_validate(out["edit"]).manual_cuts[0]
+        self.assertEqual((cut.start, cut.end), (0, self.analysis["words"][1]["end"]))  # only "Hi everyone."
+        with self.assertRaises(ValueError):
+            auto_ai.revise("p", self.edit, self.analysis, result, None, "cut it", quote="pricing table")
 
     def test_timestamp_cut_is_trimmed_to_the_sentence_at_that_moment(self):
         result = ae.plan(self.analysis["words"], 10, [], [], self.edit)
         ops = auto_ai.Revision(summary="", ops=[auto_ai.Op(action="cut", first=2, last=12, value="")])
         with patch.object(auto_ai, "ask", return_value=(ops, "qwen3:4b")):
-            out = auto_ai.revise("p", self.edit, self.analysis, result, 1.5, "cut this sentence")
+            out = auto_ai.revise("p", self.edit, self.analysis, result, 1.5, "drop the boring bit")
         cut = ae.Edit.model_validate(out["edit"]).manual_cuts[0]
         self.assertEqual((cut.start, cut.end), (self.analysis["words"][2]["start"], self.analysis["words"][6]["end"]))
-        self.assertTrue(any("trimmed" in row for row in out["rejected"]))
+        self.assertTrue(any("limited to the target sentence" in row for row in out["rejected"]))
+
+    def test_plain_wording_is_resolved_without_the_model(self):
+        result = ae.plan(self.analysis["words"], 10, [], [], self.edit)
+        with patch.object(auto_ai, "ask", side_effect=AssertionError("model called")):
+            cut = auto_ai.revise("p", self.edit, self.analysis, result, 1.5, "Cut this sentence.")
+            top = auto_ai.revise("p", self.edit, self.analysis, result, 1.5, "Move the captions to the top")
+        self.assertEqual((cut["model"], cut["target"]["first"]), ("rules", 2))
+        self.assertEqual(cut["edit"]["manual_cuts"][0]["end"], self.analysis["words"][6]["end"])
+        self.assertEqual(top["edit"]["settings"]["captions"]["position"], "upper")
+        row = auto_ai.sentence_rows(self.analysis["words"])[1]
+        self.assertEqual(auto_ai.revision_rules("Cut only the word boring", row), [auto_ai.Op(action="cut", first=6, last=6, value="")])
+        self.assertEqual(auto_ai.revision_rules("Cut only the word pricing", row), [])  # not in the sentence: the model is asked
+        self.assertEqual(auto_ai.revision_rules("Make this part punchier", row), [])
+        self.assertEqual(auto_ai.revision_rules("Emphasize the boring part here", row), [auto_ai.Op(action="emphasize", first=i, last=i, value="") for i in (4, 6)])
+        self.assertEqual(auto_ai.revision_rules("Emphasize the pricing", row), [])  # not said in this sentence: the model is asked
+
+    def test_model_operations_must_follow_the_request_and_each_other(self):
+        result = ae.plan(self.analysis["words"], 10, [], [], self.edit)
+        ops = auto_ai.Revision(summary="", ops=[auto_ai.Op(action="cut", first=2, last=6, value=""),
+                                               auto_ai.Op(action="restore", first=2, last=6, value=""),
+                                               auto_ai.Op(action="emphasize", first=12, last=12, value=""),
+                                               auto_ai.Op(action="emphasize", first=6, last=6, value="")])
+        with patch.object(auto_ai, "ask", return_value=(ops, "qwen3:4b")):
+            out = auto_ai.revise("p", self.edit, self.analysis, result, 1.5, "protect this from the trim and make it pop")
+        # cut and restore cancel out; emphasis is asked for ("pop") but word 12 is in the next sentence
+        self.assertEqual((out["edit"]["manual_cuts"], out["edit"]["motion"]["emphasis"]), ([], [6]))
+        self.assertTrue(any("contradicts the model's own restore" in row for row in out["rejected"]))
+        self.assertTrue(any("not the target sentence" in row for row in out["rejected"]))
 
     def test_a_pause_inside_a_sentence_does_not_split_it(self):
         spoken = words("Third, add captions now. Done.")
@@ -242,9 +389,9 @@ class BrollTests(unittest.TestCase):
         phrases = [{"n": 0, "first": 0, "last": 3, "start": 0, "end": 2, "text": "Hello there friends"},
                    {"n": 1, "first": 4, "last": 9, "start": 2.2, "end": 5, "text": "our sales dashboard updates live"},
                    {"n": 2, "first": 10, "last": 12, "start": 5.2, "end": 5.6, "text": "dashboard again"}]
-        items = [{"file": "dash.png", "kind": "image", "description": "A sales dashboard with charts", "provenance": {"x": 1}},
-                 {"file": "beach.mp4", "kind": "video", "description": "Waves on sand", "provenance": None}]
-        pairs = auto_broll.keyword_pairs(phrases, items)
+        items = [{"file": "dash.png", "kind": "image", "description": "A sales dashboard with charts", "label": "provenance", "provenance": {"x": 1}},
+                 {"file": "beach.mp4", "kind": "video", "description": "Waves on sand", "label": "editor", "provenance": None}]
+        pairs, review = auto_broll.keyword_pairs(phrases, items)
         self.assertEqual(pairs[0][:2], (1, 0))
         chosen, rejected = auto_broll.validate(pairs + [(2, 1, "x"), (7, 0, "x")], phrases, items)
         self.assertEqual([(row["n"], row["file"], row["fit"]) for row in chosen], [(1, "dash.png", "contain")])
@@ -254,19 +401,25 @@ class BrollTests(unittest.TestCase):
 
 
 class BrollModelTests(unittest.TestCase):
-    def test_model_chooses_per_phrase_and_an_asset_is_used_once(self):
-        analysis = {"words": words("Our sales dashboard shows revenue live. Then we went to the beach for a holiday. "
-                                   "The dashboard again shows sales.")}
-        items = [{"file": "dash.png", "kind": "image", "description": "Sales dashboard", "provenance": None},
-                 {"file": "beach.png", "kind": "image", "description": "Waves on sand", "provenance": None}]
-        choice = {"Our": "dash.png", "Then": "beach.png", "The": "dash.png"}
+    def test_semantic_matches_need_confidence_and_uncertain_matches_are_only_listed(self):
+        analysis = {"words": words("Our sales dashboard shows revenue live. Then we went to the seaside for a holiday. "
+                                   "The weekly numbers keep growing. Other people help.")}
+        items = [{"file": "dash.png", "kind": "image", "description": "Sales dashboard with revenue charts", "label": "editor", "provenance": None},
+                 {"file": "waves.png", "kind": "image", "description": "Waves on sand at the seaside, other people", "label": "inferred by gemma3:4b",
+                  "provenance": None}]
+        terms = {"dash.png": {"numbers"}, "waves.png": {"holiday", "help"}}
         with patch.object(auto_broll, "library", return_value=items), \
-                patch.object(auto_broll, "confirm", side_effect=lambda project, row, items: (choice[row["text"].split()[0]], "qwen3:4b")):
+                patch.object(auto_broll, "related", side_effect=lambda project, item, spoken: (terms[item["file"]] & set(spoken), "qwen3:4b")):
             broll, report = auto_broll.match("p", ae.Edit(), analysis, {"removed_words": []}, True)
-        self.assertEqual([b.file for b in broll], ["dash.png", "beach.png"])  # dashboard once
-        self.assertIn("shared words: dashb, sales", broll[0].reason)
-        self.assertIn("no shared words, check this one", broll[1].reason)  # model pick, flagged for review
-        self.assertTrue(any("repeats an asset" in row for row in report["rejected"]))
+        self.assertEqual([b.file for b in broll], ["dash.png"])  # placed once, on the phrase it shows best
+        self.assertIn("shared with the description: dashb, reven, sale", broll[0].reason)
+        # one shared word in an inferred description is only listed; "other people" is too generic to count at all
+        self.assertEqual([(r["file"], " ".join(r["phrase"].split()[:3])) for r in report["review"]], [("waves.png", "Then we went")])
+        self.assertIn("related words from qwen3:4b: holid", report["review"][0]["reason"])
+        self.assertEqual(auto_broll.confidence(0, 2, "editor"), 0)  # model links alone never count
+        self.assertGreaterEqual(auto_broll.confidence(1, 0, "editor"), auto_broll.PLACE)
+        self.assertLess(auto_broll.confidence(1, 2, "inferred by gemma3:4b"), auto_broll.PLACE)
+        self.assertGreaterEqual(auto_broll.confidence(2, 0, "inferred by gemma3:4b"), auto_broll.PLACE)
 
 
 class ApiTests(unittest.TestCase):
@@ -315,7 +468,7 @@ class ApiTests(unittest.TestCase):
         self.client.post(self.url + "/broll/describe", json={"file": "dashboard.png", "description": "Sales dashboard with revenue charts"})
         proposal = self.client.post(self.url + "/broll/match", json={"revision": 1, "model": False}).json()
         self.assertEqual(proposal["placements"][0]["file"], "dashboard.png")
-        self.assertIn("Shared words", proposal["placements"][0]["reason"])
+        self.assertIn("shared words: dashb", proposal["placements"][0]["reason"])
         saved = self.client.put(self.url, json={"revision": 1, "edit": proposal["edit"]}).json()
         planned = self.client.post(self.url + "/plan", json=saved).json()
         timeline = studio_api.Timeline.model_validate(planned["timeline"])
@@ -337,6 +490,29 @@ class ApiTests(unittest.TestCase):
         self.assertGreater(luma(image, 0, "iw/2:ih/8:iw/4:ih/2"), 200)  # the white dashboard covers the frame
         self.assertLess(luma(self.project / "exports" / snaps["frames"][0]["file"], 0, "iw/2:ih/8:iw/4:ih/2"), 120)
         self.assertGreater(start, 1)
+        around = self.client.post(self.url + "/snapshots", json={"revision": 2, "output": "near.json", "around": 4}).json()["spec"]["params"]
+        self.assertEqual(around["window"], [30, 210])
+        self.assertTrue(all(1 <= row["t"] <= 7 for row in around["keyframes"]))
+        self.assertTrue(any(row["reason"] == "Revised moment" for row in around["keyframes"]))
+        av.snapshots("talk", around, self.project / "exports" / "v8-stage-near.json", lambda *a: None)
+        near = json.loads((self.project / "exports" / "v8-stage-near.json").read_text(encoding="utf-8"))
+        moment = next(row for row in near["frames"] if row["reason"] == "Revised moment")
+        self.assertTrue((self.project / "exports" / moment["file"]).is_file())
+
+    def test_history_undo_and_rollback_keep_every_revision(self):
+        first = self.client.put(self.url, json={"revision": 0, "edit": ae.Edit(requirement="one").model_dump()}).json()
+        second = self.client.put(self.url, json={"revision": 1, "edit": ae.Edit(requirement="two", motion=ae.Motion(heading="Hi")).model_dump()}).json()
+        history = self.client.get(self.url + "/history").json()
+        self.assertEqual([row["revision"] for row in history], [2, 1])
+        self.assertIn("heading: “” → “Hi”", history[0]["changes"])
+        undone = self.client.post(self.url + "/rollback", json={"revision": 2, "to": 1}).json()
+        self.assertEqual((undone["revision"], undone["restored_from"], undone["edit"]["requirement"]), (3, 1, "one"))
+        self.assertEqual(self.client.post(self.url + "/rollback", json={"revision": 2, "to": 1}).status_code, 409)
+        self.assertEqual(self.client.post(self.url + "/rollback", json={"revision": 3, "to": 3}).status_code, 400)
+        redo = self.client.post(self.url + "/rollback", json={"revision": 3, "to": 2}).json()
+        self.assertEqual(redo["edit"]["motion"]["heading"], "Hi")
+        self.assertEqual(len(self.client.get(self.url + "/history").json()), 4)
+        self.assertEqual((first["revision"], second["revision"]), (1, 2))
 
     @unittest.skipUnless(FFMPEG, "FFmpeg and ffprobe required")
     def test_contain_fit_centres_a_screenshot_and_tracked_anchor_renders(self):
