@@ -761,7 +761,7 @@ def unanswerable(part, row):
     if not wanted:
         found = next((name for name, pattern in UNSUPPORTED if re.search(pattern, said)), None)
         if found:
-            return "unsupported", f"{found} cannot be changed by a revision"
+            return "unsupported", f"a revision cannot do this ({found})"
         return "clarify", f"What should change in “{row['text'][:70]}”? A revision can {SUPPORTED}."
     left = stems(re.sub(r"\b(?:make|made|could|can|you|maybe|bit|little|lot|more|please|sentence|line|part|section|one|this|"
                         r"that|it|be|much|way|too|long|here|just)\b", " ", said)) - {w[:5] for w in SHORTEN}

@@ -429,7 +429,7 @@ class ModelDecisionTests(unittest.TestCase):
             music = auto_ai.revise("p", self.edit, self.analysis, result, 1.5, "Slow this part down")
         self.assertEqual((vague["changes"], vague["rejected"], vague["edit"]), ([], [], self.edit.model_dump() | {"requests": vague["edit"]["requests"]}))
         self.assertIn("A revision can", vague["clarify"])
-        self.assertTrue(music["rejected"][0].startswith("Not supported yet: speed changes") and not music["clarify"])
+        self.assertTrue(music["rejected"][0] == "Not supported yet: a revision cannot do this (speed changes)" and not music["clarify"])
         self.assertEqual(auto_ai.request_parts("drop the boring bit and move the captions up, then zoom on sales"),
                          ["drop the boring bit", "move the captions up", "zoom on sales"])
 
