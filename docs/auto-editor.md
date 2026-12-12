@@ -221,6 +221,19 @@ HyperFrames renders HTML with headless system Chrome:
 
 The upstream agent skills are copied into `.agents/skills` without their scripts.
 
+`tests/acceptance_hyperframes.py` checks these protections on synthetic compositions, and `execution.compare_frames` measures per-frame PSNR for the comparisons. Run on 12 December 2026 with HyperFrames 0.10.35:
+
+| Check | Result |
+| --- | --- |
+| Network | A composition that requests an image, a CSS background, a CSS import, `fetch`, an image beacon and a WebSocket from a local listener rendered, and the listener received **0 requests**. |
+| Policy | A composition without the Studio content-security policy is refused before Chrome starts. |
+| Outside files | References to a file outside the composition folder, by absolute `file://` path or by `../`, are refused by the strict check. |
+| Chrome isolation | Chrome ran headless with a temporary profile, background networking off and DevTools over a pipe. No debugging port was opened. |
+| Deterministic frames | The same stamp rendered with 1 and with 3 workers gave 33 of 60 frames bit-identical in ProRes, and the rest at 85.7 dB or higher (VP9, 53 dB or higher). |
+| Deterministic seeking | 1.0–1.5 s rendered on its own matched those frames of the full render (48.8 dB or higher; both VP9). |
+| Preview and export | The first second of a timeline preview matched the export (39.6 dB or higher; both H.264). |
+| Cancellation | Killing a render mid-way left no Chrome process and no partial file. |
+
 ## Privacy
 
 Use synthetic or licensed fixtures for development and CI. Use personal footage only for local acceptance testing that you authorize. Footage, references, transcripts, analyses, screenshots of private media and renders stay in the project folder and `.local-runtime`, which are both outside Git. The CI artifact patterns in `.github/workflows/tests.yml` upload only screenshots, probes and named media made from the synthetic browser fixtures. No analysis or transcript JSON is uploaded, and the GPU acceptance evidence stays in `.local-runtime/evidence`. The screenshots in this guide show a synthetic test card and voice.

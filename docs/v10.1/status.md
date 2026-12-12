@@ -4,7 +4,7 @@ V10.1 Preview 1 starts from GitHub `main` at `8e9e84b`, the verified V10.0 Previ
 
 | Verified | Partial | Blocked | Unimplemented | Total |
 | ---: | ---: | ---: | ---: | ---: |
-| 37 | 122 | 7 | 4 | 170 |
+| 38 | 122 | 7 | 3 | 170 |
 
 The [machine-readable ledger](capabilities.json) gives every numbered item an implementation scope, evidence references and remaining acceptance work. Blocked items also name the required engine, weight or approval. See [verification](verification.md) and the [source review](source-review.md).
 
@@ -111,7 +111,7 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | S04 | verified | Measured LUFS, dBTP and range; loudnorm mastering to a chosen target under a true-peak ceiling with a measured correction pass (within 0.5 LU) and 0.3 dB codec headroom; revalidated with licensed music and real speech: -16.3 LUFS, -1.7 dBTP, no clipping, bit-identical repeat renders. | — |
 | S05 | partial | Existing FFmpeg look and grading controls remain available. | Requested enhancement sequence and adjustable grading and skin checks are open. |
 | S06 | partial | Presenter segmentation (PP-HumanSeg, Apache-2.0) reviewed, approved, installed and tested on real footage. | Restoration and interpolation models (Real-ESRGAN, Practical-RIFE) still need review, approval and artifact tests. |
-| S07 | not implemented | Existing local renders and real alpha composites are available. | Secure authored HTML timeline rendering and fine-grained frame comparison are open. |
+| S07 | verified | Studio-authored HTML compositions rendered by pinned HyperFrames under a required content-security policy, strict outside-file refusal and isolated headless Chrome; seekable ranges, per-frame comparison (execution.compare_frames) and measured determinism, preview/export agreement and cancellation. | Frames are near-identical rather than bit-identical across worker counts (encoder and rasteriser differences under 0.1% of pixel range). |
 | S08 | partial | H.264/AAC, transparent intermediates, three canvases, actual stream/frame validation and an approved 1080 × 1920 Auto Video Editor export. | Audio-only lossless stream copy and the full custom delivery matrix are open. |
 | S09 | partial | Project drafts, revision lineage, queue artifacts, document bundles and per-bus stems with hashes beside each export. | Voice/hold maps and redistribution checks per export remain open. |
 | S10 | verified | Measured beat tracking with pulse confidence, confidence-gated beat snapping of cuts (inside their pauses) and effects, measured audio paths, pause reports and sidechain ducking of music under the voice (9.4 dB measured at medium). | Gentle or rubato music often falls below the confidence minimum and is left unsnapped; metrical-octave and 3:2 tempo errors remain on some real tracks (12 of 14 held-out within an octave). |

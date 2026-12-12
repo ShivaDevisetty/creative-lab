@@ -471,6 +471,17 @@
         "tests/test_auto_assist.py"
       ],
       "result": "Region marks resolve graphics (by the plan's placed box at that moment), captions and B-roll by rules. On licensed navy footage (9:16), four marked requests (move a counter down, make it smaller, move the captions away, remove the chart B-roll) applied without the model, were saved as revisions and rendered; before and after frames at 16.2 s and 10.2 s show each change, with no words cut."
+    },
+    "HFVALID": {
+      "implementation": [
+        "local_engines.py",
+        "execution.py"
+      ],
+      "tests": [
+        "tests/acceptance_hyperframes.py",
+        "tests/test_auto_motion.py"
+      ],
+      "result": "Synthetic compositions under HyperFrames 0.10.35: 0 network requests reached a local listener (img, CSS background and @import, fetch, beacon, WebSocket); missing CSP refused; outside files (file:// and ../) refused; Chrome headless with a temp profile, background networking off and pipe-only DevTools; 1 vs 3 workers 33/60 frames bit-identical in ProRes, rest >= 85.7 dB (VP9 >= 53 dB); seeked 1.0-1.5 s render >= 48.8 dB against the full render; preview vs export >= 39.6 dB; killed render left no Chrome and no partial file. execution.compare_frames gives per-frame PSNR and identical-frame counts."
     }
   },
   "items": [
@@ -1371,15 +1382,16 @@
     },
     {
       "id": "S07",
-      "status": "not implemented",
-      "implemented": "Existing local renders and real alpha composites are available.",
+      "status": "verified",
+      "implemented": "Studio-authored HTML compositions rendered by pinned HyperFrames under a required content-security policy, strict outside-file refusal and isolated headless Chrome; seekable ranges, per-frame comparison (execution.compare_frames) and measured determinism, preview/export agreement and cancellation.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
         "KEY",
-        "UPSTREAM"
+        "UPSTREAM",
+        "HFVALID"
       ],
       "remaining": [
-        "Secure authored HTML timeline rendering and fine-grained frame comparison are open."
+        "Frames are near-identical rather than bit-identical across worker counts (encoder and rasteriser differences under 0.1% of pixel range)."
       ]
     },
     {

@@ -66,6 +66,24 @@ def ease(a, b, seconds):
     return f"({p})*({p})*(3-2*({p}))"
 
 
+def compare_frames(a, b, *, seconds=None, alpha=False, start_a=0):
+    """Frame-by-frame PSNR of b against a from their first frames (b scaled to a's size): the preview/export and
+    determinism check; start_a skips into a, to compare a seeked render. Identical frames count as inf. Returns frames, identical, min and mean of the finite PSNRs."""
+    info = next(s for s in probe(a)["streams"] if s["codec_type"] == "video")
+    fmt = "yuva420p" if alpha else "yuv420p"
+    vp9 = lambda p: ["-c:v", "libvpx-vp9"] if any(s.get("codec_name") == "vp9" for s in probe(p)["streams"]) else []
+    with tempfile.TemporaryDirectory() as td:
+        stats = Path(td) / "psnr.log"
+        run(["ffmpeg", "-nostdin", "-v", "error", *vp9(a), "-i", str(a), *vp9(b), "-i", str(b),
+             *(["-t", str(seconds)] if seconds else []), "-lavfi",
+             f"[0:v]trim=start={float(start_a)},setpts=PTS-STARTPTS,format={fmt}[x];[1:v]setpts=PTS-STARTPTS,scale={info['width']}:{info['height']},format={fmt}[y];"
+             f"[x][y]psnr=stats_file=psnr.log:shortest=1", "-f", "null", "-"], cwd=td)
+        values = [float(m) for m in re.findall(r"psnr_avg:(\S+)", stats.read_text())]
+    finite = [v for v in values if math.isfinite(v)]
+    return {"frames": len(values), "identical": len(values) - len(finite),
+            "psnr_min": round(min(finite), 2) if finite else None, "psnr_mean": round(sum(finite) / len(finite), 2) if finite else None}
+
+
 def display_size(path):
     """Width and height after FFmpeg applies rotation metadata (as decoders and the presenter matte see the picture)."""
     s = next(r for r in probe(path)["streams"] if r.get("codec_type") == "video")

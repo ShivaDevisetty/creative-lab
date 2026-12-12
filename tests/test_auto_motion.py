@@ -401,6 +401,18 @@ class SplitTests(unittest.TestCase):
         self.assertEqual([colour(2.5, y) for y in (30, 100, 150, 215)], ["red", "blue", "blue", "green"])
         self.assertEqual((colour(3.5, 60), colour(3.5, 180)), ("red", "blue"))
 
+    def test_compare_frames_counts_identical_frames_and_measures_changed_ones(self):
+        with tempfile.TemporaryDirectory() as work:
+            a, b = Path(work) / "a.mkv", Path(work) / "b.mkv"
+            execution.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=160x90:d=1:r=30", "-c:v", "ffv1", str(a)])
+            execution.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(a), "-vf", "drawbox=x=0:y=0:w=40:h=40:color=red:t=fill:enable='gte(n,20)'",
+                           "-c:v", "ffv1", str(b)])
+            same = execution.compare_frames(a, a)
+            changed = execution.compare_frames(a, b)
+            self.assertEqual((same["frames"], same["identical"]), (30, 30))
+            self.assertEqual((changed["frames"], changed["identical"]), (30, 20))
+            self.assertLess(changed["psnr_min"], 30)
+
     def test_split_layout_places_broll_on_the_caption_side(self):
         words_ = words("Today we visit the ship and its harbour team")
         edit = ae.Edit(broll=[{"file": "ship.jpg", "first": 4, "last": 6, "layout": "split"}], motion=ae.Motion(sfx=False, zoom=False))
