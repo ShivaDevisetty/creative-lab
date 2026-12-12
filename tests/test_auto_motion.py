@@ -278,7 +278,6 @@ class RenderTests(unittest.TestCase):
         self.assertLess(layered[left + 1], 80)
         self.assertLess(sum(abs(layered[right + k] - plain[right + k]) for k in range(3)), 40)
 
-    @unittest.skipUnless(local_engines.hyperframes_status()["ready"], "HyperFrames runtime not installed")
     def test_graphic_behind_the_presenter_is_hidden_where_the_matte_covers_and_follows_the_cut(self):
         # matte: the right half is the presenter (192x192 grey, like the segmentation runner writes)
         execution.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "color=black:size=192x192:rate=30:duration=4,"
@@ -300,6 +299,7 @@ class RenderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             execution.timeline("fx", self.base | {"overlays": [layer]}, "no-matte.mp4")
 
+    @unittest.skipUnless(local_engines.hyperframes_status()["ready"], "HyperFrames runtime not installed")
     def test_hyperframes_renders_a_transparent_keyword_card(self):
         spec = {"kind": "card", "text": "MINUTES", "seconds": 1.2, "width": 540, "height": 134, "color": "#FFFFFF",
                 "highlight": "#FFD400", "outline": "#000000", "name": "motion-card-test.webm"}
