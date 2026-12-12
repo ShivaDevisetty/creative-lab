@@ -296,6 +296,8 @@ class MixTests(unittest.TestCase):
         loud = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", str(self.exports / "mixed.mp4"), "-af", "ebur128=peak=true",
                                "-f", "null", "-"], capture_output=True, text=True).stderr
         self.assertLess(float(re.findall(r"Peak:\s+(-?[\d.]+) dBFS", loud)[-1]), -1.4)
+        self.assertLessEqual(abs(result["loudness"]["lufs"] + 16), .5, result["loudness"])  # measured, corrected if needed
+        self.assertLessEqual(result["loudness"]["true_peak"], -1.4)
         plain = execution.timeline("mix", timeline | {"mix": {"duck": "off"}}, "plain.mp4")
         self.assertNotIn("stems", plain)
 

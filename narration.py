@@ -286,7 +286,7 @@ def render(project, params, out, progress=None, report_name=None):
                       f"loudnorm=I={doc.lufs}:TP={doc.true_peak}:LRA=11:linear=true:measured_I={measured['input_i']}:"
                       f"measured_TP={measured['input_tp']}:measured_LRA={measured['input_lra']}:"
                       f"measured_thresh={measured['input_thresh']}:offset={measured['target_offset']},"
-                      f"aresample=48000,alimiter=limit={peak:.6f}:level=0:attack=5:release=50",
+                      f"aresample=48000,alimiter=limit={peak:.6f}:level=0:attack=5:release=50:latency=1",
                       "-ar", "48000", "-c:a", "pcm_s16le", mastered])
         final = loudness(mastered)
         if progress:

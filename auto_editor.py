@@ -126,7 +126,7 @@ class Motion(studio_documents.Document):
     music_db: float = Field(default=-14, ge=-30, le=6)
     duck: Literal["off", "light", "medium", "strong"] = "medium"
     clean_voice: bool = False
-    effects_db: float = Field(default=0, ge=-24, le=12)
+    effects_db: float = Field(default=-6, ge=-24, le=12)  # measured: pops at 0 dB sat 5.9 dB over the voice
     lufs: float = Field(default=-14, ge=-24, le=-9)
     true_peak: float = Field(default=-1.5, ge=-6, le=-.5)
     stems: bool = False

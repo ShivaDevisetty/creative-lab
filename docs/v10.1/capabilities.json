@@ -379,6 +379,18 @@
       ],
       "result": "Kokoro-82M (Apache-2.0, approved by Shiva Devisetty) installed from a hash-pinned lock without GPL espeak extras. Script split, US/UK voices, speed, per-sentence cached takes with regenerate and preview, two-pass mastering (-16.0 to -16.35 LUFS, -1.5 dBTP measured), Faster Whisper alignment with per-sentence WER and word-timed captions, insertion on the voice bus, film narration track with ducking, cancellation. CPU RTF 0.29-0.35, peak 1.3-1.9 GB. 30-sentence benchmark: 5.7% WER, 4/318 out-of-dictionary words skipped and flagged. No human listening test.",
       "doc": "docs/v10.1/narration.md"
+    },
+    "AUDIO": {
+      "implementation": [
+        "execution.py",
+        "auto_editor.py",
+        "tests/acceptance_real_footage.py"
+      ],
+      "tests": [
+        "tests/test_auto_motion.py"
+      ],
+      "result": "Revalidated after the limiter fix with licensed music (\"Carefree\", Kevin MacLeod, CC BY 3.0) under licensed real speech (Wikimedia Commons navy interview, 57.7 s, with graphics and sound cues) and Kokoro narration (30 s). Default levels (music -14 dB, effects -6 dB, medium ducking): -16.3 / -16.3 LUFS (target -16, measured correction pass when off by more than 0.5 LU: Kokoro mix -16.7 -> -16.0 at higher music level), -1.7 / -3.6 dBTP (ceiling -1.5), 0 clipped samples, voice 9.6 dB over music during speech, sound cues -0.1 dB against voice RMS, music ducked 9.6 dB (interview) and 15.5 dB under speech recovering to 1.8 dB in pauses (narration), A/V start and length offsets 0, stem sum correlation 0.974 / 0.999 at 0 ms lag, repeat renders bit-identical in audio and video. Fixed during revalidation: alimiter latency (5 ms master lag per pass), a sidechain end-of-stream race that made renders differ in the last 90 ms, AAC overshoot of the ceiling (limiter now 0.3 dB under), effects default 0 -> -6 dB. Automated measurements only; no human listening.",
+      "doc": "docs/auto-editor.md"
     }
   },
   "items": [
@@ -1216,7 +1228,8 @@
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
         "EDIT",
-        "MIX"
+        "MIX",
+        "AUDIO"
       ],
       "remaining": [
         "A wider sound palette and human listening checks are open."
@@ -1237,12 +1250,13 @@
     {
       "id": "S04",
       "status": "verified",
-      "implemented": "Measured LUFS, dBTP and range; loudnorm mastering to a chosen target (-14, -16 or -23 LUFS) under a chosen true-peak ceiling, measured on real footage at -16.0 LUFS and -2.0 dBTP for a -16 / -2 target.",
+      "implemented": "Measured LUFS, dBTP and range; loudnorm mastering to a chosen target under a true-peak ceiling with a measured correction pass (within 0.5 LU) and 0.3 dB codec headroom; revalidated with licensed music and real speech: -16.3 LUFS, -1.7 dBTP, no clipping, bit-identical repeat renders.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
         "LEVEL",
         "MOTION",
-        "MIX"
+        "MIX",
+        "AUDIO"
       ],
       "remaining": []
     },
@@ -2243,10 +2257,11 @@
       "evidence": [
         "EDIT",
         "COMPONENTS",
-        "MIX"
+        "MIX",
+        "AUDIO"
       ],
       "remaining": [
-        "The music bed in the acceptance run is synthetic; a licensed music track and a human listening check remain."
+        "A human listening check of the mix remains."
       ]
     },
     {

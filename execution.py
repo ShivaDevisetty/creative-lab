@@ -147,8 +147,11 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
             filters.append("".join(inputs) + f"amix=inputs={len(inputs)}:duration=longest:normalize=0{clean},volume={level}dB[bus_{bus}]")
         duck = {"light": 4, "medium": 8, "strong": 16}.get(mix.get("duck", "off"))
         if duck and "voice" in buses and "music" in buses:
-            filters.append("[bus_voice]asplit=2[bus_voice_main][bus_voice_key]")
-            filters.append(f"[bus_music][bus_voice_key]sidechaincompress=threshold=0.02:ratio={duck}:attack=20:release=400:knee=4[bus_music_ducked]")
+            # The padded key never ends first, so the ducked music always lasts exactly the timeline (deterministic renders).
+            filters.append("[bus_voice]asplit=2[bus_voice_main][bus_voice_raw]")
+            filters.append("[bus_voice_raw]apad[bus_voice_key]")
+            filters.append(f"[bus_music][bus_voice_key]sidechaincompress=threshold=0.02:ratio={duck}:attack=20:release=400:knee=4,"
+                           f"apad,atrim=duration={duration}[bus_music_ducked]")
             names_by_bus = {"voice": "[bus_voice_main]", "music": "[bus_music_ducked]"}
         else:
             names_by_bus = {}
@@ -163,7 +166,8 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
             master = manifest.get("master")
             peak = number(master.get("true_peak", -1.5), -6, -.5) if master else -1.5
             loud = f"loudnorm=I={number(master['lufs'],-24,-9)}:TP={peak}:LRA=11,aresample=48000," if master else ""
-            filters.append("".join(audio)+f"amix=inputs={len(audio)}:duration=longest:normalize=0,{loud}alimiter=limit={10 ** (peak / 20) if master else .95:.4f}:level=0[aout]")
+            # The limiter sits 0.3 dB under the ceiling: AAC encoding overshoots it by about 0.1 dB (measured).
+            filters.append("".join(audio)+f"amix=inputs={len(audio)}:duration=longest:normalize=0,apad=pad_dur=1,{loud}alimiter=limit={10 ** ((peak - .3) / 20) if master else .95:.4f}:level=0:latency=1[aout]")
         video = "[0:v]"
         if looks[look]:
             filters.append(f"{video}{looks[look]}[grade]")
@@ -282,6 +286,19 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
                     "length_difference": round(float(a.get("duration", duration)) - float(v.get("duration", duration)), 4)}
             if abs(sync["start_offset"]) > 1 / fps or abs(sync["length_difference"]) > 2 / fps + .03:
                 raise ValueError(f"Audio and video are out of sync: {sync}")
+        loudness = None
+        master = manifest.get("master")
+        if audio and master and frame_range is None:
+            # Single-pass loudnorm undershoots short or sparse programmes: measure, then correct the gain once.
+            target, peak = number(master["lufs"], -24, -9), number(master.get("true_peak", -1.5), -6, -.5)
+            loudness = measure_loudness(d / "final.mp4")
+            error = round(target - loudness["lufs"], 2)
+            if abs(error) > .5:
+                ff(["-i", "final.mp4", "-map", "0:v", "-c:v", "copy", "-map", "0:a", "-af",
+                    f"volume={error}dB,alimiter=limit={10 ** ((peak - .3) / 20):.4f}:level=0:latency=1", "-c:a", "aac", "-b:a", "192k",
+                    "-movflags", "+faststart", "corrected.mp4"], cwd=d)
+                (d / "corrected.mp4").replace(d / "final.mp4")
+                loudness = {**measure_loudness(d / "final.mp4"), "corrected_db": error, "first_pass_lufs": loudness["lufs"]}
         published = []
         for bus in stems:
             target = out.with_name(f"{out.stem}-{bus}.wav")
@@ -289,7 +306,14 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
             published.append({"bus": bus, "file": target.name, "sha256": production.digest(target)})
         publish(d/"final.mp4",out)
     return {"file":str(out),"duration":duration,"sha256":production.digest(out),"visual_review":"pending","rights_review":"pending",
-            **({"av_sync": sync} if sync else {}), **({"stems": published} if published else {})}
+            **({"av_sync": sync} if sync else {}), **({"stems": published} if published else {}),
+            **({"loudness": loudness} if loudness else {})}
+def measure_loudness(path):
+    """Integrated loudness (LUFS), true peak (dBTP) and loudness range of a file's audio."""
+    err = run(["ffmpeg", "-nostdin", "-hide_banner", "-i", path, "-map", "0:a:0", "-af", "ebur128=peak=true", "-f", "null", "-"], timeout=900).stderr
+    summary = err.rsplit("Summary:", 1)[-1]
+    grab = lambda label, unit: float(re.search(label + r":\s+(-?[\d.]+|-inf) " + unit, summary).group(1).replace("-inf", "-120"))
+    return {"lufs": grab("I", "LUFS"), "true_peak": grab("Peak", "dBFS"), "lra": grab("LRA", "LU")}
 def timestamp(v):
     ms=round(v*1000);s,ms=divmod(ms,1000);m,s=divmod(s,60);h,m=divmod(m,60)
     return f"{h:02}:{m:02}:{s:02},{ms:03}"

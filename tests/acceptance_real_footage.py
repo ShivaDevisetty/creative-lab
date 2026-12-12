@@ -342,9 +342,11 @@ def frame_difference(a, b, at):
 
 
 def loudness(path):
-    out = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", str(path), "-af", "ebur128", "-f", "null", "-"],
+    """Integrated loudness and true peak (dBTP) of an export."""
+    out = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", str(path), "-af", "ebur128=peak=true", "-f", "null", "-"],
                          capture_output=True, text=True).stderr
-    return float(out.rsplit("I:", 1)[1].split("LUFS")[0])
+    return {"lufs": float(out.rsplit("I:", 1)[1].split("LUFS")[0]),
+            "true_peak": float(out.rsplit("Peak:", 1)[1].split("dBFS")[0])}
 
 
 def faces_in(path, seconds):
