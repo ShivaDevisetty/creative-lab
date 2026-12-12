@@ -404,6 +404,21 @@
       ],
       "result": "Before/after fact check of every humanized draft: protected numbers (incl. number words), URLs, e-mail, code, commands, citations, versions, attributions and names; added links/commands/numbers/names/claims; negation flips; certainty increases; dropped and new sentences; aligned sentence table in the UI, use disabled when blocking. Original dataset of 16 texts with hand-written safe rewrites and derived faulty rewrites: dev 50/51 blocked, 0/8 safe blocked; held-out test 50/50 blocked, 0/8 safe blocked (first run). 21 real qwen3:4b drafts against one reviewer's verdicts: 4/5 unsafe blocked (192:0 corruption, '24 hours' corruption, dropped 'Research shows', instruction echo), 0/16 safe blocked, 1 missed (verb change); these drafts drove three fixes and are not held out. Text without patterns is no longer sent to the model.",
       "doc": "docs/v10/ollama.md"
+    },
+    "PRESENTER": {
+      "implementation": [
+        "presenter.py",
+        "engines/segment_runner.py",
+        "setup_manager.py",
+        "studio_v101.py",
+        "studio-web/src/presenter.tsx"
+      ],
+      "tests": [
+        "tests/test_presenter.py",
+        "studio-web/e2e/presenter.spec.ts"
+      ],
+      "result": "PP-HumanSeg 2023mar (Apache-2.0, 6.2 MB, sha256 552d8a98, OpenCV Zoo f12e127) installed through setup_manager with a recorded approval; CPU 3.8-4.2 ms/frame, 88 MB peak. On licensed Commons interviews: text behind presenter changed 0.0% of presenter pixels and 16.2% of background pixels in the graphic box, 0.0% outside the window; YuNet faces 89-91% inside the matte; stabilisation cut frame-to-frame mask change by 23-41%; head measured in 481/506 and 600/600 presenter frames; crops kept a face in 100% of sampled frames for full, medium, close-up and custom shots on 9:16, 4:5 and 16:9 canvases; cancel left no output or temp folder. Browser test covers the rights gate, a correction, both renders, reports and axe. No pixel ground truth: accuracy is by proxies.",
+      "doc": "docs/v10.1/presenter.md"
     }
   },
   "items": [
@@ -969,23 +984,23 @@
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
         "EDIT",
-        "COMPONENTS"
+        "COMPONENTS",
+        "PRESENTER"
       ],
       "remaining": [
-        "A presenter reveal preset (masking the presenter in or out) needs segmentation, which waits on an approved model (S06)."
+        "A presenter reveal preset (masking the presenter in or out) is not built; the segmentation it needs is now available (T11)."
       ]
     },
     {
       "id": "T06",
-      "status": "partial",
-      "implemented": "Plate framing and deterministic moves export rendered previews.",
+      "status": "verified",
+      "implemented": "Plate framing and deterministic moves export rendered previews. Presenter anchors (measured head per frame), timed crop transforms and matched wide/close crops render from the presenter crop sequence.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "CAM"
+        "CAM",
+        "PRESENTER"
       ],
-      "remaining": [
-        "Presenter anchors, timed transforms and matched wide/close crop remain open."
-      ]
+      "remaining": []
     },
     {
       "id": "T07",
@@ -1035,14 +1050,15 @@
     },
     {
       "id": "T11",
-      "status": "not implemented",
-      "implemented": "Chroma-key background replacement supplies a reusable keyed foreground.",
+      "status": "verified",
+      "implemented": "Presenter segmentation without a green screen (PP-HumanSeg, Apache-2.0, CPU): temporally stabilised matte, transparent presenter layer plus saved lossless matte, text (any HyperFrames text component) rendered behind the presenter, timed rectangle corrections, per-frame reports; measured on licensed interviews and covered by a browser test.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "KEY"
+        "KEY",
+        "PRESENTER"
       ],
       "remaining": [
-        "Behind-head type, masks, close portrait and animated scene package are open."
+        "Mattes are 192x192 scaled up, so hair and fast hands stay soft; corrections are rectangles, not brushes."
       ]
     },
     {
@@ -1096,14 +1112,15 @@
     },
     {
       "id": "V02",
-      "status": "not implemented",
-      "implemented": "Original input preservation remains available.",
+      "status": "verified",
+      "implemented": "Measured full-body, medium, close-up and custom crops from the head (top to neck) and body bounds in every frame, smoothed over about a second, anchored to keep the head in view, rendered as a shot sequence with eased transitions on 9:16, 4:5, 1:1 or 16:9; per-keyframe crop rectangles, per-shot bounds, scale and frame-limit share and the coordinate mapping are saved with the render.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "EDIT"
+        "EDIT",
+        "PRESENTER"
       ],
       "remaining": [
-        "Measured body crop derivatives and coordinate mapping are open."
+        "With several people the highest head is framed; others need a custom crop."
       ]
     },
     {
@@ -1143,13 +1160,14 @@
     {
       "id": "V06",
       "status": "partial",
-      "implemented": "Actual background replacement with foreground alpha on three export canvases.",
+      "implemented": "Actual background replacement with foreground alpha on three export canvases (chroma key), plus automatic non-chroma presenter mattes, a transparent presenter layer and text-behind-presenter layers.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "KEY"
+        "KEY",
+        "PRESENTER"
       ],
       "remaining": [
-        "Automatic non-chroma segmentation, trackable masks and text-behind layers are open."
+        "A one-step background replacement from the segmentation matte and mask tracking beyond timed rectangles are open."
       ]
     },
     {
@@ -1287,14 +1305,15 @@
     },
     {
       "id": "S06",
-      "status": "blocked",
-      "implemented": "No additional weights were approved or installed.",
+      "status": "partial",
+      "implemented": "Presenter segmentation (PP-HumanSeg, Apache-2.0) reviewed, approved, installed and tested on real footage.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "OPTIONAL"
+        "OPTIONAL",
+        "PRESENTER"
       ],
       "remaining": [
-        "Review and approve compatible restoration, segmentation and interpolation models and test their artifacts."
+        "Restoration and interpolation models (Real-ESRGAN, Practical-RIFE) still need review, approval and artifact tests."
       ]
     },
     {

@@ -130,7 +130,7 @@ def composite(project, params, out, progress):
     _, _, source_seconds = media_dimensions(source)
     width, height = {"16:9": (1280, 720), "9:16": (720, 1280), "1:1": (960, 960)}[params["aspect"]]
     kind = key_type(source)
-    with tempfile.TemporaryDirectory(prefix="chroma-", dir=out.parent) as stage:
+    with tempfile.TemporaryDirectory(prefix="chroma-") as stage:
         foreground = Path(stage) / ("foreground" + kind)
         key_media(project, params, foreground, progress)
         movie = kind == ".webm"

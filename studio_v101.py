@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from pydantic import Field
 
 import execution
+import presenter
 import production
 import studio_documents
 import studio_film as film
@@ -175,6 +176,42 @@ def register(app, queue, local_project):
         if body.camera not in film.CAMERAS or Path(body.source).suffix.lower() not in film.IMAGES:
             raise ValueError("Choose a camera preset and an illustrated still.")
         return finish(slug, "camera-v101", ".mp4", body)
+
+    def presenter_job(slug, operation, suffix, body):
+        local_project(slug)
+        if not body.rights:
+            raise ValueError("Confirm the rights to edit this presenter footage before segmenting it.")
+        if execution.src(slug, body.source).suffix.lower() not in film.VIDEO:
+            raise ValueError("Choose a video with a presenter.")
+        return finish(slug, operation, suffix, body)
+
+    @app.post("/api/projects/{slug}/finishing-v101/matte", status_code=201)
+    def matte(slug: str, body: presenter.MatteRequest):
+        return presenter_job(slug, "matte-v101", ".webm", body)
+
+    @app.post("/api/projects/{slug}/finishing-v101/behind", status_code=201)
+    def behind(slug: str, body: presenter.BehindRequest):
+        return presenter_job(slug, "behind-v101", ".mp4", body)
+
+    @app.post("/api/projects/{slug}/finishing-v101/crops", status_code=201)
+    def crops(slug: str, body: presenter.CropRequest):
+        return presenter_job(slug, "crops-v101", ".mp4", body)
+
+    @app.get("/api/presenter/status")
+    def presenter_status():
+        return presenter.status()
+
+    @app.get("/api/projects/{slug}/finishing-v101/report/{name}")
+    def presenter_report(slug: str, name: str):
+        local_project(slug)
+        if not name.startswith(tuple(op + "-" for op in presenter.OPERATIONS)) or Path(name).suffix not in {".webm", ".mp4"}:
+            raise HTTPException(404, "No presenter report with that name")
+        path = studio_jobs.file_path(slug, "exports", name + ".json")
+        if not path.is_file():
+            raise HTTPException(404, "No presenter report with that name")
+        data = production.read(path, {})
+        data.pop("frames", None)
+        return data
 
     @app.get("/api/projects/{slug}/story-audit-v101")
     def current_audit(slug: str):

@@ -61,6 +61,7 @@ The implementation pack is a research library. The supplied CSV, PDF guides and 
 | [Wan2GP](https://github.com/deepbeepmeep/Wan2GP) | Defer | Generation/enhancement needs a reviewed tool, exact weights and hardware validation. |
 | [Piper](https://github.com/OHF-Voice/piper1-gpl) | Adapt | Existing approval-gated local speech path. Tool and weights require local verification. |
 | [Kokoro](https://github.com/hexgrad/kokoro) | Adopted in V10.1 | Local English narration engine; see [docs/v10.1/narration.md](../v10.1/narration.md). |
+| [PP-HumanSeg (OpenCV Zoo)](https://github.com/opencv/opencv_zoo/tree/main/models/human_segmentation_pphumanseg) | Adopted in V10.1 | Presenter matte (Apache-2.0, 6.2 MB, CPU) for text behind the presenter and measured crops; see [docs/v10.1/presenter.md](../v10.1/presenter.md). rembg and SAM 2 stay deferred because one verified engine covers the requirement. |
 | [WhisperX](https://github.com/m-bain/whisperX) | Defer | The chosen approved speech adapter covers segment-timing needs. Extra alignment or speech backend needs a verified model/fixture. |
 | [Demucs](https://github.com/facebookresearch/demucs) | Defer | Generation/enhancement needs a reviewed tool, exact weights and hardware validation. |
 | [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) | Defer | Generation/enhancement needs a reviewed tool, exact weights and hardware validation. |

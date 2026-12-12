@@ -3,6 +3,7 @@ import { api, notify, projectPath, useResource, type Media } from './data';
 import { Button, Empty, ErrorState, Field, Loading } from './ui';
 import { useProductionAction } from './production-v10';
 import { AssetPicker, downloadJson, FinishingJobs, useCameras } from './v101-shared';
+import { PRESENTER_OPERATIONS, PresenterReport, PresenterStudio } from './presenter';
 
 const stills = /\.(png|jpe?g|webp)$/i;
 const video = /\.(mp4|mov|mkv|webm)$/i;
@@ -24,7 +25,7 @@ export function FinishingStudio({ slug, assets }: { slug: string; assets: Media[
   }
 
   return <div className="stack">
-    <div className="panel v101-tabs">{([['key', 'Green and blue screen'], ['camera', 'Camera library'], ['levels', 'Sound measurements']] as const)
+    <div className="panel v101-tabs">{([['key', 'Green and blue screen'], ['presenter', 'Presenter'], ['camera', 'Camera library'], ['levels', 'Sound measurements']] as const)
       .map(([id, label]) => <Button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</Button>)}</div>
     {action.error && <ErrorState message={action.error} />}
     <div className="production-layout">
@@ -95,7 +96,9 @@ export function FinishingStudio({ slug, assets }: { slug: string; assets: Media[
         <div><Button variant="primary" busy={action.busy === 'levels'} disabled={!!action.busy || !sound.source}
           onClick={() => queue('levels', sound)}>Measure sound</Button></div>
       </section>}
-      <FinishingJobs slug={slug} operations={tab === 'key' ? ['key-v101', 'composite-v101'] : [tab + '-v101']} />
+      {tab === 'presenter' && <PresenterStudio slug={slug} names={names} />}
+      <FinishingJobs slug={slug} operations={tab === 'key' ? ['key-v101', 'composite-v101'] : tab === 'presenter' ? PRESENTER_OPERATIONS : [tab + '-v101']}
+        extra={output => <PresenterReport slug={slug} output={output} />} />
     </div>
   </div>;
 }

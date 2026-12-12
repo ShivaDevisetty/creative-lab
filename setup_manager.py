@@ -123,6 +123,23 @@ def face_model(reviewer=None):
             "sha256":local_engines.PINS["face-sha256"],"source":local_engines.PINS["face-model"],"bytes":model.stat().st_size}
     if reviewer:Path(str(model)+".approval.json").write_text(json.dumps(record,indent=2),encoding="utf-8")
     return record
+def segment_model(reviewer=None):
+    """Download the pinned PP-HumanSeg presenter segmentation model (Apache-2.0, 6.2 MB, OpenCV Zoo f12e127) and verify its
+    hash before keeping it. The approval sidecar is written only for a named human reviewer."""
+    import urllib.request
+    import presenter
+    model=presenter.model();model.parent.mkdir(parents=True,exist_ok=True)
+    temp=model.with_suffix(".part")
+    with urllib.request.urlopen(presenter.PIN["url"],timeout=120) as response:temp.write_bytes(response.read(presenter.PIN["bytes"]+1))
+    if production.digest(temp)!=presenter.PIN["sha256"]:
+        temp.unlink();raise ValueError("The downloaded segmentation model does not match the pinned SHA-256")
+    temp.replace(model)
+    record={"approved":bool(reviewer),"license":presenter.PIN["license"],"version":presenter.PIN["version"],"reviewer":reviewer or "",
+            "sha256":presenter.PIN["sha256"],"source":presenter.PIN["url"],"bytes":model.stat().st_size,
+            "scope":"Presenter segmentation for footage you have the rights to edit; no identity animation",
+            "approved_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()) if reviewer else ""}
+    if reviewer:Path(str(model)+".approval.json").write_text(json.dumps(record,indent=2),encoding="utf-8")
+    return record
 def kokoro_model(reviewer=None):
     """Download the pinned Kokoro-82M revision (Apache-2.0, 327 MB weights plus English voices, about 340 MB) through the
     Kokoro environment, verify the weights' SHA-256 and record a named reviewer's approval."""
@@ -170,6 +187,7 @@ def main():
     s.add_parser("install-yt-dlp");s.add_parser("install-hyperframes");s.add_parser("install-kokoro");s.add_parser("engines")
     a=s.add_parser("whisper-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the MIT-licensed weights")
     a=s.add_parser("face-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the MIT-licensed YuNet model")
+    a=s.add_parser("segment-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the Apache-2.0 PP-HumanSeg model")
     a=s.add_parser("kokoro-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the Apache-2.0 Kokoro-82M weights")
     a=s.add_parser("embedding-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the Apache-2.0 nomic-embed-text v1.5 model")
     a=p.parse_args()
@@ -181,6 +199,7 @@ def main():
         elif a.cmd in ("install-yt-dlp","install-hyperframes","install-kokoro"):r=install_engine(a.cmd.removeprefix("install-"))
         elif a.cmd=="whisper-model":r=whisper_model(a.approve_as)
         elif a.cmd=="face-model":r=face_model(a.approve_as)
+        elif a.cmd=="segment-model":r=segment_model(a.approve_as)
         elif a.cmd=="kokoro-model":r=kokoro_model(a.approve_as)
         elif a.cmd=="embedding-model":r=embedding_model(a.approve_as)
         elif a.cmd=="engines":r=local_engines.status()

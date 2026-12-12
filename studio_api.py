@@ -30,6 +30,7 @@ import studio_doctor
 import studio_ollama
 import studio_documents
 import studio_film
+import presenter
 import studio_finishing
 import studio_orchestrator
 import studio_production_api
@@ -895,7 +896,7 @@ def create_app(database=None):
         old = queue().get(job)
         if old["status"] not in {"failed", "cancelled"}:
             raise ValueError("Only failed or cancelled jobs can be retried")
-        if old["spec"]["operation"] in studio_finishing.OPERATIONS:
+        if old["spec"]["operation"] in studio_finishing.OPERATIONS | presenter.OPERATIONS:
             project, params = old["project"], old["spec"]["params"]
 
             def verify():

@@ -3660,6 +3660,21 @@
       "archived": false,
       "upstream_revision": "a32f24407364c74c812b43c15926d638bee1e072",
       "verification": "Local runtime evidence: qwen3:4b held-out check (.local-runtime/evidence/writing-patterns-held-out.json)"
+    },
+    {
+      "name": "pphumanseg",
+      "url": "https://github.com/opencv/opencv_zoo",
+      "category": "Segmentation",
+      "decision": "IMPLEMENT",
+      "kind": "Runtime",
+      "note": "Presenter segmentation for text behind the presenter, transparent presenter layers and measured crops. CPU, about 4 ms per frame, 6.2 MB. Matte is 192x192 scaled to the frame, so fine hair and fast hands stay soft (docs/v10.1/presenter.md).",
+      "version": "PP-HumanSeg 2023mar",
+      "license": "Apache-2.0",
+      "reviewed_at": "2026-12-12",
+      "upstream_owner": "opencv",
+      "archived": false,
+      "upstream_revision": "f12e12798e8314f7c074a6656816c048dcc95b7a",
+      "verification": "docs/v10.1/presenter.md; .local-runtime/evidence/presenter-segmentation.json (local)"
     }
   ]
 }

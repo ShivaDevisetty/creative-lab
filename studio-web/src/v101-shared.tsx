@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { api, fileUrl, notify, projectPath, titleCase, useQueue, useResource } from './data';
 import { Button, Empty, ErrorState, Field, Loading } from './ui';
 import { useProductionAction } from './production-v10';
@@ -40,7 +40,7 @@ function LevelsResult({ slug, output }: { slug: string; output: string }) {
   </div>}</Loading>;
 }
 
-export function FinishingJobs({ slug, operations, title = 'Recent jobs' }: { slug: string; operations: string[]; title?: string }) {
+export function FinishingJobs({ slug, operations, title = 'Recent jobs', extra }: { slug: string; operations: string[]; title?: string; extra?: (output: string) => ReactNode }) {
   const rows = useQueue(store => store.jobs).filter(row => row.project === slug && operations.includes(row.spec.operation)).slice(0, 8);
   const action = useProductionAction();
   const [open, setOpen] = useState('');
@@ -66,6 +66,7 @@ export function FinishingJobs({ slug, operations, title = 'Recent jobs' }: { slu
             alt={(row.spec.operation === 'key-v101' ? 'Keyed still ' : 'Composite still ') + row.output} />
         : <video className={'v101-media ' + (row.output.endsWith('.webm') ? 'v101-alpha' : '')} src={fileUrl(slug, 'exports', row.output)}
             controls playsInline preload="metadata" aria-label={'Playback for ' + row.output} />)}
+      {row.status === 'done' && open === row.id && extra?.(row.output)}
     </div>)}
   </section>;
 }

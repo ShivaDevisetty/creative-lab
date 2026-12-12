@@ -21,7 +21,7 @@ Creative Lab is a local-first studio for assembling creative briefs, graphics, s
 | Production Planner | Save the exact requirement, measure local references, review eligible engines and queue actual variants. |
 | Preview Gallery | Play and compare variants, annotate time ranges, combine compatible elements and approve a full-resolution render. |
 | Animated Short Film | Plan timed shots, review references and continuity, export a prompt package, and assemble approved motion clips. |
-| Finishing Studio | Render keyed PNG and WebM, composite over an imported background, test 2D plate motion, and measure loudness and quiet intervals. |
+| Finishing Studio | Render keyed PNG and WebM, composite over an imported background, test 2D plate motion, and measure loudness and quiet intervals. Without a green screen, segment the presenter (PP-HumanSeg, CPU) to render a transparent presenter layer, put text behind the presenter, and cut measured full, medium, close-up and custom crops with eased transitions ([guide](docs/v10.1/presenter.md)). |
 | Story Audit | Import comparable local analytics, inspect transcript evidence, and save script revisions. |
 | Image and Logo | Compose text, shapes and image layers. Resize assets, create geometric logo starters, and export SVG or raster files. |
 | Auto Video Editor (preview) | Transcribe talking-head footage locally, review suggested retake, filler and pause cuts with evidence, add word-by-word captions, apply personal editing styles measured from your own references, add keyword zooms, HyperFrames headings and cards with sound cues, and export an approved, loudness-mastered vertical MP4. [Guide](docs/auto-editor.md) |
@@ -66,6 +66,7 @@ Every cut and every automatic decision is a proposal that you review, and the fi
 .\.venv\Scripts\python.exe setup_manager.py embedding-model --approve-as "Your Name"  # optional B-roll by meaning (nomic-embed-text, Apache-2.0)
 .\.venv\Scripts\python.exe setup_manager.py install-kokoro             # optional narration (Python 3.10-3.13 base)
 .\.venv\Scripts\python.exe setup_manager.py kokoro-model --approve-as "Your Name"  # Kokoro-82M weights, Apache-2.0
+.\.venv\Scripts\python.exe setup_manager.py segment-model --approve-as "Your Name"  # PP-HumanSeg presenter matte, Apache-2.0, 6.2 MB
 $env:STUDIO_LOCAL_INFERENCE = '1'                                          # optional Qwen/Gemma proposals via local Ollama
 .\.venv\Scripts\python.exe studio_doctor.py --providers
 ```

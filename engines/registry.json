@@ -602,6 +602,18 @@
       "automatic_install": false
     },
     {
+      "id": "pphumanseg",
+      "name": "PP-HumanSeg (OpenCV Zoo)",
+      "category": "segmentation",
+      "upstream": "https://github.com/opencv/opencv_zoo/tree/f12e12798e8314f7c074a6656816c048dcc95b7a/models/human_segmentation_pphumanseg",
+      "status": "verified",
+      "license_status": "reviewed: Apache-2.0 (model and OpenCV Zoo code); runs with onnxruntime (MIT)",
+      "version": "human_segmentation_pphumanseg_2023mar.onnx sha256 552d8a98...ddf24",
+      "automatic_install": false,
+      "mode": "local optional, Faster Whisper environment, CPU",
+      "note": "Presenter segmentation for text behind the presenter, transparent presenter layers and measured crops. CPU, about 4 ms per frame, 6.2 MB. Matte is 192x192 scaled to the frame, so fine hair and fast hands stay soft (docs/v10.1/presenter.md). Install with setup_manager.py segment-model --approve-as."
+    },
+    {
       "id": "rembg",
       "name": "rembg",
       "category": "enhancement",
