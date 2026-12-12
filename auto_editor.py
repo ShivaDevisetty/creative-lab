@@ -141,6 +141,7 @@ class Broll(studio_documents.Document):
     reason: str = Field(default="", max_length=300)
     fit: Literal["cover", "contain"] = "cover"
     layout: Literal["full", "split"] = "full"  # split: the asset fills one half, the presenter the other
+    transition: Literal["cut", "slide"] = "cut"  # slide: the asset slides in from its edge and the presenter half glides into place
 
 
 class Request(studio_documents.Document):

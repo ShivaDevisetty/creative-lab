@@ -435,6 +435,19 @@
         "studio-web/e2e/auto-editor.spec.ts"
       ],
       "result": "Auto Video Editor 'Find the presenter' runs PP-HumanSeg over the whole footage (navy 14.2 s, wikimania 17.2 s) and saves a matte plus a per-frame 12x12 coverage grid. Placement keeps graphics clear of the matte (body and hands) inside each graphic's window: navy 16:9 counter moved to 14%/2% and shrunk to 70%, kinetic text to 4%/2% at 60%, both clear in frame review; wikimania (presenter fills the frame) keeps the least-overlap spot and reports it. 'Behind the presenter' graphics are composited under the matte cut for cut: a 9:16 'YOKOSUKA' title stayed behind both speakers across a jump cut. Stamp, click (cursor press with ripple) and map (route drawn between dropping pins, grid or project image) are HyperFrames CSS components, 14-17 s renders, escaped text, no scripts. Unit tests cover matte avoidance, the behind timeline across a cut and the missing-matte error; the browser test runs 'Find the presenter'."
+    },
+    "SLIDE": {
+      "implementation": [
+        "execution.py",
+        "auto_motion.py",
+        "auto_editor.py",
+        "studio_api.py",
+        "studio-web/src/auto-assist.tsx"
+      ],
+      "tests": [
+        "tests/test_auto_motion.py"
+      ],
+      "result": "Timeline overlays and split windows take a slide time; FFmpeg overlay y is driven by a smoothstep expression in t, so preview and export match. A unit render measures the band at the halfway position (60 px of 120) and the B-roll entering from below at 1.5 s and 2.5 s, cut positions at 2 s, and untouched frames outside. On licensed navy footage, a 9:16 split with a chart slid in over 0.4 s and out before 11.1 s, as shown in frames at 9.45 to 10.9 s."
     }
   },
   "items": [
@@ -1079,15 +1092,16 @@
     },
     {
       "id": "T12",
-      "status": "partial",
-      "implemented": "Split-screen layout on any B-roll placement, editable in the placement list, rendered identically in preview and export: presenter half cropped around the tracked face, asset half under the captions, timed to the spoken words.",
+      "status": "verified",
+      "implemented": "Split-screen layout on any B-roll placement, with a cut or an eased slide transition (the asset slides in from its edge while the presenter half glides into place), editable in the placement list, rendered identically in preview and export: presenter half cropped around the tracked face, asset half under the captions, timed to the spoken words.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
         "EDIT",
-        "SPLIT"
+        "SPLIT",
+        "SLIDE"
       ],
       "remaining": [
-        "Animated split transitions (slide or wipe) and more than two panels are open."
+        "Wipes and more than two panels are not built."
       ]
     },
     {

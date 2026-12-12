@@ -4,7 +4,7 @@ V10.1 Preview 1 starts from GitHub `main` at `8e9e84b`, the verified V10.0 Previ
 
 | Verified | Partial | Blocked | Unimplemented | Total |
 | ---: | ---: | ---: | ---: | ---: |
-| 32 | 127 | 7 | 4 | 170 |
+| 33 | 126 | 7 | 4 | 170 |
 
 The [machine-readable ledger](capabilities.json) gives every numbered item an implementation scope, evidence references and remaining acceptance work. Blocked items also name the required engine, weight or approval. See [verification](verification.md) and the [source review](source-review.md).
 
@@ -80,7 +80,7 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | T09 | verified | Counters from start to end with eased stepping, decimals, prefix, suffix, label and locale grouping (en-US, en-GB, de-DE, es-ES, fr-FR, hi-IN lakh, ja-JP), tied to a transcript word and rendered on real footage. | — |
 | T10 | verified | Orbit, phone mockup, calendar, battery, before/after wipe, bar chart, waves and an animated map (route drawn between up to six dropping pins over a grid or a project image), layered as transparent HyperFrames renders; every frame renders independently of worker order. | — |
 | T11 | verified | Presenter segmentation without a green screen (PP-HumanSeg, Apache-2.0, CPU): temporally stabilised matte, transparent presenter layer plus saved lossless matte, text (any HyperFrames text component) rendered behind the presenter in the Presenter tool and in Auto Video Editor exports (cut for cut), timed rectangle corrections, per-frame reports; measured on licensed interviews and covered by browser tests. | Mattes are 192x192 scaled up, so hair and fast hands stay soft; corrections are rectangles, not brushes. |
-| T12 | partial | Split-screen layout on any B-roll placement, editable in the placement list, rendered identically in preview and export: presenter half cropped around the tracked face, asset half under the captions, timed to the spoken words. | Animated split transitions (slide or wipe) and more than two panels are open. |
+| T12 | verified | Split-screen layout on any B-roll placement, with a cut or an eased slide transition (the asset slides in from its edge while the presenter half glides into place), editable in the placement list, rendered identically in preview and export: presenter half cropped around the tracked face, asset half under the captions, timed to the spoken words. | Wipes and more than two panels are not built. |
 | T13 | partial | Keyword cards, zooms, cues and the twelve graphic components are placed at measured, remapped word times and follow the speech through cuts (a cut start word moves to the next spoken word, with a note); each graphic's entrance gets a pop cue within the shared spacing and cap. | Multi-component scenes are authored one graphic at a time. |
 | T14 | partial | Existing media sequencing, trims, caption and audio tracks remain functional. | Overlapping video tracks, effects, interchange, full undo/redo and track controls are open. |
 

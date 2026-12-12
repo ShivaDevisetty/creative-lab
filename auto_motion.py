@@ -81,7 +81,7 @@ def windows(edit, kept, total, after=0):
         end = min(total, max(covered[-1]["end"], start + 1.5), start + 5)
         if end - start >= .5:
             rows.append({"file": b.file, "start": round(start, 3), "end": round(end, 3), "seconds": round(end - start, 3),
-                         "fit": b.fit, "layout": b.layout, "first": b.first, "last": b.last, "reason": f'B-roll {b.file} over "{" ".join(w["word"].strip() for w in covered)[:80]}" '
+                         "fit": b.fit, "layout": b.layout, "transition": b.transition, "first": b.first, "last": b.last, "reason": f'B-roll {b.file} over "{" ".join(w["word"].strip() for w in covered)[:80]}" '
                                                  f'at {start:.2f}s (source {b.first}-{b.last}): {b.reason}'})
     return rows
 
@@ -191,6 +191,9 @@ def place(edit, graphic, face, body=None):
                 return [left, round(top, 3), sw, sh], f"moved to {left:.0%}, {top:.0%}{size} to keep clear of the presenter's body and hands"
         return best[0], f"least overlap with the presenter at {best[0][0]:.0%}, {best[0][1]:.0%} ({best[1]:.0%} of the box)"
     return [x, y, w, h], "no clear place; overlaps " + " and ".join(hits(y))
+
+
+SLIDE = .4  # seconds for a B-roll or split-screen slide in and out
 
 
 def events(edit, analysis, result, tracking=None, camera=None, matte=None):
@@ -349,7 +352,7 @@ def layout(edit, plan):
         half = h // 2 // 2 * 2
         overlays.append({"file": row["file"], "x": 0, "y": (h - half if row.get("presenter") == "top" else 0) if split else 0, "width": w,
                          "height": half if split else h, "offset": row["start"], "duration": max(.2, row["seconds"]), "opacity": 1,
-                         "fit": row["fit"]})
+                         "fit": row["fit"], **({"slide": SLIDE} if row.get("transition") == "slide" else {})})
     zoom = {"anchor_x": m.anchor_x, "anchor_y": m.anchor_y, "events": plan["zooms"]} if plan["zooms"] else None
     return unique, overlays, tracks, zoom
 
@@ -405,7 +408,8 @@ def apply(project, edit, analysis, result, built):
                      "audio": [row for row in tracks if row["file"] not in names]}
     if zoom:
         built["zoom"] = zoom
-    splits = [{"start": row["start"], "end": row["end"], "face_y": row["face_y"], "presenter": row["presenter"]}
+    splits = [{"start": row["start"], "end": row["end"], "face_y": row["face_y"], "presenter": row["presenter"],
+               **({"slide": SLIDE} if row.get("transition") == "slide" else {})}
               for row in plan["broll"] if row.get("layout") == "split"]
     if splits:
         built["splits"] = splits

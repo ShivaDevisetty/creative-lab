@@ -362,7 +362,7 @@ class MixTests(unittest.TestCase):
 
 @unittest.skipUnless(FFMPEG, "FFmpeg and ffprobe required")
 class SplitTests(unittest.TestCase):
-    def test_split_moves_the_presenter_band_into_its_half_only_inside_the_window(self):
+    def render(self, slide=0):
         root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         (root / "projects").mkdir()
         shutil.copytree(studio.ROOT / "templates", root / "templates")
@@ -375,8 +375,9 @@ class SplitTests(unittest.TestCase):
         execution.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "color=green:s=200x200", "-frames:v", "1", str(source / "still.png")])
         timeline = studio_api.Timeline.model_validate({
             "width": 320, "height": 240, "fps": 30, "clips": [{"file": "talk.mp4", "start": 0, "duration": 4}],
-            "splits": [{"start": 1, "end": 3, "face_y": .75, "presenter": "top"}],
-            "overlays": [{"file": "still.png", "x": 0, "y": 120, "width": 320, "height": 120, "offset": 1, "duration": 2, "fit": "cover"}]}).model_dump()
+            "splits": [{"start": 1, "end": 3, "face_y": .75, "presenter": "top", "slide": slide}],
+            "overlays": [{"file": "still.png", "x": 0, "y": 120, "width": 320, "height": 120, "offset": 1, "duration": 2, "fit": "cover",
+                          "slide": slide}]}).model_dump()
         execution.timeline("split", timeline, "split.mp4")
         size = 320 * 240 * 3
 
@@ -384,8 +385,20 @@ class SplitTests(unittest.TestCase):
             raw = frame(exports / "split.mp4", at, size)
             r, g, b = raw[(y * 320 + 160) * 3:(y * 320 + 160) * 3 + 3]
             return max((r, "red"), (g, "green"), (b, "blue"))[1]
+        return colour
+
+    def test_split_moves_the_presenter_band_into_its_half_only_inside_the_window(self):
+        colour = self.render()
         self.assertEqual((colour(.5, 60), colour(.5, 180)), ("red", "blue"))
         self.assertEqual((colour(2, 60), colour(2, 180)), ("blue", "green"))
+        self.assertEqual((colour(3.5, 60), colour(3.5, 180)), ("red", "blue"))
+
+    def test_slide_glides_the_band_up_and_the_broll_in_from_below_and_back(self):
+        colour = self.render(slide=1)
+        # halfway through the 1 s slide in: the band has risen from 120 to 60 and the B-roll from 240 to 180
+        self.assertEqual([colour(1.5, y) for y in (30, 100, 150, 215)], ["red", "blue", "blue", "green"])
+        self.assertEqual((colour(2, 60), colour(2, 180)), ("blue", "green"))
+        self.assertEqual([colour(2.5, y) for y in (30, 100, 150, 215)], ["red", "blue", "blue", "green"])
         self.assertEqual((colour(3.5, 60), colour(3.5, 180)), ("red", "blue"))
 
     def test_split_layout_places_broll_on_the_caption_side(self):
@@ -394,5 +407,9 @@ class SplitTests(unittest.TestCase):
         plan = am.events(edit, {"words": words_}, {"removed_words": [], "keeps": [(0, 6)], "output_seconds": 6})
         row = plan["broll"][0]
         self.assertEqual(row["presenter"], "top")  # captions are lower, so the presenter goes on top
+        self.assertNotIn("slide", am.layout(edit, plan)[1][0])
+        edit.broll[0].transition = "slide"
+        plan = am.events(edit, {"words": words_}, {"removed_words": [], "keeps": [(0, 6)], "output_seconds": 6})
+        self.assertEqual(am.layout(edit, plan)[1][0]["slide"], am.SLIDE)
         overlay = next(o for o in am.layout(edit, plan)[1] if o["file"] == "ship.jpg")
         self.assertEqual((overlay["y"], overlay["height"]), (edit.settings.height - edit.settings.height // 4 * 2, edit.settings.height // 4 * 2))

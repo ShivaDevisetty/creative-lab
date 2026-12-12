@@ -60,6 +60,12 @@ def follow(path):
     return (f":x='max(0,min(iw-ow,({axis(1)})*iw-ow/2))':y='max(0,min(ih-oh,({axis(2)})*ih-oh/2))'")
 
 
+def ease(a, b, seconds):
+    """FFmpeg expression in t: 0 at a, smoothstep to 1 after `seconds`, back to 0 at b."""
+    p = f"clip(min((t-{a:.3f})/{seconds:.3f},({b:.3f}-t)/{seconds:.3f}),0,1)"
+    return f"({p})*({p})*(3-2*({p}))"
+
+
 def display_size(path):
     """Width and height after FFmpeg applies rotation metadata (as decoders and the presenter matte see the picture)."""
     s = next(r for r in probe(path)["streams"] if r.get("codec_type") == "video")
@@ -231,6 +237,10 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
             if fit is None:
                 raise ValueError("Invalid overlay fit")
             filters.append(f"[{index}:v]{fit},colorchannelmixer=aa={alpha},setpts=PTS-STARTPTS+{begin}/TB[layer{index}]")
+            slide = min(number(overlay.get("slide", 0), 0, 2), seconds / 2)
+            if slide:  # from the nearer top or bottom edge, eased in and out
+                away = -height - y if y + height / 2 < h / 2 else h - y
+                y = f"'{y}+({away})*(1-{ease(begin, begin + seconds, slide)})'"
             filters.append(f"{video}[layer{index}]overlay={x}:{y}:enable='between(t,{begin},{begin+seconds})'[with{index}]")
             return f"[with{index}]"
 
@@ -277,7 +287,9 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
                 raise ValueError("Invalid split-screen window")
             filters.append(f"{video}split=2[splitbase{k}][splitcopy{k}]")
             filters.append(f"[splitcopy{k}]crop={w}:{half}:0:{top}[splitband{k}]")
-            filters.append(f"[splitbase{k}][splitband{k}]overlay=0:{to}:enable='between(t,{a},{b})'[split{k}]")
+            slide = min(number(split.get("slide", 0), 0, 2), (b - a) / 2)
+            y = f"'{top}+({to - top})*{ease(a, b, slide)}'" if slide else to  # glides from where the presenter is
+            filters.append(f"[splitbase{k}][splitband{k}]overlay=0:{y}:enable='between(t,{a},{b})'[split{k}]")
             video = f"[split{k}]"
         for overlay in overlays:
             if not overlay.get("behind"):

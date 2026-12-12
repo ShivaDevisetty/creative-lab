@@ -96,6 +96,7 @@ class Overlay(Model):
     opacity: float = Field(default=1, ge=0, le=1)
     fit: Literal["cover", "contain"] | None = None
     behind: bool = False  # drawn behind the presenter through the clips' presenter matte
+    slide: float = Field(default=0, ge=0, le=2)  # seconds to slide in from the nearer top or bottom edge and back out
 
 
 class Track(Model):
@@ -167,6 +168,7 @@ class Split(Model):
     start: float = Field(ge=0, le=600)
     end: float = Field(gt=0, le=600)
     face_y: float = Field(default=.4, ge=0, le=1)
+    slide: float = Field(default=0, ge=0, le=2)  # seconds for the presenter band to glide into its half and back
     presenter: Literal["top", "bottom"] = "top"
 
 
