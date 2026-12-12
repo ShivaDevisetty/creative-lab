@@ -548,7 +548,8 @@ def direct(project, edit, analysis, removed, keeps=None):
 
 class Op(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action: Literal["cut", "restore", "emphasize", "unemphasize", "remove_broll", "caption_position", "heading", "unsupported"]
+    action: Literal["cut", "restore", "emphasize", "unemphasize", "remove_broll", "caption_position", "heading", "unsupported",
+                    "remove_graphic", "move_graphic", "resize_graphic"]
     first: int
     last: int
     value: str = Field(max_length=80)
@@ -738,15 +739,51 @@ def same_words(span, row, words):
     return []
 
 
-def region_rules(instruction, region, row, edit):
-    """A marked region says what “this” is: the captions it covers, or the B-roll showing over the target sentence.
-    Returns (ops, what the region covers)."""
+GRAPHIC_PLACES = {"upper": {"up", "higher", "top", "upper"}, "lower": {"down", "lower", "bottom"}, "middle": {"middle", "centre", "center"}}
+
+
+def graphic_rules(said, region, at, graphics, edit):
+    """The graphic on screen at `at` (output seconds) whose placed box the region overlaps → remove, move or resize it."""
+    x, y, w, h = region
+    hit = [g for g in graphics if g["start"] - .05 <= at <= g["start"] + g["seconds"] + .05
+           and x < g["box"][0] + g["box"][2] and g["box"][0] < x + w and y < g["box"][1] + g["box"][3] and g["box"][1] < y + h]
+    if not hit:
+        return [], None
+    g = max(hit, key=lambda g: g["start"])  # the most recent one is drawn on top
+    gx, gy, gw, gh = g["box"]
+    kind = "graphic " + g["component"]["kind"]
+    if said & (CUT_WORDS | {"hide", "wrong", "get"}):
+        return [Op(action="remove_graphic", first=g["index"], last=g["index"], value=kind)], kind
+    grow = .75 if said & {"smaller", "shrink", "tiny", "less", "small"} else 1.25 if said & {"bigger", "larger", "grow", "big", "large"} else 0
+    if grow:
+        nw, nh = min(1, max(.05, gw * grow)), min(1, max(.05, gh * grow))
+        nx, ny = min(1 - nw, max(0, gx + (gw - nw) / 2)), min(1 - nh, max(0, gy + (gh - nh) / 2))
+        return [Op(action="resize_graphic", first=g["index"], last=g["index"],
+                   value=f"{'smaller' if grow < 1 else 'larger'}:{nx:.3f},{ny:.3f},{nw:.3f},{nh:.3f}")], kind
+    if said & ({"move", "put", "place", "shift"} | set().union(*GRAPHIC_PLACES.values())):
+        place = next((p for p, words in GRAPHIC_PLACES.items() if said & words), "upper" if gy + gh / 2 > .5 else "lower")
+        band = auto_motion.caption_band(edit)
+        ny = {"upper": .06, "middle": (1 - gh) / 2,
+              "lower": max(0., (band[0] if band and band[0] > .5 else .95) - gh - .02)}[place]
+        return [Op(action="move_graphic", first=g["index"], last=g["index"], value=f"{place}:{gx:.3f},{ny:.3f},{gw:.3f},{gh:.3f}")], kind
+    return [], kind
+
+
+def region_rules(instruction, region, row, edit, at=None, graphics=()):
+    """A marked region says what “this” is: a graphic on screen under it, the captions it covers, or the B-roll showing
+    over the target sentence. Returns (ops, what the region covers)."""
     if not region:
         return [], None
     said = set(re.findall(r"[a-z]+", instruction.lower()))
     top, bottom = region[1], region[1] + region[3]
     band = auto_motion.caption_band(edit)
     covers = []
+    if at is not None and not said & {"caption", "captions", "subtitle", "subtitles", "sentence", "word", "words"}:
+        ops, kind = graphic_rules(said, region, at, graphics, edit)
+        if ops:
+            return ops, [kind]
+        if kind:
+            covers.append(kind)
     if band and top < band[1] and bottom > band[0]:
         covers.append("captions")
     shown = [b for b in edit.broll if b.first <= row["last"] and b.last >= row["first"]]
@@ -767,7 +804,7 @@ def region_rules(instruction, region, row, edit):
 def revise(project, edit, analysis, result, at, instruction, timeline="edit", quote="", region=None):
     """A request tied to a moment (output or source time) or a quoted sentence → validated operations limited to that
     sentence and its neighbours; a cut is limited to the target sentence itself. A marked region resolves what “this”
-    refers to (captions or B-roll) before the wording is read."""
+    refers to (a graphic, the captions or B-roll) before the wording is read."""
     row, middle = target(analysis, result, at, timeline, quote)
     rows = sentence_rows(analysis["words"])
     near_rows = rows[max(0, row["n"] - 1):row["n"] + 2]
@@ -778,7 +815,8 @@ def revise(project, edit, analysis, result, at, instruction, timeline="edit", qu
     where = f"at {at:.2f} s in the {'edit' if timeline == 'edit' else 'original footage'}" if not quote else f"at the sentence “{row['text'][:80]}”"
     plan, covers, models, notes = [], None, set(), []
     for part in request_parts(instruction):
-        marked, seen = region_rules(part, region, row, edit)
+        marked, seen = region_rules(part, region, row, edit, at if timeline == "edit" and not quote else None,
+                                    result.get("motion", {}).get("graphics", []))
         covers = covers or seen
         fixed = marked or revision_rules(part, row)
         if fixed:
@@ -810,7 +848,7 @@ def revise(project, edit, analysis, result, at, instruction, timeline="edit", qu
             continue
         first, last = min(op.first, op.last), max(op.first, op.last)
         span = [i for i in sorted(index) if first <= i <= last]
-        if op.action not in {"caption_position", "heading", "unsupported"}:
+        if op.action not in {"caption_position", "heading", "unsupported", "remove_graphic", "move_graphic", "resize_graphic"}:
             if not span:
                 rejected.append(f"{op.action} #{op.first}-#{op.last}: those words are not in or next to the target sentence")
                 continue
@@ -857,6 +895,16 @@ def revise(project, edit, analysis, result, at, instruction, timeline="edit", qu
         elif op.action == "heading" and op.value.strip() and not auto_motion.hook_check(op.value, analysis["words"]):
             proposal.motion.heading = op.value.strip()
             applied.append(f"Heading “{op.value.strip()}”")
+        elif op.action in ("remove_graphic", "move_graphic", "resize_graphic") and op.first < len(proposal.motion.graphics):
+            graphic = proposal.motion.graphics[op.first]
+            if op.action == "remove_graphic":
+                proposal.motion.graphics = [g for k, g in enumerate(proposal.motion.graphics) if k != op.first]
+                applied.append(f"Removed {graphic.component.kind} graphic")
+            else:
+                how, box = op.value.split(":")
+                graphic.box = [float(v) for v in box.split(",")]
+                applied.append(f"{'Moved' if op.action == 'move_graphic' else 'Made'} {graphic.component.kind} graphic "
+                               + (f"to the {how} part of the frame" if op.action == "move_graphic" else how))
         elif op.action == "unsupported":
             rejected.append(f"Not supported yet: {op.value or instruction}")
         else:

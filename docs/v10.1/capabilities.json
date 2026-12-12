@@ -461,6 +461,16 @@
         "tests/eval_beats.py"
       ],
       "result": "Pure-Python beat tracker over an FFmpeg decode with pulse confidence. Synthetic beds: 10/10 tempos, mean F 0.994; noise, held chord and speech 0-0.26 confidence (no snap at 0.35). Licensed Kevin MacLeod excerpts (CC BY 4.0, catalogue tempos): development 8/16 exact, 12/16 within an octave; held-out (scored once, frozen) 10/14 exact, 12/14 within an octave, 8/8 snapped tracks within an octave. Beat sync moves cuts up to 0.3 s inside their pause (never clipping or restoring words) and starts effects on the beat (0.25 s early to 0.1 s late). Navy with Delay Rock (112 BPM, 0.67): cuts from 161-201 ms off to 3, 6, 0 and 135 ms; graphic on the beat; no clipped words; aligned cuts confirmed at 10.167 s and 17.7 s in the render."
+    },
+    "REGION": {
+      "implementation": [
+        "auto_ai.py",
+        "auto_motion.py"
+      ],
+      "tests": [
+        "tests/test_auto_assist.py"
+      ],
+      "result": "Region marks resolve graphics (by the plan's placed box at that moment), captions and B-roll by rules. On licensed navy footage (9:16), four marked requests (move a counter down, make it smaller, move the captions away, remove the chart B-roll) applied without the model, were saved as revisions and rendered; before and after frames at 16.2 s and 10.2 s show each change, with no words cut."
     }
   },
   "items": [
@@ -2088,18 +2098,17 @@
     },
     {
       "id": "P38",
-      "status": "partial",
-      "implemented": "Synchronized playback, time-range annotations, keyframe snapshots, region marks on a frame, sentence- or timestamp-specific revisions, history, undo, redo, rollback and revision comparison.",
+      "status": "verified",
+      "implemented": "Synchronized playback, time-range annotations, keyframe snapshots, region marks on a frame (graphics, captions and B-roll), sentence- or timestamp-specific revisions, history, undo, redo, rollback and revision comparison, verified on real footage with rendered before and after frames.",
       "source": "V10.1 brief crosswalk to original V10 packages",
       "evidence": [
         "PLAN",
         "ASSIST",
         "REAL",
-        "REVISE"
+        "REVISE",
+        "REGION"
       ],
-      "remaining": [
-        "Region marks are verified by unit tests, not on real footage."
-      ]
+      "remaining": []
     },
     {
       "id": "P39",
@@ -2542,15 +2551,16 @@
     {
       "id": "AE10",
       "status": "partial",
-      "implemented": "Keyframe snapshots of the whole edit or around a moment; region marks on a snapshot (B-roll and captions); revisions by edit time, original time or quoted words that never change another sentence; free wording split into parts resolved by code, then one checked model intent; history, undo, redo, rollback and per-sentence comparison. 22 of 22 real-footage revisions pass after the redesign.",
+      "implemented": "Keyframe snapshots of the whole edit or around a moment; region marks on a snapshot (graphics, B-roll and captions) verified on real footage; revisions by edit time, original time or quoted words that never change another sentence; free wording split into parts resolved by code, then one checked model intent; history, undo, redo, rollback and per-sentence comparison. 22 of 22 real-footage revisions pass after the redesign.",
       "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
       "evidence": [
         "ASSIST",
         "REAL",
-        "REVISE"
+        "REVISE",
+        "REGION"
       ],
       "remaining": [
-        "Free-form held-out wording: 3 of 8 correct and 5 refused (unknown verbs); region marks are verified by unit tests only."
+        "Free-form held-out wording: 3 of 8 correct and 5 refused (unknown verbs)."
       ]
     },
     {

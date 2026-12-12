@@ -4,7 +4,7 @@ V10.1 Preview 1 starts from GitHub `main` at `8e9e84b`, the verified V10.0 Previ
 
 | Verified | Partial | Blocked | Unimplemented | Total |
 | ---: | ---: | ---: | ---: | ---: |
-| 36 | 123 | 7 | 4 | 170 |
+| 37 | 122 | 7 | 4 | 170 |
 
 The [machine-readable ledger](capabilities.json) gives every numbered item an implementation scope, evidence references and remaining acceptance work. Blocked items also name the required engine, weight or approval. See [verification](verification.md) and the [source review](source-review.md).
 
@@ -158,7 +158,7 @@ New IDs from the [consolidated plan](auto-editor-plan.md). See the [Auto Video E
 | AE07 | verified | Settings from an approved edit are saved to a style only on request, with a note and a diff. One style learned from two projects in turn and a third project reused both lessons, while earlier projects kept the revision they used. | — |
 | AE08 | partial | Described project images, videos and authorized page screenshots are matched to transcript phrases by hybrid retrieval: local nomic-embed-text v1.5 similarity between each phrase (with its neighbouring phrases as context) and the asset's description, tags and meaningful file name, its lift over the asset's typical similarity in the video, its margin over the next-best asset, and shared distinctive words. Embeddings are cached per project. Each placement shows its confidence, evidence and up to three alternatives you can swap in; uncertain matches are listed for review, never inserted; video assets must outlast the words they cover. Keyword-only matching stays available. | Measured below target: on the held-out clips, 2 of 4 placements were correct and 2 of 7 expected matches were found (4 of 7 including the review list). Gemma's one-sentence descriptions omit what a speaker would talk about (chocolates without Valentine's Day); an aligned image-text embedding model would need your approval. |
 | AE09 | verified | YuNet presenter tracking with track linking, gap bridging, multiple-face handling and a manual subject point drives a smoothed, speed-limited follow crop with cuts at shot changes, and zooms up to 1.3x centred on the presenter during their own words. On four real clips the camera moved 0-0.55% of the frame per sample against 0.59-1.4% in the raw detections, a face stayed in the middle half of a 9:16 crop in 100 of 101 samples (3 of 101 centred), and preview and export frames matched. | — |
-| AE10 | partial | Keyframe snapshots of the whole edit or around a moment; region marks on a snapshot (B-roll and captions); revisions by edit time, original time or quoted words that never change another sentence; free wording split into parts resolved by code, then one checked model intent; history, undo, redo, rollback and per-sentence comparison. 22 of 22 real-footage revisions pass after the redesign. | Free-form held-out wording: 3 of 8 correct and 5 refused (unknown verbs); region marks are verified by unit tests only. |
+| AE10 | partial | Keyframe snapshots of the whole edit or around a moment; region marks on a snapshot (graphics, B-roll and captions) verified on real footage; revisions by edit time, original time or quoted words that never change another sentence; free wording split into parts resolved by code, then one checked model intent; history, undo, redo, rollback and per-sentence comparison. 22 of 22 real-footage revisions pass after the redesign. | Free-form held-out wording: 3 of 8 correct and 5 refused (unknown verbs). |
 | AE11 | partial | The opening sentence, or a local Qwen rewrite, becomes the heading only if every content word and number appears in the transcript. Three Qwen runs were accepted; added numbers and claims are rejected. | The guard checks vocabulary, not meaning; you still review the heading. |
 
 ## Original V10 package crosswalk
@@ -202,7 +202,7 @@ New IDs from the [consolidated plan](auto-editor-plan.md). See the [Auto Video E
 | P35 | partial | Existing social layout, aspect and feed tools retained. | Current channel policies and full asset variants remain open. |
 | P36 | verified | Existing actual media variations and comparable output regression. | — |
 | P37 | verified | Real configurable rendered previews and playable media regression. | — |
-| P38 | partial | Synchronized playback, time-range annotations, keyframe snapshots, region marks on a frame, sentence- or timestamp-specific revisions, history, undo, redo, rollback and revision comparison. | Region marks are verified by unit tests, not on real footage. |
+| P38 | verified | Synchronized playback, time-range annotations, keyframe snapshots, region marks on a frame (graphics, captions and B-roll), sentence- or timestamp-specific revisions, history, undo, redo, rollback and revision comparison, verified on real footage with rendered before and after frames. | — |
 | P39 | verified | Compatible look, audio, video and caption combination and rerender regression. | — |
 | P40 | partial | Current project packages and skill prompts preserved. | Cross-project pipeline presets and exchange are open. |
 | P41 | partial | Existing prompt registry and revisioned film handoff. | Standalone prompt revisioning and generic execution remain open. |

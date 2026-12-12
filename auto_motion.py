@@ -244,7 +244,7 @@ def events(edit, analysis, result, tracking=None, camera=None, matte=None):
                    "unsupported_words": hook_check(m.heading, analysis["words"])}
         sounds.append({"kind": "impact", "at": .05, "reason": "Opening heading"})
     graphics, warnings = [], []
-    for g in m.graphics:
+    for number, g in enumerate(m.graphics):
         w = next((k for k in kept if k["i"] >= g.first), None)
         if not w or source.get(g.first) is None or w["start"] >= total - .3:
             warnings.append(f"Graphic {g.component.kind} at word {g.first} is after the end of the edit")
@@ -254,7 +254,7 @@ def events(edit, analysis, result, tracking=None, camera=None, matte=None):
             if tracking else None
         body = presenter_cells(matte, source[w["i"]]["start"], source[w["i"]]["start"] + seconds, edit, camera) if matte else None
         box, note = place(edit, g, (spot["anchor_x"], spot["anchor_y"]) if spot else None, body)
-        graphics.append({"component": g.component.model_dump(), "start": w["start"], "seconds": seconds, "box": box, "behind": g.behind,
+        graphics.append({"index": number, "component": g.component.model_dump(), "start": w["start"], "seconds": seconds, "box": box, "behind": g.behind,
                          "reason": f'{g.component.kind} on "{text(w)}" at {w["start"]:.2f}s (source {source[w["i"]]["start"]:.2f}s)'
                                    + ("" if w["i"] == g.first else f"; word {g.first} was cut, so it starts on the next spoken word") + "; " + note})
     sounds += [{"kind": "pop", "at": row["start"], "reason": f'Graphic {row["component"]["kind"]} at {row["start"]:.2f}s'}

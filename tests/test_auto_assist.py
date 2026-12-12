@@ -260,6 +260,28 @@ class ModelDecisionTests(unittest.TestCase):
             cut = auto_ai.revise("p", with_broll, self.analysis, result, 4.0, "Remove this")
         self.assertEqual(len(ae.Edit.model_validate(cut["edit"]).manual_cuts), 1)
 
+    def test_a_marked_region_over_a_graphic_removes_moves_or_resizes_that_graphic(self):
+        counter = {"component": {"kind": "counter", "end": 3}, "first": 9}
+        edit = self.edit.model_copy(update={"motion": ae.Motion(graphics=[counter, {"component": {"kind": "stamp", "text": "OK"}, "first": 2}])})
+        result = ae.plan(self.analysis["words"], 10, [], [], edit)
+        # as placed by the plan: the counter (graphic 0) is on screen from 4 s in the lower middle
+        result["motion"] = {"graphics": [{"index": 0, "component": {"kind": "counter"}, "start": 4.0, "seconds": 2.5, "box": [.15, .55, .7, .2]},
+                                         {"index": 1, "component": {"kind": "stamp"}, "start": 1.0, "seconds": 2.0, "box": [.2, .1, .6, .2]}]}
+        mark = [.3, .6, .3, .1]
+        never = patch.object(auto_ai, "ask", side_effect=AssertionError("the model is not needed"))
+        with never:
+            removed = auto_ai.revise("p", edit, self.analysis, result, 4.5, "Remove this", region=mark)
+            moved = auto_ai.revise("p", edit, self.analysis, result, 4.5, "Move this", region=mark)
+            smaller = auto_ai.revise("p", edit, self.analysis, result, 4.5, "Make this smaller", region=mark)
+            later = auto_ai.revise("p", edit, self.analysis, result, 8.0, "Remove this", region=mark)  # nothing on screen there
+        self.assertEqual((removed["changes"], removed["region_covers"]), (["Removed counter graphic"], ["graphic counter"]))
+        self.assertEqual([g.component.kind for g in ae.Edit.model_validate(removed["edit"]).motion.graphics], ["stamp"])
+        self.assertEqual(ae.Edit.model_validate(removed["edit"]).manual_cuts, [])  # the sentence stays
+        self.assertEqual(moved["changes"], ["Moved counter graphic to the upper part of the frame"])
+        self.assertEqual(ae.Edit.model_validate(moved["edit"]).motion.graphics[0].box, [.15, .06, .7, .2])
+        self.assertEqual(ae.Edit.model_validate(smaller["edit"]).motion.graphics[0].box, [.238, .575, .525, .15])  # 75% around its centre
+        self.assertNotIn("Removed counter graphic", later["changes"])
+
     def test_requirement_steps_are_resolved_against_the_transcript_and_every_clause_is_reported(self):
         edit = self.edit.model_copy(update={"requirement": "Fast pace with yellow uppercase captions at the top. Remove the sentence "
                                             "about the boring part. Zoom on three. Add a glitch effect to the intro. Make it go viral."})

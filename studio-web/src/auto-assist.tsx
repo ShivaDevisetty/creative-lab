@@ -239,7 +239,7 @@ export function Snapshots({ slug, edit, revision, dirty, action, propose, missin
           return [clamp((event.clientX - box.left) / box.width), clamp((event.clientY - box.top) / box.height)];
         };
         return <div className="stack compact">
-          <p className="muted">Drag on the frame to mark the part you mean, such as the captions or a B-roll image.</p>
+          <p className="muted">Drag on the frame to mark the part you mean, such as a graphic, the captions or a B-roll image, then ask to remove, move or resize it.</p>
           <div className="auto-mark" onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); const [x, y] = point(event); setDrag([x, y]); setRegion([x, y, 0, 0]); }}
             onPointerMove={event => { if (!drag) return; const [x, y] = point(event); setRegion([Math.min(x, drag[0]), Math.min(y, drag[1]), Math.abs(x - drag[0]), Math.abs(y - drag[1])]); }}
             onPointerUp={() => { setDrag(null); setRegion(current => current && current[2] > .01 && current[3] > .01 ? current : null); }}>
