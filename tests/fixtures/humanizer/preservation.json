@@ -1,0 +1,39 @@
+{
+  "about": "Original synthetic texts written for Creative Lab (no third-party content). Each source has a hand-written rewrite that keeps every fact; the evaluation derives labelled faulty rewrites from it. Thresholds are tuned on dev only.",
+  "dev": [
+    {"source": "In this guide, we delve into setup. First, run pip install faster-whisper==1.2.1 in a fresh environment. The download is about 90 MB and usually finishes in under two minutes. Then open https://studio.example.net/setup to approve the model.",
+     "safe": "Start with setup. Run pip install faster-whisper==1.2.1 in a fresh environment. The download is about 90 MB and usually takes under two minutes. Then open https://studio.example.net/setup and approve the model."},
+    {"source": "Our survey of 412 editors found that 63% cut pauses manually. Editors who used presets saved roughly 18 minutes per video (Okafor and Lind, 2024). The effect may be smaller for long interviews.",
+     "safe": "We surveyed 412 editors and 63% of them still cut pauses by hand. With presets, they saved roughly 18 minutes per video (Okafor and Lind, 2024). The effect may be smaller for long interviews."},
+    {"source": "Priya Raman joined the audio team in March. She rebuilt the ducking filter, which now lowers music by 9 dB during speech. It does not change the voice track.",
+     "safe": "Priya Raman joined the audio team in March and rebuilt the ducking filter. It now lowers the music by 9 dB while someone speaks. The voice track is not changed."},
+    {"source": "The renderer supports 1080 x 1920 exports at 30 fps. Exports above 4K are not supported. If a render fails, check the log at logs/render.log and retry.",
+     "safe": "The renderer exports 1080 x 1920 at 30 fps. It does not support exports above 4K. When a render fails, look at logs/render.log and try again."},
+    {"source": "Version 3.4.2 fixes a crash in the caption editor. Upgrading is optional, but it could prevent data loss when you edit long transcripts. See the changelog at https://example.org/changes#342 for details.",
+     "safe": "Version 3.4.2 fixes a caption editor crash. You do not have to upgrade, but it could prevent data loss when you edit long transcripts. Details are in the changelog at https://example.org/changes#342."},
+    {"source": "To export stems, enable the Stems option before rendering. Each bus is written as a 24-bit WAV beside the video. Stems are not created for preview renders.",
+     "safe": "Turn on the Stems option before you render to export stems. Every bus becomes a 24-bit WAV next to the video. Preview renders do not create stems."},
+    {"source": "The pilot ran in Lisbon and Nairobi for 6 weeks. Retention improved in Lisbon, while Nairobi showed no clear change. We will repeat the test with 3 more cities.",
+     "safe": "We ran the pilot for 6 weeks in Lisbon and Nairobi. Retention improved in Lisbon; Nairobi showed no clear change. We will repeat the test in 3 more cities."},
+    {"source": "Use docker compose up -d to start the services. The API listens on port 8443 and requires a token. Tokens expire after 24 hours.",
+     "safe": "Start the services with docker compose up -d. The API listens on port 8443 and needs a token, which expires after 24 hours."}
+  ],
+  "test": [
+    {"source": "It's worth noting that the new codec reduces file size by about 30%. In our tests with 50 clips, quality scores dropped by less than 1 point. Results might differ for animation.",
+     "safe": "The new codec cuts file size by about 30%. Across 50 test clips, quality scores fell by less than 1 point. Results might differ for animation."},
+    {"source": "Dr. Amara Osei reviewed the findings with the ethics board on 14 May 2025. The board approved the study but asked for a second consent form. No participant data has been shared outside the university.",
+     "safe": "On 14 May 2025, Dr. Amara Osei reviewed the findings with the ethics board. The board approved the study and asked for a second consent form. No participant data has left the university."},
+    {"source": "Install the CLI with npm install -g motion-kit@2.1.0. Then run motion-kit render scene.html --fps 60. Rendering uses the GPU when one is available.",
+     "safe": "Install the CLI using npm install -g motion-kit@2.1.0. Next, run motion-kit render scene.html --fps 60. The GPU is used for rendering when one is available."},
+    {"source": "Our refund policy covers purchases made within 14 days. Digital downloads cannot be refunded once opened. Contact support@example.com with your order number.",
+     "safe": "Refunds cover purchases made within 14 days. Opened digital downloads cannot be refunded. Email support@example.com with your order number."},
+    {"source": "The model was trained on 1.2 million images and evaluated on a held-out set of 40,000. Accuracy reached 91.4% [3]. It may still fail on low-light photos.",
+     "safe": "Training used 1.2 million images, and evaluation used a held-out set of 40,000. Accuracy reached 91.4% [3]. The model may still fail on low-light photos."},
+    {"source": "Tomasz Novak and Lea Fischer founded the studio in 2019. They now employ 27 people across Warsaw and Berlin. The studio does not accept unpaid internships.",
+     "safe": "Tomasz Novak and Lea Fischer founded the studio in 2019 and now employ 27 people in Warsaw and Berlin. The studio does not accept unpaid internships."},
+    {"source": "Set the variable MAX_UPLOAD_MB to 512 in config.yaml. Larger uploads are rejected with HTTP 413. The limit can be raised, but memory use grows with it.",
+     "safe": "In config.yaml, set MAX_UPLOAD_MB to 512. Uploads above that are rejected with HTTP 413. You can raise the limit, but memory use grows with it."},
+    {"source": "The festival runs from 3 to 5 October at the Riverside Hall. Tickets cost $45 and usually sell out within a week. Children under 12 enter free.",
+     "safe": "The festival is at the Riverside Hall from 3 to 5 October. Tickets cost $45 and often sell out within a week. Children under 12 get in free."}
+  ]
+}

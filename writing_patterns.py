@@ -52,8 +52,25 @@ def check(text):
     return sorted(found, key=lambda row: row["start"])
 
 
+UNITS = "two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+WORD_NUMBER = re.compile(r"\b(?:(" + "|".join(TENS) + r")(?:[- ](one|" + "|".join(UNITS[:8]) + r"))?|(" + "|".join(UNITS) + r"))\b", re.I)
+
+
+def word_numbers(text):
+    """Written-out numbers from two to ninety-nine ("eighty" -> 80); "one" is left out because it is usually a pronoun."""
+    found = set()
+    for tens, unit, small in WORD_NUMBER.findall(text):
+        if small:
+            found.add(str(UNITS.index(small.lower()) + 2))
+        else:
+            found.add(str((TENS.index(tens.lower()) + 2) * 10 + (0 if not unit else 1 if unit.lower() == "one" else UNITS.index(unit.lower()) + 2)))
+    return found
+
+
 def tokens(text):
-    numbers = {re.sub(r"[,\s]", "", n) for n in re.findall(r"\d[\d,.\s]*\d|\d", text)}
+    # Thousands separators and decimals stay inside one number; "14, 2025" is two numbers.
+    numbers = {n.replace(",", "") for n in re.findall(r"\d+(?:[.,]\d+)*", text)} | word_numbers(text)
     lowered = {w.lower() for w in re.findall(r"[A-Za-z][\w'-]*", text)}
     names = set()
     for sentence in SENTENCE.split(text):
@@ -71,9 +88,133 @@ def added(source, revised):
     return out
 
 
+# ---------------------------------------------------------------- factual preservation
+
+PROTECTED = [  # (kind, regex): spans a rewrite must keep verbatim
+    ("url", r"\bhttps?://[^\s)>\]\"']+[^\s)>\]\"'.,;:!?]|\bwww\.[^\s)>\]]+[^\s)>\].,;:!?]"),
+    ("email", r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b"),
+    ("code", r"`[^`\n]+`"),
+    ("command", r"(?m)^\s*(?:\$|>|PS>)\s*\S.*$|\b(?:npm|npx|pip|python|py|git|docker|kubectl|curl|ffmpeg|yarn|brew|apt|winget|cargo|go)"
+                r"(?:\s+(?!(?:and|then|or|to|in|on|with|before|after|from|first|next|again)\b)(?:--?[\w=./:-]*\w|[\w./:@=-]*\w)){1,6}"),
+    ("citation", r"\[\d+(?:\s*[,–-]\s*\d+)*\]|\((?:[A-Z][A-Za-z'-]+(?: et al\.)?(?: (?:and|&) [A-Z][A-Za-z'-]+)?),? (?:19|20)\d{2}[a-z]?\)"
+                 r"|\bdoi:\s*\S+[^\s.,;]"),
+    ("version", r"\bv?\d+\.\d+(?:\.\d+)+\b"),
+    ("source", r"(?i)\b(?:according to [^,.;]+|(?:research|studies|data|evidence|surveys?|tests?|experts?) (?:shows?|suggests?|found|indicates?)|"
+               r"(?:study|survey|report|review|trial) (?:shows|suggests|found|reported))\b"),
+    ("term", r"\b(?:[A-Z]{2,}[A-Za-z0-9]*s?|[a-z]+[A-Z][A-Za-z0-9]*|[A-Z][a-z]+[A-Z][A-Za-z0-9]*|[a-z0-9]+(?:_[a-z0-9]+)+)\b"),
+]
+PROTECTED_RX = [(kind, re.compile(rx)) for kind, rx in PROTECTED]
+NEGATION = re.compile(r"\b(?:not|no|never|none|nobody|nothing|neither|nor|without|cannot|can't|won't|don't|doesn't|didn't|isn't|aren't|wasn't|weren't)\b|n't\b", re.I)
+HEDGE = re.compile(r"\b(?:may|might|could|possibly|probably|likely|perhaps|suggests?|appears?|seems?|about|around|approximately|roughly|"
+                   r"up to|some|often|usually|typically|generally|normally|can)\b", re.I)
+STRONG = re.compile(r"\b(?:will|always|definitely|certainly|exactly|precisely|guarantee[sd]?|proves?|proven|must|all|every|each|"
+                    r"never fails|ensures?)\b", re.I)
+SAME = {"each": "every", "all": "every"}  # universal quantifiers count as one word
+IMPLICIT = re.compile(r"\b(?:optional|absent|missing|lacks?|lacking|fails?|failed|refuses?|rejects?|rejected|unable|unless|except|avoids?|"
+                      r"prevents?|forbid\w*|prohibit\w*|declines?|unsupported|unavailable|unlikely|unknown|unclear|unchanged|"
+                      r"unnecessary|optional|free of|\w+less)\b", re.I)
+STOP = set("a an the and or but if of to in on at for with by from as is are was were be been being it its this that these those "
+           "we you they he she i our your their his her them us there here so than then into about over under up down out not no".split())
+
+
+def protected(text):
+    """Facts a rewrite must keep: numbers, URLs, e-mail, code, commands, citations, versions, terms and names."""
+    found = {}
+    for kind, rx in PROTECTED_RX:
+        for m in rx.finditer(text):
+            found.setdefault(m.group(0).strip(), kind)
+    numbers, _, names = tokens(text)
+    for n in numbers:
+        found.setdefault(n, "number")
+    for n in names:
+        found.setdefault(n, "name")
+    return found
+
+
+def kept(item, kind, revised, revised_numbers, revised_words):
+    if kind == "source":  # who says so must survive, though the verb may change ("research shows" -> "research suggests")
+        return item.split()[0].lower() in revised.lower() and bool(PROTECTED_RX[[k for k, _ in PROTECTED_RX].index("source")][1].search(revised))
+    if kind == "number":
+        return item in revised_numbers
+    if kind == "name":
+        return item.lower() in revised_words
+    return item in revised or (kind == "term" and item.lower() in revised.lower())
+
+
+def sentences(text):
+    return [s.strip() for s in SENTENCE.split(text.replace("\n", " ")) if s.strip()]
+
+
+def content(sentence):
+    return {re.sub(r"(?:'s|s)$", "", w) for w in (x.lower() for x in re.findall(r"[A-Za-z0-9][\w'.-]*[A-Za-z0-9]|\w", sentence))
+            if w not in STOP}
+
+
+def similarity(a, b):
+    x, y = content(a), content(b)
+    return len(x & y) / len(x | y) if x | y else 1.0
+
+
+def compare(source, revised, threshold=.3):
+    """Before/after check of a rewrite. Flags removed or added facts, negation and certainty shifts, and sentences whose
+    wording no longer matches any source sentence. A clean result means none of these checks fired, not that the meaning
+    is unchanged: read the comparison."""
+    changes = []
+    source_facts, revised_facts = protected(source), protected(revised)
+    numbers, words, _ = tokens(revised)
+    for item, kind in source_facts.items():
+        if not kept(item, kind, revised, numbers, words):
+            changes.append({"kind": "removed", "severity": "block" if kind != "term" else "review", "fact": kind, "detail": item})
+    src_numbers, src_words, _ = tokens(source)
+    for item, kind in revised_facts.items():
+        if kind in {"url", "email", "code", "command", "citation", "version"} and item not in source:
+            changes.append({"kind": "added", "severity": "block", "fact": kind, "detail": item})
+    changes += [{"kind": "added", "severity": "block", "fact": a.split(" ", 1)[0].replace("claim", "claim"), "detail": a} for a in added(source, revised)]
+    src, new = sentences(source), sentences(revised)
+    pairs, used = [], set()
+    for s in src:
+        best = max(((similarity(s, r), k) for k, r in enumerate(new)), default=(0, None))
+        pairs.append({"source": s, "revised": new[best[1]] if best[1] is not None and best[0] >= threshold else None,
+                      "similarity": round(best[0], 2)})
+        if best[1] is not None and best[0] >= threshold:
+            used.add(best[1])
+            r = new[best[1]]
+            if len(NEGATION.findall(s)) % 2 != len(NEGATION.findall(r)) % 2:
+                # A negation added or dropped is a flip, unless a word that carries negation by itself ("optional",
+                # "unsupported") appears on one side only: then the rewording may say the same thing.
+                implied = {w.lower() for w in IMPLICIT.findall(s)} ^ {w.lower() for w in IMPLICIT.findall(r)}
+                staged = any(pid == "not-x-but-y" and rx.search(s) for pid, _, rx, _ in COMPILED)  # removing it is the point
+                flip = not implied and not staged
+                changes.append({"kind": "negation", "severity": "block" if flip else "review", "source": s, "revised": r,
+                                "detail": "Negation differs: the statement may now say the opposite" if flip
+                                else "Negation is worded differently: check the statement still says the same thing"})
+            strong = lambda text: {SAME.get(g.lower(), g.lower()) for g in STRONG.findall(text)}
+            lost = {h.lower() for h in HEDGE.findall(s)} - {h.lower() for h in HEDGE.findall(r)}
+            gained = strong(r) - strong(s)
+            if gained and (lost or not HEDGE.search(r)):
+                changes.append({"kind": "certainty", "severity": "block", "source": s, "revised": r,
+                                "detail": f"More certain: adds {', '.join(sorted(gained))}" + (f", drops {', '.join(sorted(lost))}" if lost else "")})
+            elif lost and not HEDGE.search(r):  # "could" -> "may" keeps the hedge
+                changes.append({"kind": "certainty", "severity": "review", "source": s, "revised": r,
+                                "detail": f"Qualifier removed: {', '.join(sorted(lost))}"})
+        else:
+            changes.append({"kind": "dropped", "severity": "block" if protected(s) else "review", "source": s,
+                            "detail": "No sentence in the draft matches this one"})
+    for k, r in enumerate(new):
+        if k not in used and max((similarity(s, r) for s in src), default=0) < threshold:
+            pairs.append({"source": None, "revised": r, "similarity": None})
+            changes.append({"kind": "new", "severity": "review", "revised": r, "detail": "This sentence has no counterpart in your text"})
+    return {"changes": changes, "pairs": pairs, "safe": not any(c["severity"] == "block" for c in changes),
+            "protected": len(source_facts), "kept": len(source_facts) - sum(1 for c in changes if c["kind"] == "removed"),
+            "note": "Fewer writing patterns is not evidence of accuracy. Read every flagged change before using the draft."}
+
+
 def humanize(chat, model, text, *, config, project):
     """Rewrite with the local model, guided by the patterns found; the result is checked, never trusted."""
     before = check(text)
+    if not before:  # nothing to fix: no model call, so nothing can be corrupted
+        return {"text": text, "before": [], "after": [], "added": [], "dropped_numbers": [], "model": None, "metrics": None,
+                "comparison": compare(text, text), "unchanged": True, "source": "Patterns adapted from blader/humanizer (MIT)"}
     fixes = list(dict.fromkeys(f'"{row["excerpt"].strip()}" ({row["name"]}): {row["advice"]}' for row in before))
     directive = ("Edit this text so it reads like a careful human writer. Keep the author's meaning, facts, order and register. "
                  "Do not add numbers, names, examples, claims or praise that are not in the text. Use plain words and straight quotes. "
@@ -85,7 +226,7 @@ def humanize(chat, model, text, *, config, project):
     after = check(draft)
     dropped = sorted(tokens(text)[0] - tokens(draft)[0])  # a number written out in words also lands here: check it
     return result | {"text": draft, "before": before, "after": after, "added": added(text, draft), "dropped_numbers": dropped,
-                     "source": "Patterns adapted from blader/humanizer (MIT)"}
+                     "comparison": compare(text, draft), "source": "Patterns adapted from blader/humanizer (MIT)"}
 
 
 if __name__ == "__main__":

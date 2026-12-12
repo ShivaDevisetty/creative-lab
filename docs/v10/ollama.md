@@ -49,7 +49,23 @@ Set the timeout and model keep-alive, choose whether to unload after inference, 
 
 - In **Production Planner**, choose the configured planner or an installed reviewed alternative, then analyze the master requirement. Model suggestions can influence a compatible recommendation. Explicit project constraints and the app's eligibility checks govern the executable plan. If the model is unavailable or returns unusable output, Studio can still recommend engines using its local rules.
 - In **Reference analysis**, select authorized local images or footage and choose **FFmpeg + Gemma** when available. Studio samples up to two visual files and records the video frame timestamps. It keeps measured FFmpeg results separate from model observations. Review both before saving `STYLE.md`. [Ollama image inputs](https://docs.ollama.com/capabilities/vision)
-- In **Writing Studio** or **Prompt Library**, choose scriptwriting, brainstorming, refinement or **Remove AI writing patterns**. The last one finds patterns such as staged contrasts ("not just X, but Y"), inflated words, chatbot leftovers and dash overuse with rules adapted from [blader/humanizer](https://github.com/blader/humanizer) (MIT), rewrites with Qwen, and lists what remains. A draft that adds numbers, names or claim words such as *guaranteed* or *best* is marked not safe to use, and numbers the draft dropped are listed for you to check. It is an editing aid; it does not score text against AI detectors. **AI Workflow Studio** can run existing local text nodes with the saved inference settings. The model does not generate commands or approve a final export.
+- In **Writing Studio** or **Prompt Library**, choose scriptwriting, brainstorming, refinement or **Remove AI writing patterns**. The last one finds patterns such as staged contrasts ("not just X, but Y"), inflated words, chatbot leftovers and dash overuse with rules adapted from [blader/humanizer](https://github.com/blader/humanizer) (MIT), rewrites with Qwen, and lists what remains. Text with no patterns is not sent to the model. Each draft gets a **before and after check** ([screenshot](../v10.1/screenshots/humanizer-check.png)).
+
+  - **Blocks use of the draft:**
+    - a protected fact from your text is missing or altered: numbers (including "eighty" for 80), URLs, e-mail addresses, code, commands, citations, versions, sources such as "research shows", or names;
+    - links, commands or citations are added;
+    - new numbers, names or claim words such as *guaranteed* or *best* appear;
+    - a negation is added or dropped;
+    - a hedged statement becomes certain ("may" → "will");
+    - a sentence carrying facts is dropped.
+  - **Listed for you to check:** reworded sentences, removed qualifiers and new sentences.
+  - **Measured.** The check runs on an original dataset of 16 texts, each with a hand-written safe rewrite and labelled faulty rewrites (`tests/eval_humanizer.py`).
+    - Dev split: 50 of 51 faulty rewrites blocked, 0 of 8 safe rewrites blocked.
+    - Held-out test split: 50 of 50 blocked, 0 of 8 safe rewrites blocked.
+    - 21 real Qwen 3 4B rewrites, checked by one reviewer: 4 of 5 unsafe drafts blocked, 0 safe drafts blocked. The blocked drafts are "1920" → "192:0", "24 hours" → "2 as a result of…", a dropped "Research shows", and a draft that echoed the instructions. The miss was "reviewed the findings with the board" → "presented the findings to the board". These drafts shaped three fixes, so they are not a held-out result.
+  - **Limits.** The check compares words, not meaning. A changed verb, or "optional" turned into "do have to", can pass. A clean check means none of these rules fired; fewer patterns is not evidence of accuracy.
+
+It is an editing aid; it does not score text against AI detectors. **AI Workflow Studio** can run existing local text nodes with the saved inference settings. The model does not generate commands or approve a final export.
 
 Studio serializes its own GPU-heavy inference. Switching models releases the previous Studio-owned model. If available VRAM is too low, Automatic can reduce the context and CPU fallback is available when enabled. The NVIDIA check cannot reserve memory against independent applications. Keep-alive affects cold-start latency and memory use. If a provider is slow, use the measured load time and the task's completion status to decide whether to adjust limits.
 

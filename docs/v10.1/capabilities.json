@@ -391,6 +391,19 @@
       ],
       "result": "Revalidated after the limiter fix with licensed music (\"Carefree\", Kevin MacLeod, CC BY 3.0) under licensed real speech (Wikimedia Commons navy interview, 57.7 s, with graphics and sound cues) and Kokoro narration (30 s). Default levels (music -14 dB, effects -6 dB, medium ducking): -16.3 / -16.3 LUFS (target -16, measured correction pass when off by more than 0.5 LU: Kokoro mix -16.7 -> -16.0 at higher music level), -1.7 / -3.6 dBTP (ceiling -1.5), 0 clipped samples, voice 9.6 dB over music during speech, sound cues -0.1 dB against voice RMS, music ducked 9.6 dB (interview) and 15.5 dB under speech recovering to 1.8 dB in pauses (narration), A/V start and length offsets 0, stem sum correlation 0.974 / 0.999 at 0 ms lag, repeat renders bit-identical in audio and video. Fixed during revalidation: alimiter latency (5 ms master lag per pass), a sidechain end-of-stream race that made renders differ in the last 90 ms, AAC overshoot of the ceiling (limiter now 0.3 dB under), effects default 0 -> -6 dB. Automated measurements only; no human listening.",
       "doc": "docs/auto-editor.md"
+    },
+    "FACTS": {
+      "implementation": [
+        "writing_patterns.py",
+        "studio-web/src/ollama-settings.tsx"
+      ],
+      "tests": [
+        "tests/test_humanizer_preservation.py",
+        "tests/eval_humanizer.py",
+        "studio-web/e2e/humanizer.spec.ts"
+      ],
+      "result": "Before/after fact check of every humanized draft: protected numbers (incl. number words), URLs, e-mail, code, commands, citations, versions, attributions and names; added links/commands/numbers/names/claims; negation flips; certainty increases; dropped and new sentences; aligned sentence table in the UI, use disabled when blocking. Original dataset of 16 texts with hand-written safe rewrites and derived faulty rewrites: dev 50/51 blocked, 0/8 safe blocked; held-out test 50/50 blocked, 0/8 safe blocked (first run). 21 real qwen3:4b drafts against one reviewer's verdicts: 4/5 unsafe blocked (192:0 corruption, '24 hours' corruption, dropped 'Research shows', instruction echo), 0/16 safe blocked, 1 missed (verb change); these drafts drove three fixes and are not held out. Text without patterns is no longer sent to the model.",
+      "doc": "docs/v10/ollama.md"
     }
   },
   "items": [
@@ -1506,15 +1519,16 @@
     {
       "id": "I05",
       "status": "partial",
-      "implemented": "Writing Studio 'Remove AI writing patterns': twelve patterns adapted from blader/humanizer (MIT) found locally with excerpts and advice, a Qwen 3 4B rewrite, and a code check that marks drafts adding numbers, names or claim words as not safe and lists dropped numbers. Held-out: 22 patterns to 2, no additions caught.",
+      "implemented": "Writing Studio 'Remove AI writing patterns': twelve patterns adapted from blader/humanizer (MIT) found locally, local rewrite, and a before/after fact check that blocks use when facts, names, links, commands, citations, sources, negation or certainty change; measured on an original labelled dataset (held-out 50/50 faulty blocked, 0/8 safe blocked) and 21 real drafts (4/5 unsafe blocked, 0 false blocks).",
       "source": "V10.1 brief, original V10 inventory and references",
       "evidence": [
         "AI",
         "AUDIT",
-        "WRITING"
+        "WRITING",
+        "FACTS"
       ],
       "remaining": [
-        "Claims added in paraphrase are not detected (one in five held-out drafts); a semantic claims check is open."
+        "Meaning changes that keep the facts (a changed verb, 'optional' -> 'do have to') pass the lexical check; a semantic check is open."
       ]
     },
     {
