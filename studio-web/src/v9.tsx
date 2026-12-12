@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef, useState } from 'react';
 import { api, fileUrl, notify, projectPath, useResource, type Operations } from './data';
 import { EditorPanels } from './editor-panels';
 import { Button, Empty, ErrorState, Field, Loading, Modal } from './ui';
+import { NarrationStudio } from './narration';
 import { Asset, DocumentActions, DocumentView, Numeric, replace, useDraft, type EditorProps } from './v9-design';
 
 export { GraphicStudio, StoryboardStudio, ChartStudio } from './v9-design';
@@ -134,7 +135,7 @@ function WorkflowEditor({ initial, slug, assets, onQueued }: EditorProps & { ini
 type Cues = { version: 1; duration: number; seed: number; cues: { kind: string; at: number; duration: number; gain: number; pan: number }[] };
 
 export function AudioWorkspace(props: EditorProps & { operations?: Operations }) {
-  return <div className="stack"><WaveformStudio {...props} /><SpeechStudio {...props} />
+  return <div className="stack"><WaveformStudio {...props} /><NarrationStudio slug={props.slug} /><SpeechStudio {...props} />
     <DocumentView<Cues> slug={props.slug} kind="cues">{initial => <CueEditor {...props} initial={initial} />}</DocumentView></div>;
 }
 
@@ -194,7 +195,7 @@ function SpeechStudio({ slug, assets, operations, onQueued }: EditorProps & { op
   }
   return <section className="panel stack compact"><h2>Local speech and subtitles</h2>
     <Field label="Speech operation"><select value={operation} onChange={event => { const value = event.target.value as typeof operation; setOperation(value); setName(value === 'speech' ? 'narration.wav' : 'captions.vtt'); }}>
-      <option value="transcribe">Transcribe with whisper.cpp</option><option value="speech">Narrate with Piper</option></select></Field>
+      <option value="transcribe">Transcribe with whisper.cpp</option><option value="speech">Narrate with Piper (if configured)</option></select></Field>
     {operation === 'speech' ? <Field label="Narration script"><textarea rows={5} maxLength={20000} value={text} onChange={event => setText(event.target.value)} /></Field>
       : <><Asset label="Transcription source" assets={assets} value={source} change={choose} /><Field label="Transcription language code"><input value={language} maxLength={4} onChange={event => setLanguage(event.target.value)} /></Field></>}
     <Field label="Speech output filename"><input value={name} onChange={event => setName(event.target.value)} /></Field>

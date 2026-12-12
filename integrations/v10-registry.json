@@ -3089,16 +3089,16 @@
       "name": "kokoro",
       "url": "https://github.com/hexgrad/kokoro",
       "category": "Speech",
-      "decision": "REFERENCE",
-      "kind": "Candidate",
-      "note": "Reviewed candidate metadata. Runtime and project-specific suitability remain unverified.",
-      "version": "Upstream observed at dfb907a02bba",
+      "decision": "IMPLEMENT",
+      "kind": "Runtime",
+      "note": "Local narration: 30-sentence benchmark 5.7% WER by Faster Whisper (mostly number/spelling formatting); 4 of 318 out-of-dictionary words skipped and flagged. GPL espeak fallback not installed.",
+      "version": "kokoro 0.9.4, model Kokoro-82M@f3ff357",
       "license": "Apache-2.0",
-      "reviewed_at": "2026-12-10",
+      "reviewed_at": "2026-12-12",
       "upstream_owner": "hexgrad",
       "archived": false,
       "upstream_revision": "dfb907a02bba8152ca444717ca5d78747ccb4bec",
-      "verification": "Public metadata reviewed"
+      "verification": "Local runtime evidence: docs/v10.1/narration.md"
     },
     {
       "name": "OpenVoice",

@@ -4,7 +4,7 @@ V10.1 Preview 1 starts from GitHub `main` at `8e9e84b`, the verified V10.0 Previ
 
 | Verified | Partial | Blocked | Unimplemented | Total |
 | ---: | ---: | ---: | ---: | ---: |
-| 25 | 130 | 9 | 6 | 170 |
+| 26 | 130 | 8 | 6 | 170 |
 
 The [machine-readable ledger](capabilities.json) gives every numbered item an implementation scope, evidence references and remaining acceptance work. Blocked items also name the required engine, weight or approval. See [verification](verification.md) and the [source review](source-review.md).
 
@@ -97,7 +97,7 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | V07 | partial | Faster Whisper 1.2.1 with the approved small model in an isolated environment; word timestamps refined against measured silence. Synthetic English fixture: 1.6% WER, 96.7% of word starts within 150 ms, 3.4 s on the RTX 4050. | Acceptance on human-recorded speech, accents and noisy rooms remains open. |
 | V08 | partial | Speech-aware trim: cuts only measured silence between kept words, protects ranges and kept words, frame-aligns and reports clipped words. Editable retakes and pauses. | Deliberate hold authoring and real talking-head footage acceptance remain open. |
 | V09 | partial | Word timestamps are remapped through every cut and verified by transcribing the final render again (0% WER on the kept script). | A hold map editor remains open. |
-| V10 | blocked | Existing optional Piper adapter remains available when configured. | Approved installed local voice models and verified Kokoro/Chatterbox flows are open. |
+| V10 | verified | Kokoro-82M local narration: script to sentences, 28 US/UK English voices, speed, per-sentence takes with regenerate and preview, mastering, Faster Whisper alignment and WER, captions, timeline and film insertion, cancellation. English only; out-of-dictionary words are skipped and flagged (inline pronunciations supported). | — |
 | V11 | blocked | No consent-based active lip-sync and alignment runtime. | Requires an authorized working model, timed words and mouth/audio evidence. |
 | V12 | partial | Existing Writing Studio can use the configured local model. | Dedicated timing-driven voice script template and validation are open. |
 

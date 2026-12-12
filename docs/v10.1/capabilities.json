@@ -361,6 +361,24 @@
         "tests/test_auto_motion.py"
       ],
       "result": "Split screen per B-roll placement: the presenter band, centred on the face YuNet measured during the covered words, moves into the half away from the captions and the asset fills the other half, only inside the placement window. A colour-band render test checks both halves before, during and after. On the public-domain navy interview, the ship still filled the lower half under the captions while the presenter, centred at 32% (7 of 7 samples), filled the top half; frames before and after were unchanged."
+    },
+    "NARRATION": {
+      "implementation": [
+        "narration.py",
+        "engines/kokoro_runner.py",
+        "engines/kokoro-requirements.txt",
+        "setup_manager.py",
+        "studio_jobs.py",
+        "studio_film.py",
+        "studio-web/src/narration.tsx",
+        "studio-web/src/v101-film.tsx"
+      ],
+      "tests": [
+        "tests/test_narration.py",
+        "studio-web/e2e/narration.spec.ts"
+      ],
+      "result": "Kokoro-82M (Apache-2.0, approved by Shiva Devisetty) installed from a hash-pinned lock without GPL espeak extras. Script split, US/UK voices, speed, per-sentence cached takes with regenerate and preview, two-pass mastering (-16.0 to -16.35 LUFS, -1.5 dBTP measured), Faster Whisper alignment with per-sentence WER and word-timed captions, insertion on the voice bus, film narration track with ducking, cancellation. CPU RTF 0.29-0.35, peak 1.3-1.9 GB. 30-sentence benchmark: 5.7% WER, 4/318 out-of-dictionary words skipped and flagged. No human listening test.",
+      "doc": "docs/v10.1/narration.md"
     }
   },
   "items": [
@@ -1149,15 +1167,14 @@
     },
     {
       "id": "V10",
-      "status": "blocked",
-      "implemented": "Existing optional Piper adapter remains available when configured.",
+      "status": "verified",
+      "implemented": "Kokoro-82M local narration: script to sentences, 28 US/UK English voices, speed, per-sentence takes with regenerate and preview, mastering, Faster Whisper alignment and WER, captions, timeline and film insertion, cancellation. English only; out-of-dictionary words are skipped and flagged (inline pronunciations supported).",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "OPTIONAL"
+        "OPTIONAL",
+        "NARRATION"
       ],
-      "remaining": [
-        "Approved installed local voice models and verified Kokoro/Chatterbox flows are open."
-      ]
+      "remaining": []
     },
     {
       "id": "V11",

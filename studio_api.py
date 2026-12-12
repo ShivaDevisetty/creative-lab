@@ -37,6 +37,7 @@ import studio_production_media
 import studio_v101
 import auto_broll
 import auto_editor
+import narration
 import auto_styles
 import v9_media
 import production
@@ -990,6 +991,7 @@ def create_app(database=None):
     auto_editor.register(app, queue, local_project, apply_auto_timeline, submit_auto_timeline)
     auto_styles.register(app, queue, local_project)
     auto_broll.register(app, queue, local_project)
+    narration.register(app, queue, local_project, apply_auto_timeline)
     if (DIST / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="frontend")
     if (DIST / "brand").is_dir():

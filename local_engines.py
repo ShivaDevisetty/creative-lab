@@ -234,7 +234,12 @@ def hyperframes_render(folder, out, *, fmt="mp4", fps=30, workers=2, timeout=180
 
 def status():
     return {"faster_whisper": whisper_status(), "yt_dlp": ytdlp_status(), "hyperframes": hyperframes_status(),
-            "face_tracking": face_status()}
+            "face_tracking": face_status(), "kokoro": kokoro_status()}
+
+
+def kokoro_status():
+    import narration
+    return narration.status()
 
 
 if __name__ == "__main__":

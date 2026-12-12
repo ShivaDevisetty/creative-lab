@@ -27,7 +27,7 @@ Creative Lab is a local-first studio for assembling creative briefs, graphics, s
 | Auto Video Editor (preview) | Transcribe talking-head footage locally, review suggested retake, filler and pause cuts with evidence, add word-by-word captions, apply personal editing styles measured from your own references, add keyword zooms, HyperFrames headings and cards with sound cues, and export an approved, loudness-mastered vertical MP4. [Guide](docs/auto-editor.md) |
 | Video Editor | Sequence and trim clips, split at the playhead, add separate audio tracks and timed captions, then render a frame range or the full composition. Import and export SRT or VTT. |
 | Motion Graphics | Preview bundled motion styles and render procedural scenes locally. |
-| Audio Studio | Inspect decoded WaveSurfer waveforms, trim and master audio, extract audio from video, and render seeded sound cues. Optional reviewed local speech tools add narration and segment transcription. |
+| Audio Studio | Inspect decoded WaveSurfer waveforms, trim and master audio, extract audio from video, and render seeded sound cues. Narrate scripts locally with Kokoro-82M (English US/UK voices): per-sentence takes, mastering, Faster Whisper alignment and insertion into the timeline. [Guide](docs/v10.1/narration.md) |
 | Storyboard Studio | Plan shots and notes or import cut candidates from reference-video analysis. |
 | 3D Studio | Inspect a cube with editable camera, lighting and material controls. |
 | Data Visualization | Build editable bar, line and donut charts. Preview and export charts. |
@@ -64,6 +64,8 @@ Every cut and every automatic decision is a proposal that you review, and the fi
 .\.venv\Scripts\python.exe setup_manager.py install-yt-dlp                 # optional reference downloads
 .\.venv\Scripts\python.exe setup_manager.py face-model --approve-as "Your Name"   # optional face tracking (YuNet, MIT)
 .\.venv\Scripts\python.exe setup_manager.py embedding-model --approve-as "Your Name"  # optional B-roll by meaning (nomic-embed-text, Apache-2.0)
+.\.venv\Scripts\python.exe setup_manager.py install-kokoro             # optional narration (Python 3.10-3.13 base)
+.\.venv\Scripts\python.exe setup_manager.py kokoro-model --approve-as "Your Name"  # Kokoro-82M weights, Apache-2.0
 $env:STUDIO_LOCAL_INFERENCE = '1'                                          # optional Qwen/Gemma proposals via local Ollama
 .\.venv\Scripts\python.exe studio_doctor.py --providers
 ```

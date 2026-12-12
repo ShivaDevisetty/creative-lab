@@ -60,7 +60,7 @@ The implementation pack is a research library. The supplied CSV, PDF guides and 
 | [AnimateDiff](https://github.com/guoyww/AnimateDiff) | Defer | Generation/enhancement needs a reviewed tool, exact weights and hardware validation. |
 | [Wan2GP](https://github.com/deepbeepmeep/Wan2GP) | Defer | Generation/enhancement needs a reviewed tool, exact weights and hardware validation. |
 | [Piper](https://github.com/OHF-Voice/piper1-gpl) | Adapt | Existing approval-gated local speech path. Tool and weights require local verification. |
-| [Kokoro](https://github.com/hexgrad/kokoro) | Defer | The chosen approved speech adapter covers segment-timing needs. Extra alignment or speech backend needs a verified model/fixture. |
+| [Kokoro](https://github.com/hexgrad/kokoro) | Adopted in V10.1 | Local English narration engine; see [docs/v10.1/narration.md](../v10.1/narration.md). |
 | [WhisperX](https://github.com/m-bain/whisperX) | Defer | The chosen approved speech adapter covers segment-timing needs. Extra alignment or speech backend needs a verified model/fixture. |
 | [Demucs](https://github.com/facebookresearch/demucs) | Defer | Generation/enhancement needs a reviewed tool, exact weights and hardware validation. |
 | [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) | Defer | Generation/enhancement needs a reviewed tool, exact weights and hardware validation. |

@@ -80,8 +80,24 @@ def install_engine(name,cuda=False):
         npm=shutil.which("npm")
         if not npm:raise ValueError("Install Node.js 22.19 or newer first")
         execution.run([npm,"ci","--ignore-scripts","--no-audit","--no-fund"],cwd=target,timeout=1800)
+    elif name=="kokoro":
+        env=target/"venv"
+        if not env.exists():execution.run([kokoro_base_python(),"-m","venv",env],timeout=600)
+        # --no-deps with a full hash-pinned lock keeps misaki's GPL [en] extras (phonemizer-fork, espeak-ng) out.
+        execution.run([local_engines.venv_python(name),"-m","pip","install","--disable-pip-version-check","--only-binary=:all:","--no-deps",
+                       "--require-hashes","--ignore-requires-python","-r",ROOT/"engines"/"kokoro-requirements.txt"],timeout=3600)
+        execution.run([local_engines.venv_python(name),"-m","pip","check"],timeout=120)
     else:raise ValueError("Unknown engine")
     return local_engines.status()
+def kokoro_base_python():
+    """Kokoro and spaCy publish wheels for Python 3.10-3.13; Studio itself may run on a newer Python."""
+    names=[os.getenv("STUDIO_KOKORO_BASE_PYTHON"),sys.executable,shutil.which("python3.13"),shutil.which("python3.12"),
+           *(os.environ.get("SYSTEMDRIVE","C:")+f"\\Python3{v}\\python.exe" for v in (13,12,11,10))]
+    for name in filter(None,names):
+        try:version=execution.run([name,"-I","-c","import sys;print('%d.%d'%sys.version_info[:2])"],timeout=30).stdout.strip()
+        except (OSError,subprocess.SubprocessError):continue
+        if version in ("3.10","3.11","3.12","3.13"):return name
+    raise ValueError("Install Python 3.10-3.13 or set STUDIO_KOKORO_BASE_PYTHON to one")
 def whisper_model(reviewer=None):
     """Download the pinned Whisper small revision. The approval sidecar is written only for a named human reviewer."""
     model=local_engines.whisper_model();python=local_engines.whisper_python()
@@ -106,6 +122,25 @@ def face_model(reviewer=None):
     record={"approved":bool(reviewer),"license":"MIT","version":"YuNet 2023mar (opencv_zoo f12e127)","reviewer":reviewer or "",
             "sha256":local_engines.PINS["face-sha256"],"source":local_engines.PINS["face-model"],"bytes":model.stat().st_size}
     if reviewer:Path(str(model)+".approval.json").write_text(json.dumps(record,indent=2),encoding="utf-8")
+    return record
+def kokoro_model(reviewer=None):
+    """Download the pinned Kokoro-82M revision (Apache-2.0, 327 MB weights plus English voices, about 340 MB) through the
+    Kokoro environment, verify the weights' SHA-256 and record a named reviewer's approval."""
+    import narration
+    python=local_engines.venv_python("kokoro");model=narration.model_dir()
+    if not python.is_file():raise ValueError("Run install-kokoro first")
+    code=("import sys;from huggingface_hub import snapshot_download;snapshot_download(sys.argv[1],revision=sys.argv[2],local_dir=sys.argv[3],"
+          "allow_patterns=['config.json','kokoro-v1_0.pth','README.md','VOICES.md','voices/af_*.pt','voices/am_*.pt','voices/bf_*.pt','voices/bm_*.pt'])")
+    execution.run([python,"-I","-c",code,narration.PIN["repo"],narration.PIN["revision"],model],timeout=3600)
+    weights=narration.weights()
+    if production.digest(weights)!=narration.PIN["sha256"]:raise ValueError("The Kokoro weights do not match the pinned SHA-256")
+    voices={p.name:production.digest(p) for p in sorted((model/"voices").glob("*.pt"))}
+    record={"approved":bool(reviewer),"license":narration.PIN["license"],"version":narration.PIN["repo"]+"@"+narration.PIN["revision"],
+            "reviewer":reviewer or "","sha256":narration.PIN["sha256"],"source":"https://huggingface.co/"+narration.PIN["repo"],
+            "bytes":weights.stat().st_size,"voices":voices,"package":"kokoro "+narration.PIN["package"]+" (Apache-2.0), misaki 0.9.4 (Apache-2.0) without the GPL espeak extras",
+            "scope":"Local narration with the bundled synthetic voices. No voice cloning.",
+            "approved_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()) if reviewer else ""}
+    if reviewer:Path(str(weights)+".approval.json").write_text(json.dumps(record,indent=2),encoding="utf-8")
     return record
 def embedding_model(reviewer=None):
     """Pull the reviewed nomic-embed-text v1.5 build through local Ollama, verify its digest and licence against the model
@@ -132,9 +167,10 @@ def main():
     a=s.add_parser("verify-model");a.add_argument("path")
     a=s.add_parser("install-wheels");a.add_argument("project");a.add_argument("manifest")
     a=s.add_parser("install-faster-whisper");a.add_argument("--cuda",action="store_true",help="Add pinned NVIDIA cuBLAS/cuDNN wheels (about 1 GB)")
-    s.add_parser("install-yt-dlp");s.add_parser("install-hyperframes");s.add_parser("engines")
+    s.add_parser("install-yt-dlp");s.add_parser("install-hyperframes");s.add_parser("install-kokoro");s.add_parser("engines")
     a=s.add_parser("whisper-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the MIT-licensed weights")
     a=s.add_parser("face-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the MIT-licensed YuNet model")
+    a=s.add_parser("kokoro-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the Apache-2.0 Kokoro-82M weights")
     a=s.add_parser("embedding-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the Apache-2.0 nomic-embed-text v1.5 model")
     a=p.parse_args()
     try:
@@ -142,9 +178,10 @@ def main():
         elif a.cmd=="gpus":r=gpus()
         elif a.cmd=="verify-model":r=execution.verify_model(Path(a.path).resolve())
         elif a.cmd=="install-faster-whisper":r=install_engine("faster-whisper",a.cuda)
-        elif a.cmd in ("install-yt-dlp","install-hyperframes"):r=install_engine(a.cmd.removeprefix("install-"))
+        elif a.cmd in ("install-yt-dlp","install-hyperframes","install-kokoro"):r=install_engine(a.cmd.removeprefix("install-"))
         elif a.cmd=="whisper-model":r=whisper_model(a.approve_as)
         elif a.cmd=="face-model":r=face_model(a.approve_as)
+        elif a.cmd=="kokoro-model":r=kokoro_model(a.approve_as)
         elif a.cmd=="embedding-model":r=embedding_model(a.approve_as)
         elif a.cmd=="engines":r=local_engines.status()
         else:r=install_wheels(a.project,a.manifest)

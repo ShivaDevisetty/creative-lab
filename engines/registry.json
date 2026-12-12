@@ -698,10 +698,12 @@
       "name": "Kokoro",
       "category": "audio",
       "upstream": "https://github.com/hexgrad/kokoro",
-      "status": "candidate",
-      "license_status": "unverified",
-      "version": null,
-      "automatic_install": false
+      "status": "verified",
+      "license_status": "reviewed: Apache-2.0 (kokoro 0.9.4, misaki 0.9.4, Kokoro-82M weights); GPL espeak extras excluded",
+      "version": "kokoro 0.9.4, torch 2.6.0+cpu; model hexgrad/Kokoro-82M@f3ff357",
+      "automatic_install": false,
+      "mode": "local optional, isolated environment, CPU",
+      "note": "English (US/UK) narration. Install with setup_manager.py install-kokoro and kokoro-model --approve-as; measured RTF 0.29-0.35 on CPU, 1.3-1.9 GB peak memory (docs/v10.1/narration.md)."
     },
     {
       "id": "piper",

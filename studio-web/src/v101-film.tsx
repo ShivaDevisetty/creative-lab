@@ -14,7 +14,7 @@ type Reference = { file: string; role: string; label: string; observations: stri
 type Film = {
   title: string; idea: string; story: string; goal: string; obstacle: string; response: string; payoff: string;
   style: string; negative: string; seconds: number; fps: number; aspect: string; take: string; references_mode: string;
-  audio_mode: string; music: string; media_rights: boolean; shots: Shot[]; references: Reference[];
+  audio_mode: string; music: string; narration?: string; media_rights: boolean; shots: Shot[]; references: Reference[];
 };
 type FilmSave = { revision: number; film: Film; digests: Record<string, string> };
 type PromptPack = {
@@ -213,6 +213,8 @@ function FilmEditor({ slug, assets, url, initial }: { slug: string; assets: Medi
         </select></Field>
         {film.audio_mode === 'native-music' && <AssetPicker label="Music track" value={film.music}
           names={names.filter(name => audioPattern.test(name))} change={music => patch('music', music)} />}
+        <AssetPicker label="Narration (optional, e.g. rendered in Audio Studio)" value={film.narration ?? ''}
+          names={names.filter(name => audioPattern.test(name))} change={narration => patch('narration', narration)} />
         <label className="check-label"><input type="checkbox" checked={film.media_rights} onChange={e => patch('media_rights', e.target.checked)} />
           I have rights to use the assigned film and audio assets</label>
         <div><Button variant="primary" disabled={!ready || busy || !film.media_rights || !film.shots.length || film.shots.some(item => !item.footage)}

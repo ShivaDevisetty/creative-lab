@@ -44,10 +44,12 @@ SUFFIXES = {**production.EXT, "timeline": {".mp4"}, "motion": {".mp4"}, "master"
             "graphic": {".svg", ".png", ".jpg", ".jpeg", ".webp"}, "storyboard": {".svg"}, "chart": {".svg", ".png"},
             "project-bundle": {".zip"}, "local-image": {".png"}, "speech": {".wav"}, "transcribe": {".srt", ".vtt"},
             "auto-analyze": {".json"}, "acquire-reference": {".mp4"}, "style-measure": {".json"}, "auto-motion": {".json"},
-            "auto-track": {".json"}, "auto-snapshots": {".json"}, "capture-screenshot": {".json"}}
+            "auto-track": {".json"}, "auto-snapshots": {".json"}, "capture-screenshot": {".json"},
+            "narration": {".wav"}, "narration-takes": {".json"}}
 TOOLS.update({name: ("ffmpeg", "ffprobe") for name in ("range-preview", "reference-analysis", "audio-trim", "local-image")})
 TOOLS.update({"speech": ("piper", "ffprobe"), "transcribe": ("whisper-cli", "ffmpeg"), "auto-analyze": ("ffmpeg", "ffprobe"), "acquire-reference": ("ffmpeg", "ffprobe"), "style-measure": ("ffmpeg", "ffprobe"), "auto-motion": ("ffmpeg", "ffprobe"),
-              "auto-track": ("ffmpeg", "ffprobe"), "auto-snapshots": ("ffmpeg", "ffprobe"), "capture-screenshot": ("ffmpeg", "ffprobe")})
+              "auto-track": ("ffmpeg", "ffprobe"), "auto-snapshots": ("ffmpeg", "ffprobe"), "capture-screenshot": ("ffmpeg", "ffprobe"),
+              "narration": ("ffmpeg", "ffprobe"), "narration-takes": ("ffmpeg", "ffprobe")})
 MODEL_ENV = {"speech": "STUDIO_PIPER_MODEL", "transcribe": "STUDIO_WHISPER_MODEL"}
 
 
@@ -106,6 +108,9 @@ def run_render(project, spec, stage):
         auto_vision.track(project, params, out, progress)
     elif operation == "auto-snapshots":
         auto_vision.snapshots(project, params, out, progress)
+    elif operation in {"narration", "narration-takes"}:
+        import narration
+        narration.run_job(project, operation, params, out, progress, spec["output"])
     elif operation == "capture-screenshot":
         auto_broll.capture(project, params, out, progress)
     elif operation == "acquire-reference":

@@ -109,6 +109,7 @@ class Film(Document):
     references_mode: Literal["single", "multiple"] = "multiple"
     audio_mode: Literal["native", "silent", "native-music"] = "native"
     music: str = Field(default="", max_length=150)
+    narration: str = Field(default="", max_length=150)
     media_rights: bool = False
     shots: list[Shot] = Field(default_factory=list, max_length=24)
     references: list[Reference] = Field(default_factory=list, max_length=16)
@@ -117,6 +118,8 @@ class Film(Document):
     def valid_assets(self):
         if self.music and not any(production.filename(self.music).lower().endswith(ext) for ext in AUDIO):
             raise ValueError("Pick an audio asset for music")
+        if self.narration and not any(production.filename(self.narration).lower().endswith(ext) for ext in AUDIO):
+            raise ValueError("Pick an audio asset for narration")
         keys = [(ref.role, ref.shot) for ref in self.references if ref.role in {"opening", "closing"}]
         if len(keys) != len(set(keys)):
             raise ValueError("Use one opening and one closing still per shot")
@@ -194,7 +197,7 @@ def state(project):
 
 
 def assets(film):
-    return set(filter(None, [film.music, *(shot.footage for shot in film.shots),
+    return set(filter(None, [film.music, film.narration, *(shot.footage for shot in film.shots),
                              *(item for ref in film.references for item in (ref.file, ref.source))]))
 
 
@@ -318,7 +321,9 @@ def assemble(project, film, selected_shot=None):
         width, height = width // 2, height // 2
     if film.audio_mode == "native-music" and not film.music:
         raise ValueError("Choose an authorized music track for this mix.")
-    audio = [{"file": film.music, "offset": 0, "gain": .25}] if film.audio_mode == "native-music" else []
+    audio = [{"file": film.music, "offset": 0, "gain": .25, "bus": "music"}] if film.audio_mode == "native-music" else []
+    if film.narration and selected_shot is None:
+        audio.append({"file": film.narration, "offset": 0, "gain": 1, "bus": "voice"})
     clips = []
     meta = {}
     for number, shot in enumerate(selected, selected_shot or 1):
@@ -334,4 +339,5 @@ def assemble(project, film, selected_shot=None):
     if audio and not any(stream.get("codec_type") == "audio" for stream in media_facts(project, film.music)[0]):
         raise ValueError("The selected music track has no audio stream.")
     return {"version": 1, "width": width, "height": height, "fps": film.fps, "clips": clips, "audio": audio,
-            "framing": "fit", "look": "neutral", "captions": [], "overlays": []}
+            "framing": "fit", "look": "neutral", "captions": [], "overlays": [],
+            **({"mix": {"duck": "medium"}} if film.narration and audio[0]["bus"] == "music" and selected_shot is None else {})}
