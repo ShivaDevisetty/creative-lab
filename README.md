@@ -83,8 +83,8 @@ $env:STUDIO_LOCAL_INFERENCE = '1'                                          # opt
 
 - **Face tracking.** A face stayed in the middle half of a 9:16 crop of a 16:9 interview in 100 of 101 samples, against 3 of 101 with a centred crop. Preview and export frames matched.
 - **Requirements.** 21 requirements pass all 67 checks. Two held-out sets passed 15 of 21 and 14 of 15 checks on their first run, before fixes.
-- **Revisions.** All 22 sentence and timestamp revisions pass, and every cut stayed in its target sentence. Free-form requests: a held-out set run once after the redesign was 3 of 8 correct, with the other 5 refused safely and none harmful.
-- **B-roll by meaning.** Thresholds were set on two clips. On two held-out clips, 2 of 4 placements were correct and 2 of 7 expected matches were found (4 of 7 counting the review list), below the 90% precision and 80% recall target.
+- **Revisions.** All 22 sentence and timestamp revisions pass, and every cut stayed in its target sentence. Free-form requests are scored with five outcomes: correct, safe refusal, wrong change, unsupported or ambiguous. Two held-out sets passed 29 of 31 and 18 of 20 on their first run. Vague requests get a question back, and unsupported ones (music, speed, fonts) are named as unsupported.
+- **B-roll by meaning.** Thresholds were set on four clips. On two new held-out clips, 2 of 6 placements were correct and 2 of 11 expected matches were found (3 of 11 counting the review list), far below the 90% precision and 80% recall target.
 - **Graphics and sound.** All 12 graphic types rendered and checked frame by frame; on a real interview, graphics sat clear of the face and captions, music was lowered 9.4 dB under speech, and a −16 LUFS / −2 dBTP target measured exactly.
 
 **Current limitations.**

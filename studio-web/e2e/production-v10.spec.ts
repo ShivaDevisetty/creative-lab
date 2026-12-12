@@ -76,7 +76,7 @@ test('V10 plans, renders, combines and approves real local previews', async ({ p
   await screenshot('v10-reference-analysis');
   await page.getByRole('button', { name: 'Analyze requirement' }).click();
   const select = page.getByRole('combobox', { name: 'Frame and render the video' });
-  await expect(select).toHaveValue('ffmpeg-fit');
+  await expect(select).toHaveValue('ffmpeg-fit', { timeout: 180_000 });  // local model advice when inference is on
   await select.selectOption('ffmpeg-fill');
   await expect(select).toHaveValue('ffmpeg-fill');
   await page.getByRole('button', { name: 'Validate plan' }).click();
