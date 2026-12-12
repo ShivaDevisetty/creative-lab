@@ -482,6 +482,14 @@
         "tests/test_auto_motion.py"
       ],
       "result": "Synthetic compositions under HyperFrames 0.10.35: 0 network requests reached a local listener (img, CSS background and @import, fetch, beacon, WebSocket); missing CSP refused; outside files (file:// and ../) refused; Chrome headless with a temp profile, background networking off and pipe-only DevTools; 1 vs 3 workers 33/60 frames bit-identical in ProRes, rest >= 85.7 dB (VP9 >= 53 dB); seeked 1.0-1.5 s render >= 48.8 dB against the full render; preview vs export >= 39.6 dB; killed render left no Chrome and no partial file. execution.compare_frames gives per-frame PSNR and identical-frame counts."
+    },
+    "REVIEW2": {
+      "implementation": [
+        "docs/v10.1/source-review.md",
+        "integrations/v10-registry.json"
+      ],
+      "tests": [],
+      "result": "Motlab @motlab/cli 1.0.0 (bb640f5) reviewed: MIT OR Apache-2.0, Node 24+, Chromium, FFmpeg, MP4 and ProRes 4444 alpha; not adopted because scenes are agent-written JavaScript and HyperFrames already meets the verified authored-motion requirement. Signed-in analytics reviewed for YouTube Analytics, Instagram insights and TikTok Display API: each needs an owner-created app, OAuth consent and platform review, outside the approved scope; local authorized import remains the default."
     }
   },
   "items": [
@@ -1524,14 +1532,15 @@
     },
     {
       "id": "D08",
-      "status": "not implemented",
-      "implemented": "Actual CSV/JSON import works locally.",
+      "status": "blocked",
+      "implemented": "Actual CSV/JSON import works locally and remains the default; signed-in analytics requirements reviewed per platform.",
       "source": "V10.1 brief and Story Audit guide",
       "evidence": [
-        "AUDIT"
+        "AUDIT",
+        "REVIEW2"
       ],
       "remaining": [
-        "Authenticated analytics is optional and requires explicit enablement and license review."
+        "Each platform needs an app, OAuth consent and review created by the account owner (YouTube Analytics API, Instagram insights, TikTok Display API); no connector can run or be verified without them."
       ]
     },
     {
@@ -1840,14 +1849,15 @@
     },
     {
       "id": "P16",
-      "status": "not implemented",
-      "implemented": "Motion source review only for the selected candidate.",
+      "status": "blocked",
+      "implemented": "Motlab reviewed at bb640f5 (licence, runtime, formats) with a recorded decision.",
       "source": "V10.1 brief crosswalk to original V10 packages",
       "evidence": [
-        "UPSTREAM"
+        "UPSTREAM",
+        "REVIEW2"
       ],
       "remaining": [
-        "Motlab installation, verified sandbox and authored rendering are open."
+        "Not adopted: its scenes are agent-written JavaScript (generated code execution) and the verified HyperFrames engine already meets the requirement; revisit only for a requirement HyperFrames cannot meet."
       ]
     },
     {

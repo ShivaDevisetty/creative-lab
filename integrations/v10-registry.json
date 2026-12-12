@@ -964,14 +964,14 @@
       "category": "Motion",
       "decision": "REFERENCE",
       "kind": "Candidate",
-      "note": "Reviewed Apache-2.0 and Node 24+ requirements. Generated scene code requires a separately verified runtime boundary and artifact contract.",
-      "version": "Upstream observed at f2d4b8a74dda",
-      "license": "Apache-2.0",
-      "reviewed_at": "2026-12-10",
+      "note": "Reviewed MIT OR Apache-2.0, Node 24+, Chromium and FFmpeg; MP4 (H.264/HEVC) and ProRes 4444 alpha. Not adopted: scenes are agent-written JavaScript and HyperFrames already meets the verified authored-motion requirement (docs/v10.1/source-review.md).",
+      "version": "@motlab/cli 1.0.0 at bb640f5",
+      "license": "MIT OR Apache-2.0",
+      "reviewed_at": "2026-12-12",
       "upstream_owner": "staryone",
       "archived": false,
-      "upstream_revision": "f2d4b8a74dda7ed4acc802c42980ebb32fca86a3",
-      "verification": "Public metadata reviewed"
+      "upstream_revision": "bb640f5092f003df7576a738906a05224f96cd99",
+      "verification": "Package metadata, README and rendering documentation reviewed; not installed"
     },
     {
       "name": "pixijs",

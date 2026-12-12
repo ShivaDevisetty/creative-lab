@@ -4,7 +4,7 @@ V10.1 Preview 1 starts from GitHub `main` at `8e9e84b`, the verified V10.0 Previ
 
 | Verified | Partial | Blocked | Unimplemented | Total |
 | ---: | ---: | ---: | ---: | ---: |
-| 38 | 122 | 7 | 3 | 170 |
+| 38 | 122 | 9 | 1 | 170 |
 
 The [machine-readable ledger](capabilities.json) gives every numbered item an implementation scope, evidence references and remaining acceptance work. Blocked items also name the required engine, weight or approval. See [verification](verification.md) and the [source review](source-review.md).
 
@@ -127,7 +127,7 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | D05 | partial | Opening evidence, question patterns and source timestamps when supplied. | Measured retention curves, story/pacing taxonomy and multi-stage narrative comparison are open. |
 | D06 | partial | New deterministic Story Audit and existing content tools remain callable. | Integrated reusable hooks, beat sheets and brand-profile stages are open. |
 | D07 | partial | Evidence-conditioned optional local rewrite and persisted editable before/after scripts. | Formal diff, brand variants, beat-sheet export and model evaluation remain open. |
-| D08 | not implemented | Actual CSV/JSON import works locally. | Authenticated analytics is optional and requires explicit enablement and license review. |
+| D08 | blocked | Actual CSV/JSON import works locally and remains the default; signed-in analytics requirements reviewed per platform. | Each platform needs an app, OAuth consent and review created by the account owner (YouTube Analytics API, Instagram insights, TikTok Display API); no connector can run or be verified without them. |
 | D09 | partial | Cohort comparison and script reopen in Chrome; JSON evidence timestamps and rejected invalid inputs in Python. | Richer findings, retention and source acquisition are open. |
 
 ## Integration, workspace and security
@@ -180,7 +180,7 @@ New IDs from the [consolidated plan](auto-editor-plan.md). See the [Auto Video E
 | P13 | partial | Editable style bible, look controls and separate rendering settings. Auto Video Editor styles compile into pacing, captions and a measured colour grade. | Free-form interpretation across all renderers remains open. |
 | P14 | partial | Local writing inference and editable revisions. | Formal semantic comparison and reviewed Humanizer workflows are open. |
 | P15 | partial | Existing measured local video paths. | Runtime integration with third-party real-video tools and rich annotations are open. |
-| P16 | not implemented | Motion source review only for the selected candidate. | Motlab installation, verified sandbox and authored rendering are open. |
+| P16 | blocked | Motlab reviewed at bb640f5 (licence, runtime, formats) with a recorded decision. | Not adopted: its scenes are agent-written JavaScript (generated code execution) and the verified HyperFrames engine already meets the requirement; revisit only for a requirement HyperFrames cannot meet. |
 | P17 | partial | Existing graphic/SVG editor and raster outputs. | Full professional vector/canvas editing and interchange remain open. |
 | P18 | partial | Existing editor and FFmpeg timeline retained. | Track overlap, crossfades and interchange are open. |
 | P19 | verified | Measured audio and pause report, existing waveform editing, word-safe automatic trimming and beat automation: cuts and effects placed on confident music beats. | — |
