@@ -6,6 +6,8 @@ test('A 2D rig walks with planted feet, is edited, saved and rendered with Hyper
   const slug = 'rig-proof-' + Date.now();
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
+  const engines = await (await page.request.get('/api/auto-editor/engines')).json();
+  test.skip(!engines.hyperframes.ready, 'HyperFrames is not installed on this machine');
   await page.getByRole('button', { name: 'New project', exact: true }).click();
   await page.getByLabel('Project name').fill('Rig verification');
   await page.getByLabel('Project folder').fill(slug);
