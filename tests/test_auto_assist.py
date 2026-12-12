@@ -503,8 +503,9 @@ class BrollModelTests(unittest.TestCase):
                  {"file": "dash-copy.png", "kind": "image", "description": "Sales dashboard with revenue charts", "label": "editor", "provenance": None},
                  {"file": "waves.png", "kind": "image", "description": "Waves on sand at the seaside", "label": "inferred by gemma3:4b",
                   "provenance": None}]
-        with patch.object(auto_broll, "library", return_value=items), patch.object(auto_broll, "vectors", side_effect=self.fake_vectors):
-            broll, report = auto_broll.match("p", ae.Edit(), analysis, {"removed_words": []}, True)
+        with patch.object(auto_broll, "library", return_value=items), patch.object(auto_broll, "vectors", side_effect=self.fake_vectors), \
+                patch.object(auto_broll, "EXPAND", False):
+            broll, report = auto_broll.match("p", ae.Edit(), analysis, {"removed_words": []}, True, "hybrid")
             loose, _ = auto_broll.match("p", ae.Edit(), analysis, {"removed_words": []}, True, "embedding")
         self.assertEqual([b.file for b in broll], ["waves.png"])  # a clear match is placed
         self.assertIn("similarity", broll[0].reason)

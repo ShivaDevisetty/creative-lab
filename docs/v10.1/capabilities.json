@@ -516,6 +516,16 @@
         "studio-web/e2e/auto-editor.spec.ts"
       ],
       "result": "83 free-form revision requests on four licensed clips, scored as correct execution, safe refusal, incorrect execution, unsupported or ambiguous. Baseline before the change: development 17 of 30, held-out 16 of 31 with 2 harmful edits. Held-out set 1, first run after tuning on development only: 29 of 31 (18 of 20 executable correct, 6 of 6 unsupported, 5 of 5 ambiguous; 1 over-broad emphasis, 1 safe refusal). Held-out set 2, written after that and run once: 18 of 20 (12 of 13 executable correct, 3 of 4 unsupported, 3 of 3 ambiguous; 1 caption move for a caption-size request, 1 question for an executable request). After fixing what they exposed, all 83 pass. Qwen3 4B was not the limit: every miss was a wording rule or lexicon gap, so no larger model was evaluated. 10.9 s at most per request."
+    },
+    "BROLL2": {
+      "implementation": [
+        "auto_broll.py"
+      ],
+      "tests": [
+        "tests/acceptance_broll_retrieval.py",
+        "tests/test_auto_assist.py"
+      ],
+      "result": "Six licensed clips, 27 licensed stills under neutral names. Splits: development (navy, NIOSH; 11 expected), validation (AFN, Wikimania; 7), held-out (two new public-domain clips, Angel Tree radio interview and NIOSH Tara, with 7 new stills; 11 expected, labels written before any matcher ran). Thresholds chosen on development and validation only. Previous configuration -> new (inferred talk topics per asset, mutual-best placement): development + validation precision 0.70 (7/10) -> 0.89 (8/9), recall 0.39 -> 0.44; held-out first run precision 0.20 (1/5) -> 0.33 (2/6), recall 0.09 (1/11) -> 0.18 (2/11), 0.27 with the review list. Automatic placements and review-list matches are counted separately. A local reranking judge was tried and removed: on 12 development pairs, qwen3:4b answered 'does not fit' for all 12 and gemma3:4b 'fits' for all 12; graded ratings did not separate them either. The 90% precision / 80% recall target is not met."
     }
   },
   "items": [
@@ -2575,15 +2585,16 @@
     {
       "id": "AE08",
       "status": "partial",
-      "implemented": "Described project images, videos and authorized page screenshots are matched to transcript phrases by hybrid retrieval: local nomic-embed-text v1.5 similarity between each phrase (with its neighbouring phrases as context) and the asset's description, tags and meaningful file name, its lift over the asset's typical similarity in the video, its margin over the next-best asset, and shared distinctive words. Embeddings are cached per project. Each placement shows its confidence, evidence and up to three alternatives you can swap in; uncertain matches are listed for review, never inserted; video assets must outlast the words they cover. Keyword-only matching stays available.",
+      "implemented": "Described project images, videos and authorized page screenshots are matched to transcript phrases by hybrid retrieval: local nomic-embed-text v1.5 similarity between each phrase (with its neighbouring phrases as context) and the asset's description, tags, talk topics inferred once per description by the local writing model, and meaningful file name; its lift over the asset's typical similarity in the video; its margin over the next-best asset; shared distinctive words; and a mutual-best rule (only an asset's best phrase, where no other asset is closer, is placed). Embeddings and topics are cached per project. Each placement shows its confidence, evidence and up to three alternatives you can swap in; uncertain matches are listed for review, never inserted; video assets must outlast the words they cover. Keyword-only matching stays available. Benchmarked on development, validation and a new held-out set.",
       "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
       "evidence": [
         "ASSIST",
         "REAL",
-        "BROLL"
+        "BROLL",
+        "BROLL2"
       ],
       "remaining": [
-        "Measured below target: on the held-out clips, 2 of 4 placements were correct and 2 of 7 expected matches were found (4 of 7 including the review list). Gemma's one-sentence descriptions omit what a speaker would talk about (chocolates without Valentine's Day); an aligned image-text embedding model would need your approval."
+        "Measured far below the 90% precision / 80% recall target: on two new held-out clips, 2 of 6 placements were correct and 2 of 11 expected matches were found (3 of 11 including the review list). The approved 4B models cannot rerank candidates (each gave the same answer for every pair), so better retrieval needs an image-text embedding model or a cross-encoder reranker, which would need your approval. Descriptions and tags you write help most."
       ]
     },
     {

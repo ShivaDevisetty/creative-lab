@@ -1,14 +1,18 @@
 """Local evaluation of B-roll retrieval on real transcripts: keyword-only, embedding-only and hybrid.
 
-Not run in CI. Needs the real-footage acceptance projects (their transcripts), the 20 licensed Wikimedia Commons stills in
-.local-runtime/fixtures/real/broll and broll2 (provenance.json beside them), approved gemma3:4b and nomic-embed-text:v1.5,
-and STUDIO_LOCAL_INFERENCE=1.
+Not run in CI. Needs the real-footage acceptance projects (their transcripts), the 27 licensed Wikimedia Commons stills in
+.local-runtime/fixtures/real/broll, broll2 and broll3 (provenance.json beside them), the two held-out clips in
+.local-runtime/fixtures/real-heldout transcribed into projects real-heldout-angel and real-heldout-tara, approved
+gemma3:4b, qwen3:4b and nomic-embed-text:v1.5, and STUDIO_LOCAL_INFERENCE=1.
 
-Every clip sees the same 20-image library under neutral names (asset-01.jpg ...), so only the vision model's description
-can carry a match. Labels below were written before the hybrid matcher first ran. Thresholds are set with --sweep on the
-development clips only; the held-out clips are scored with those fixed thresholds, and their first result is kept apart.
+Every clip sees the same 27-image library under neutral names (asset-01.jpg ...), so only the descriptions can carry a
+match. Splits: development (navy, NIOSH) for choosing thresholds, validation (AFN, Wikimania; scored by the earlier
+design, so no longer independent) for checking them, and held-out (Angel Tree, Tara: new clips, new stills and labels
+written before any matcher saw them). The first held-out result is kept apart. Automatic placements and the review list
+are scored separately: a correct match that is only offered for review is not counted as an automatic insertion.
 
-    python tests/acceptance_broll_retrieval.py            # score every method on both splits
+    python tests/acceptance_broll_retrieval.py            # score every method on development and validation
+    python tests/acceptance_broll_retrieval.py --held-out # also the held-out clips
     python tests/acceptance_broll_retrieval.py --sweep    # choose thresholds on the development clips only
 """
 import hashlib
@@ -28,8 +32,13 @@ import studio  # noqa: E402
 
 REAL = ROOT / ".local-runtime" / "fixtures" / "real"
 EVIDENCE = ROOT / ".local-runtime" / "evidence"
-CLIPS = {"navy": "navy-commander", "afn": "afn-radio-interview", "niosh": "niosh-liz", "wikimania": "wikimania-free-knowledge"}
-SPLIT = {"navy": "development", "niosh": "development", "afn": "held-out", "wikimania": "held-out"}
+CLIPS = {"navy": "navy-commander", "afn": "afn-radio-interview", "niosh": "niosh-liz", "wikimania": "wikimania-free-knowledge",
+         "angel": "angel-tree-radio", "tara": "tara-epidemiologist"}
+SOURCE = {"angel": ("real-heldout-angel", "auto-analysis-angel-tree-radio-c7f377.json"),
+          "tara": ("real-heldout-tara", "auto-analysis-tara-epidemiologist-6b8efa.json")}
+SPLIT = {"navy": "development", "niosh": "development", "afn": "validation", "wikimania": "validation", "angel": "held-out",
+         "tara": "held-out"}
+METHODS = ("keyword", "embedding", "hybrid")
 # image -> transcript phrase numbers (auto_editor.phrases over the whole transcript) where placing it is correct.
 LABELS = {
     "navy": {"wrestling.jpg": [5, 6], "baseball.jpg": [7, 8], "spring-festival.jpg": [12, 16], "festival-food.jpg": [14],
@@ -38,17 +47,23 @@ LABELS = {
               "chart.jpg": [18, 21], "graduation.jpg": [29, 31, 32], "family-sports.jpg": [46]},
     "afn": {"valentine.jpg": [1], "couple.jpg": [2, 3, 4, 5, 11, 12], "high-school.jpg": [8]},
     "wikimania": {"laptop.jpg": [6, 8], "books.jpg": [11, 12, 13, 14], "classroom.jpg": [4, 6, 8], "globe.jpg": [10]},
+    # held out: written after transcription and before any matcher ran on these clips
+    "angel": {"christmas-angels.jpg": [3, 5, 6, 7, 9, 10], "presents.jpg": [1], "chapel.jpg": [10]},
+    "tara": {"graduation.jpg": [5, 6, 7, 8], "police.jpg": [14, 18], "heart.jpg": [14, 17], "runner.jpg": [16],
+             "small-town.jpg": [9, 10, 29], "lab.jpg": [11], "respirator.jpg": [19, 21], "classroom.jpg": [26]},
 }
 LABELS_SHA = hashlib.sha256(json.dumps(LABELS, sort_keys=True).encode()).hexdigest()
 
 
 def stills():
+    """Neutral names; the first 20 keep their numbers, so stored descriptions stay with their images."""
     names = sorted(p.name for folder in ("broll", "broll2") for p in (REAL / folder).glob("*.jpg"))
+    names += sorted(p.name for p in (REAL / "broll3").glob("*.jpg"))
     return {name: f"asset-{n + 1:02d}.jpg" for n, name in enumerate(names)}
 
 
 def folder_of(name):
-    return REAL / ("broll" if (REAL / "broll" / name).exists() else "broll2") / name
+    return next(REAL / folder / name for folder in ("broll", "broll2", "broll3") if (REAL / folder / name).exists())
 
 
 def prepare():
@@ -73,7 +88,8 @@ def prepare():
             studio.new(slug)
         project = ROOT / "projects" / slug
         analysis = f"auto-analysis-{name}.json"
-        shutil.copy(ROOT / "projects" / ("real-acceptance-" + name.split("-")[0]) / "exports" / analysis, project / "exports" / analysis)
+        origin, report = SOURCE.get(clip, ("real-acceptance-" + name.split("-")[0], analysis))
+        shutil.copy(ROOT / "projects" / origin / "exports" / report, project / "exports" / analysis)
         for alias in neutral.values():
             if not (project / "source" / alias).exists():
                 shutil.copy(ROOT / "projects" / library / "source" / alias, project / "source" / alias)
@@ -95,9 +111,10 @@ def score(clip, method, neutral):
     placed = [(real[row["file"]], index[row["first"]], row["phrase"]) for row in report["placements"]]
     correct = [(f, n) for f, n, _ in placed if n in labels.get(f, [])]
     found = {f for f, _ in correct}
-    reviewed = {real[row["file"]] for row in report["review"]
-                if index.get(row["first"]) in labels.get(real[row["file"]], [])}
+    listed = [(real[row["file"]], index.get(row["first"])) for row in report["review"]]
+    reviewed = {f for f, n in listed if n in labels.get(f, [])}
     return {"clip": clip, "split": SPLIT[clip], "method": method, "placed": len(placed), "correct": len(correct),
+            "review_listed": len(listed), "review_correct": sum(n in labels.get(f, []) for f, n in listed),
             "expected": len(labels), "found": len(found), "expected_in_review": sorted(reviewed - found),
             "missed": sorted(set(labels) - found), "wrong": [f"{f} over “{t}”" for f, n, t in placed if (f, n) not in correct],
             "seconds": round(seconds, 2), "embedding": report.get("embedding")}
@@ -107,45 +124,53 @@ def totals(rows):
     placed, correct = sum(r["placed"] for r in rows), sum(r["correct"] for r in rows)
     expected, found = sum(r["expected"] for r in rows), sum(r["found"] for r in rows)
     offered = found + sum(len(r["expected_in_review"]) for r in rows)
+    listed, right = sum(r["review_listed"] for r in rows), sum(r["review_correct"] for r in rows)
     return {"placed": placed, "correct": correct, "precision": round(correct / placed, 3) if placed else None,
             "expected": expected, "found": found, "recall": round(found / expected, 3),
-            "found_or_offered_for_review": offered, "recall_with_review": round(offered / expected, 3)}
+            "review_listed": listed, "review_correct": right, "review_precision": round(right / listed, 3) if listed else None,
+            "found_or_offered_for_review": offered, "recall_with_review": round(offered / expected, 3),
+            "seconds_max": max(r["seconds"] for r in rows)}
 
 
 def sweep(neutral):
-    """Grid-search the hybrid thresholds on the development clips only; prints the best settings by F0.5 (precision first)."""
+    """Grid-search the hybrid thresholds on the development and validation clips (never held-out); prints the best settings by F0.5 (precision first)."""
     best = []
-    grid = itertools.product([.52, .54, .56, .58, .60, .62], [.0, .01, .02, .03, .04], [.0, .03, .05], [.0, .03], [0, 1.0])
-    for place, margin, lift, keyword, prefer in grid:
-        auto_broll.HYBRID.update(place=place, margin=margin, lift=lift, keyword=keyword, review=place - .06, prefer_margin=prefer)
-        t = totals([score(c, "hybrid", neutral) for c in CLIPS if SPLIT[c] == "development"])
+    grid = itertools.product([.52, .54, .56, .58, .60, .62, .64], [.0, .02, .04], [.0, .03, .05, .08], [.0, .03], [False, True])
+    for place, margin, lift, keyword, mutual in grid:
+        auto_broll.HYBRID.update(place=place, margin=margin, lift=lift, keyword=keyword, review=place - .06, mutual=mutual)
+        t = totals([score(c, "hybrid", neutral) for c in CLIPS if SPLIT[c] in ("development", "validation")])
         p, r = t["precision"] or 0, t["recall"]
         f = 1.25 * p * r / (.25 * p + r) if p + r else 0
-        best.append((round(f, 3), p, r, place, margin, lift, keyword, prefer))
-    for row in sorted(best, reverse=True)[:10]:
-        print("F0.5 %.3f precision %.2f recall %.2f | place %.2f margin %.2f lift %.2f keyword %.2f prefer_margin %.1f" % row)
+        best.append((round(f, 3), p, r, place, margin, lift, keyword, mutual))
+    for row in sorted(best, reverse=True)[:12]:
+        print("F0.5 %.3f precision %.2f recall %.2f | place %.2f margin %.2f lift %.2f keyword %.2f mutual %s" % row)
 
 
 def main():
+    auto_broll.EXPAND = "--no-topics" not in sys.argv
     neutral, notes = prepare()
     if "--sweep" in sys.argv:
         return sweep(neutral)
-    results = [score(clip, method, neutral) for method in ("keyword", "embedding", "hybrid") for clip in CLIPS]
+    splits = ("development", "validation") + (("held-out",) if "--held-out" in sys.argv else ())
+    methods = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--methods=")), METHODS)
+    results = [score(clip, method, neutral) for method in methods for clip in CLIPS if SPLIT[clip] in splits]
     summary = {f"{method} / {split}": totals([r for r in results if r["method"] == method and r["split"] == split])
-               for method in ("keyword", "embedding", "hybrid") for split in ("development", "held-out")}
+               for method in methods for split in splits}
     evidence = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "labels_sha256": LABELS_SHA, "thresholds": dict(auto_broll.HYBRID),
+                "topics": auto_broll.EXPAND,
                 "library": {alias: {"original": original, "description": notes[alias]["description"], "label": notes[alias]["label"]}
                             for original, alias in neutral.items()},
                 "summary": summary, "results": results}
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     production.save(EVIDENCE / "broll-retrieval.json", evidence)
-    first = EVIDENCE / "broll-retrieval-held-out-first-run.json"
-    if not first.exists():  # the independent result: the first time the held-out clips were scored
+    first = EVIDENCE / "broll-retrieval-held-out2-first-run.json"
+    if "held-out" in splits and not first.exists():  # the independent result: the first time the new held-out clips were scored
         production.save(first, evidence)
-    for key, value in summary.items():
-        print(f"{key:28s} precision {value['precision']} ({value['correct']}/{value['placed']})  recall {value['recall']} ({value['found']}/{value['expected']})  with review {value['recall_with_review']}")
+    for key, v in summary.items():
+        print(f"{key:26s} placed: precision {v['precision']} ({v['correct']}/{v['placed']}) recall {v['recall']} ({v['found']}/{v['expected']})"
+              f" | review: {v['review_correct']}/{v['review_listed']} correct, recall with review {v['recall_with_review']} | {v['seconds_max']} s")
     for r in results:
-        if r["method"] == "hybrid":
+        if r["method"] == methods[-1]:
             print(r["clip"], "missed", r["missed"], "wrong", r["wrong"], "in review", r["expected_in_review"])
 
 
