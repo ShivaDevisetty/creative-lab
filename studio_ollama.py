@@ -6,6 +6,7 @@ from pydantic import Field
 
 import local_providers
 import ollama_inference as inference
+import writing_patterns
 
 
 class Test(inference.Strict):
@@ -15,7 +16,11 @@ class Test(inference.Strict):
 
 class CreativeText(inference.Strict):
     text: str = Field(min_length=1, max_length=12000)
-    task: Literal["scriptwriting", "brainstorming", "refinement"]
+    task: Literal["scriptwriting", "brainstorming", "refinement", "humanize"]
+
+
+class PatternCheck(inference.Strict):
+    text: str = Field(min_length=1, max_length=12000)
 
 
 class TestAnswer(inference.Strict):
@@ -58,10 +63,18 @@ def register(app, local_project):
     def history():
         return inference.history()
 
+    @app.post("/api/writing/patterns")
+    def writing_check(body: PatternCheck):
+        """Local, deterministic pattern findings; no model is used."""
+        return {"findings": writing_patterns.check(body.text), "source": "Patterns adapted from blader/humanizer (MIT)"}
+
     @app.post("/api/projects/{slug}/creative-text")
     def creative_text(slug: str, body: CreativeText):
         local_project(slug)
         config = inference.settings()
+        if body.task == "humanize":
+            chat = lambda *args, **kwargs: inference.chat(*args, schema=inference.RefinedDraft, **kwargs)
+            return writing_patterns.humanize(chat, config.writing_model, body.text, config=config, project=slug)
         if body.task == "refinement":
             return inference.refine(config.writing_model, body.text, config=config, project=slug)
         directive = {"scriptwriting": "Write a production-ready script from this brief. Use a clear opening, body and conclusion.",

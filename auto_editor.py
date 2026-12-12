@@ -12,15 +12,17 @@ import re
 import shutil
 import subprocess
 import tempfile
+import typing
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 import execution
 import local_engines
 import production
 import studio
+import motion_components
 import studio_documents
 import video_tools
 
@@ -82,6 +84,21 @@ class StyleRef(studio_documents.Document):
     revision: int = Field(ge=1)
 
 
+class Graphic(studio_documents.Document):
+    """An editable motion component that starts on a transcript word (source index), so it follows the speech."""
+    component: motion_components.Component
+    first: int = Field(ge=0)
+    seconds: float = Field(default=2.5, ge=.6, le=12)
+    box: list[float] | None = Field(default=None, min_length=4, max_length=4)  # x, y, width, height as 0-1 of the frame
+
+    @model_validator(mode="after")
+    def inside(self):
+        if self.box and not (all(0 <= v <= 1 for v in self.box) and self.box[2] >= .05 and self.box[3] >= .05
+                             and self.box[0] + self.box[2] <= 1.001 and self.box[1] + self.box[3] <= 1.001):
+            raise ValueError("Place the graphic inside the frame")
+        return self
+
+
 class Motion(studio_documents.Document):
     """Speech-synchronized motion driven by emphasized transcript words (indices into the analysis)."""
     emphasis: list[int] = Field(default_factory=list, max_length=40)
@@ -103,6 +120,16 @@ class Motion(studio_documents.Document):
     # A manual subject point (source 0-1) picks which face is the presenter when several are visible.
     subject_x: float | None = Field(default=None, ge=0, le=1)
     subject_y: float | None = Field(default=None, ge=0, le=1)
+    graphics: list[Graphic] = Field(default_factory=list, max_length=12)
+    # Sound: a music bed from the project, ducked under the voice; bus levels, voice clean-up, loudness target and stems.
+    music: str = Field(default="", max_length=255)
+    music_db: float = Field(default=-14, ge=-30, le=6)
+    duck: Literal["off", "light", "medium", "strong"] = "medium"
+    clean_voice: bool = False
+    effects_db: float = Field(default=0, ge=-24, le=12)
+    lufs: float = Field(default=-14, ge=-24, le=-9)
+    true_peak: float = Field(default=-1.5, ge=-6, le=-.5)
+    stems: bool = False
 
 
 class Broll(studio_documents.Document):
@@ -119,6 +146,7 @@ class Request(studio_documents.Document):
     at: float = Field(ge=0, le=86400)
     instruction: str = Field(max_length=300)
     applied: list[str] = Field(default_factory=list, max_length=20)
+    region: list[float] | None = Field(default=None, min_length=4, max_length=4)  # x, y, width, height as 0-1 of the frame
 
 
 class Edit(studio_documents.Document):
@@ -577,6 +605,12 @@ def register(app, queue, local_project, apply_timeline, submit_timeline):
                 "face_tracking": found["face_tracking"],
                 "ffmpeg": bool(shutil.which("ffmpeg") and shutil.which("ffprobe")), "rights": local_engines.RIGHTS}
 
+    @app.get("/api/auto-editor/components")
+    def components():
+        """Each motion component's editable properties (JSON Schema) and default box, for the property editor."""
+        return {kind: {"schema": model.model_json_schema(), "box": motion_components.BOXES[kind]}
+                for kind, model in ((m.model_fields["kind"].default, m) for m in typing.get_args(typing.get_args(motion_components.Component)[0]))}
+
     @app.post("/api/projects/{slug}/references/acquire", status_code=201)
     def acquire_reference(slug: str, body: Acquire):
         """Explicit, user-attested download of one reference video; nothing is fetched automatically."""
@@ -629,6 +663,35 @@ def register(app, queue, local_project, apply_timeline, submit_timeline):
             rows.append(row)
             newer = (edit, row)
         return rows
+
+    @app.get("/api/projects/{slug}/auto-editor/history/compare")
+    def compare(slug: str, a: int, b: int):
+        """What differs between two kept revisions: settings, and which sentences changed (cuts, emphasis, B-roll)."""
+        import auto_ai
+        local_project(slug)
+        stored = load(slug)
+        pick = lambda n: stored if n == stored["revision"] else kept(slug, n)
+        old, new = pick(a), pick(b)
+        if not old or not new:
+            raise ValueError("Choose two kept revisions")
+        before, after = Edit.model_validate(old["edit"]), Edit.model_validate(new["edit"])
+        changes = auto_ai.summary(before, after)
+        sentences = []
+        if before.analysis and before.analysis == after.analysis:
+            (analysis, result_a, _), (_, result_b, _) = build(slug, before), build(slug, after)
+            cut_a, cut_b = set(result_a["removed_words"]), set(result_b["removed_words"])
+            marks = lambda e: set(e.motion.emphasis) | {i for r in e.broll for i in range(r.first, r.last + 1)}
+            mark_a, mark_b = marks(before), marks(after)
+            for row in auto_ai.sentence_rows(analysis["words"]):
+                ids = {w["i"] for w in row["words"]}
+                if (cut_a ^ cut_b) & ids or (mark_a ^ mark_b) & ids:
+                    sentences.append({"n": row["n"], "start": row["start"], "end": row["end"], "text": row["text"][:160],
+                                      "cut_words": len((cut_b - cut_a) & ids), "restored_words": len((cut_a - cut_b) & ids),
+                                      "marks_changed": len((mark_a ^ mark_b) & ids)})
+            total = len(auto_ai.sentence_rows(analysis["words"]))
+        else:
+            total = None
+        return {"a": a, "b": b, "changes": changes, "sentences": sentences, "unchanged_sentences": None if total is None else total - len(sentences)}
 
     class Rollback(BaseModel):
         model_config = ConfigDict(extra="forbid")
@@ -740,6 +803,14 @@ def register(app, queue, local_project, apply_timeline, submit_timeline):
         timeline: Literal["edit", "source"] = "edit"
         quote: str = Field(default="", max_length=200)
         instruction: str = Field(min_length=3, max_length=300)
+        region: list[float] | None = Field(default=None, min_length=4, max_length=4)
+
+        @model_validator(mode="after")
+        def inside(self):
+            if self.region and not (all(0 <= v <= 1 for v in self.region) and self.region[2] > 0 and self.region[3] > 0
+                                    and self.region[0] + self.region[2] <= 1.001 and self.region[1] + self.region[3] <= 1.001):
+                raise ValueError("Mark a region inside the frame")
+            return self
 
     @app.post("/api/projects/{slug}/auto-editor/direct")
     def direct(slug: str, body: Ask):
@@ -759,7 +830,7 @@ def register(app, queue, local_project, apply_timeline, submit_timeline):
             raise ValueError("Choose a moment or quote the sentence to revise")
         if body.at is not None and body.timeline == "edit" and body.at > result["output_seconds"]:
             raise ValueError("That time is past the end of the edit")
-        return auto_ai.revise(slug, edit, analysis, result, body.at, body.instruction.strip(), body.timeline, body.quote)
+        return auto_ai.revise(slug, edit, analysis, result, body.at, body.instruction.strip(), body.timeline, body.quote, body.region)
 
     @app.post("/api/projects/{slug}/auto-editor/emphasis")
     def emphasis(slug: str, body: Ask):

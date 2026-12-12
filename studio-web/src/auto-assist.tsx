@@ -15,6 +15,9 @@ type History = { revision: number; restored_from: number | null; changes: string
 type Common = { slug: string; edit: Edit; revision: number; dirty: boolean; action: Action; propose: (proposal: Proposal, title: string) => void };
 type LibraryItem = { file: string; kind: string; description: string; label: string; tags?: string[]; provenance: { final_url: string; rights_label: string; captured_at: string } | null };
 type Snapshots = { revision: number; frames: { t: number; reason: string; file: string }[] };
+type Comparison = { a: number; b: number; changes: string[]; unchanged_sentences: number | null;
+  sentences: { n: number; start: number; text: string; cut_words: number; restored_words: number; marks_changed: number }[] };
+const clamp = (value: number) => Math.min(1, Math.max(0, value));
 type Track = { summary: { samples: number; with_face: number; face_ratio: number; median: [number, number] | null }; engine: { model: string } };
 const rights = { own: 'My own site or product', permission: 'Written permission from the owner', licensed: 'Licensed to me for this use',
   'creative-commons': 'Creative Commons licence that permits this use', 'public-domain': 'Public domain' } as const;
@@ -184,6 +187,10 @@ export function Snapshots({ slug, edit, revision, dirty, action, propose, missin
   const [instruction, setInstruction] = useState('');
   const [targeting, setTargeting] = useState<'edit' | 'source' | 'quote'>('edit');
   const [quote, setQuote] = useState('');
+  const [region, setRegion] = useState<[number, number, number, number] | null>(null);
+  const [drag, setDrag] = useState<[number, number] | null>(null);
+  const [pair, setPair] = useState<[number, number]>([0, 0]);
+  const [diff, setDiff] = useState<Comparison | null>(null);
   const history = useResource<History>(url + '/history');
   useEffect(() => { history.refresh(); }, [revision]);
   const snap = (around?: number) => action.run('snapshots', async () => {
@@ -205,7 +212,31 @@ export function Snapshots({ slug, edit, revision, dirty, action, propose, missin
       <ul className="auto-snapshots">{snaps.data.frames.map(frame => <li key={frame.file}>
         <button type="button" className="auto-snapshot" aria-pressed={Math.abs(at - frame.t) < .01} onClick={() => setAt(frame.t)}
           title={frame.reason}><img src={fileUrl(slug, 'exports', frame.file)} alt={`Frame at ${frame.t.toFixed(2)} seconds: ${frame.reason}`} loading="lazy" />
-          <span>{frame.t.toFixed(2)}s · {frame.reason}</span></button></li>)}</ul></>}
+          <span>{frame.t.toFixed(2)}s · {frame.reason}</span></button></li>)}</ul>
+      {(() => {
+        const frame = snaps.data.frames.find(row => Math.abs(at - row.t) < .01);
+        if (!frame) return null;
+        const point = (event: React.PointerEvent<HTMLDivElement>): [number, number] => {
+          const box = event.currentTarget.getBoundingClientRect();
+          return [clamp((event.clientX - box.left) / box.width), clamp((event.clientY - box.top) / box.height)];
+        };
+        return <div className="stack compact">
+          <p className="muted">Drag on the frame to mark the part you mean, such as the captions or a B-roll image.</p>
+          <div className="auto-mark" onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); const [x, y] = point(event); setDrag([x, y]); setRegion([x, y, 0, 0]); }}
+            onPointerMove={event => { if (!drag) return; const [x, y] = point(event); setRegion([Math.min(x, drag[0]), Math.min(y, drag[1]), Math.abs(x - drag[0]), Math.abs(y - drag[1])]); }}
+            onPointerUp={() => { setDrag(null); setRegion(current => current && current[2] > .01 && current[3] > .01 ? current : null); }}>
+            <img src={fileUrl(slug, 'exports', frame.file)} alt={`Selected frame at ${frame.t.toFixed(2)} seconds`} draggable={false} />
+            {region && <span className="auto-mark-box" style={{ left: `${region[0] * 100}%`, top: `${region[1] * 100}%`, width: `${region[2] * 100}%`, height: `${region[3] * 100}%` }} />}
+          </div>
+          <details><summary>Marked region {region ? `(${region.map(v => Math.round(v * 100)).join(', ')} %)` : '(none)'}</summary>
+            <div className="field-pair">{(['Left', 'Top', 'Width', 'Height'] as const).map((label, k) => <Field key={label} label={`${label} (%)`}>
+              <input type="number" min="0" max="100" value={region ? Math.round(region[k] * 100) : ''} onChange={event => {
+                const next = [...(region ?? [0, 0, .2, .2])] as [number, number, number, number];
+                next[k] = clamp(Number(event.target.value) / 100); setRegion(next);
+              }} /></Field>)}</div>
+            <Button variant="ghost" disabled={!region} onClick={() => setRegion(null)}>Clear the region</Button></details>
+        </div>;
+      })()}</>}
     <h3>Revise at a moment</h3>
     <div className="field-pair">
       <Field label="Find the sentence by"><select value={targeting} onChange={event => setTargeting(event.target.value as typeof targeting)}>
@@ -219,10 +250,28 @@ export function Snapshots({ slug, edit, revision, dirty, action, propose, missin
     <p className="muted">A revision only changes the target sentence and the sentences beside it; a cut is limited to the target sentence. Apply it, check it with snapshots around that moment, and undo it below if it is wrong.</p>
     <div><Button disabled={dirty || !edit.analysis || instruction.trim().length < 3 || (targeting === 'quote' && !quote.trim()) || !!action.busy} busy={action.busy === 'revise'}
       onClick={() => void action.run('revise', async () => {
-        const body = targeting === 'quote' ? { revision, quote, instruction } : { revision, at, timeline: targeting, instruction };
+        const marked = region && targeting === 'edit' ? { region: [region[0], region[1], Math.min(region[2], 1 - region[0]), Math.min(region[3], 1 - region[1])] } : {};
+        const body = targeting === 'quote' ? { revision, quote, instruction } : { revision, at, timeline: targeting, instruction, ...marked };
         const result = await api<Proposal>(url + '/revise', 'POST', body);
         propose(result, targeting === 'quote' ? 'Revision of a quoted sentence' : `Revision at ${at.toFixed(2)}s`);
       })}>Propose revision</Button></div>
+    {!!history.data?.length && history.data[0].restored_from !== null && history.data.length > 1 && <div className="actions">
+      <Button variant="ghost" disabled={dirty || !!action.busy} onClick={() => void action.run('rollback', async () => {
+        restored(await api<{ revision: number; edit: Edit }>(url + '/rollback', 'POST', { revision, to: history.data![1].revision }));
+        notify(`Redone: revision ${history.data![1].revision} restored as a new revision`);
+      })}>Redo revision {history.data[1].revision}</Button></div>}
+    {(history.data?.length ?? 0) > 1 && <details><summary>Compare two revisions</summary><div className="stack compact"><div className="field-pair">
+      {(['Earlier revision', 'Later revision'] as const).map((label, k) => <Field key={label} label={label}><select value={pair[k] || ''}
+        onChange={event => { const next = [...pair] as [number, number]; next[k] = Number(event.target.value); setPair(next); }}>
+        <option value="">Choose</option>{history.data!.map(row => <option key={row.revision} value={row.revision}>Revision {row.revision}</option>)}</select></Field>)}</div>
+      <div><Button variant="ghost" disabled={!pair[0] || !pair[1] || pair[0] === pair[1] || !!action.busy} onClick={() => void action.run('compare', async () => {
+        setDiff(await api<Comparison>(`${url}/history/compare?a=${pair[0]}&b=${pair[1]}`));
+      })}>Compare</Button></div>
+      {diff && <div className="stack compact"><p className="muted">Revision {diff.a} → {diff.b}: {diff.changes.length ? diff.changes.join('; ') : 'no setting changes'}.
+        {diff.unchanged_sentences !== null && ` ${diff.sentences.length} sentence${diff.sentences.length === 1 ? '' : 's'} changed, ${diff.unchanged_sentences} unchanged.`}</p>
+        {!!diff.sentences.length && <ul>{diff.sentences.map(row => <li key={row.n}>{row.start.toFixed(2)}s “{row.text}”: {[
+          row.cut_words && `${row.cut_words} words cut`, row.restored_words && `${row.restored_words} restored`, row.marks_changed && `${row.marks_changed} emphasis or B-roll marks changed`].filter(Boolean).join(', ')}</li>)}</ul>}</div>}
+    </div></details>}
     {!!history.data?.length && <details><summary>Revision history ({history.data.length})</summary><ol className="auto-history">
       {history.data.map(row => <li key={row.revision}>Revision {row.revision}{row.restored_from ? ` (restored from ${row.restored_from})` : ''}{row.approved ? ' · approved' : ''}
         {row.changes.length ? ': ' + row.changes.join('; ') : ''}{row.request ? ` · last request “${row.request}”` : ''}
@@ -230,6 +279,78 @@ export function Snapshots({ slug, edit, revision, dirty, action, propose, missin
           onClick={() => void action.run('rollback', async () => { restored(await api<{ revision: number; edit: Edit }>(url + '/rollback', 'POST', { revision, to: row.revision })); notify(`Revision ${row.revision} restored as a new revision`); })}>
           {row.revision === revision - 1 ? 'Undo' : 'Restore'}</Button></>}</li>)}</ol></details>}
     {edit.requests.length > 0 && <details><summary>{edit.requests.length} revision request{edit.requests.length === 1 ? '' : 's'}</summary><ul>
-      {edit.requests.map((row, index) => <li key={index}>{row.at.toFixed(2)}s · “{row.instruction}” → {row.applied.join('; ') || 'no change'}</li>)}</ul></details>}
+      {edit.requests.map((row, index) => <li key={index}>{row.at.toFixed(2)}s{row.region ? ` · region ${row.region.map(v => Math.round(v * 100)).join(', ')} %` : ''} · “{row.instruction}” → {row.applied.join('; ') || 'no change'}</li>)}</ul></details>}
+  </div>;
+}
+
+type Schema = { type?: string; enum?: string[]; const?: string; default?: unknown; pattern?: string; minimum?: number; maximum?: number;
+  maxLength?: number; title?: string; items?: { type?: string } };
+type Components = Record<string, { schema: { properties: Record<string, Schema>; required?: string[] }; box: number[] }>;
+type Draft = { index: number | null; component: Record<string, unknown>; first: number; seconds: number; box: number[] | null };
+const label = (key: string, schema: Schema) => (schema.title ?? key).replace(/_/g, ' ');
+const freshDraft = (kind: string, components: Components): Draft => ({ index: null, first: 0, seconds: 2.5, box: null,
+  component: Object.fromEntries(Object.entries(components[kind].schema.properties).filter(([, s]) => s.default !== undefined).map(([k, s]) => [k, s.default])) });
+
+/** Talking-head graphics: each is tied to a transcript word, with properties from the component's own schema. */
+export function Graphics({ edit, change, words, reasons }: { edit: Edit; change: (update: Partial<Edit>) => void;
+  words?: { i: number; word: string }[]; reasons: string[] }) {
+  const components = useResource<Components>('/api/auto-editor/components');
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const graphics = edit.motion.graphics ?? [];
+  if (components.error) return <ErrorState message={components.error} />;
+  if (!components.data) return null;
+  const kinds = Object.keys(components.data);
+  const props = draft ? components.data[draft.component.kind as string].schema : null;
+  const set = (key: string, value: unknown) => draft && setDraft({ ...draft, component: { ...draft.component, [key]: value } });
+  const input = (key: string, schema: Schema) => {
+    const value = draft!.component[key];
+    const name = label(key, schema);
+    if (schema.enum) return <Field key={key} label={name}><select value={String(value ?? '')} onChange={event => set(key, event.target.value)}>
+      {schema.enum.map(option => <option key={option}>{option}</option>)}</select></Field>;
+    if (schema.type === 'boolean') return <label key={key} className="check-label"><input type="checkbox" checked={!!value} onChange={event => set(key, event.target.checked)} />{name}</label>;
+    if (schema.type === 'number' || schema.type === 'integer') return <Field key={key} label={name}><input type="number" value={value === undefined ? '' : Number(value)}
+      min={schema.minimum} max={schema.maximum} step={schema.type === 'integer' ? 1 : 'any'} onChange={event => set(key, event.target.value === '' ? undefined : Number(event.target.value))} /></Field>;
+    if (schema.type === 'array') return <Field key={key} label={name + ' (comma separated)'}><input value={((value as unknown[]) ?? []).join(', ')}
+      onChange={event => set(key, event.target.value.split(',').map(part => part.trim()).filter(Boolean).map(part => schema.items?.type === 'number' ? Number(part) : part))} /></Field>;
+    if (schema.pattern?.startsWith('^#')) return <Field key={key} label={name}><input type="color" value={String(value)} onChange={event => set(key, event.target.value.toUpperCase())} /></Field>;
+    return <Field key={key} label={name}><input value={String(value ?? '')} maxLength={schema.maxLength}
+      placeholder={schema.pattern ? 'image file name in this project' : undefined} onChange={event => set(key, event.target.value)} /></Field>;
+  };
+  const save = () => {
+    if (!draft) return;
+    const row = { component: draft.component as Record<string, unknown> & { kind: string }, first: draft.first, seconds: draft.seconds, box: draft.box };
+    change({ motion: { ...edit.motion, graphics: draft.index === null ? [...graphics, row] : graphics.map((g, k) => k === draft.index ? row : g) } });
+    setDraft(null);
+  };
+  const said = (i: number) => words?.find(w => w.i === i)?.word.trim();
+  return <div className="stack compact">
+    <h3>Graphics</h3>
+    <p className="muted">Kinetic text, counters, comment cards, charts and more, rendered locally with HyperFrames. Each starts on a spoken word and follows it through cuts; without a box it is placed clear of the face and the captions.</p>
+    {graphics.length > 0 && <ul>{graphics.map((g, index) => <li key={index}>
+      <strong>{g.component.kind}</strong> on word {g.first}{said(g.first) ? ` (“${said(g.first)}”)` : ''} for {g.seconds}s{' '}
+      <Button variant="ghost" onClick={() => setDraft({ index, component: g.component, first: g.first, seconds: g.seconds, box: g.box ?? null })}>Edit</Button>
+      <Button variant="ghost" onClick={() => change({ motion: { ...edit.motion, graphics: graphics.filter((_, k) => k !== index) } })}>Remove</Button></li>)}</ul>}
+    {reasons.length > 0 && <details><summary>Where each graphic goes</summary><ul>{reasons.map((row, k) => <li key={k}>{row}</li>)}</ul></details>}
+    {!draft && <div className="actions">
+      <Field label="New graphic"><select defaultValue="" onChange={event => { if (event.target.value) setDraft(freshDraft(event.target.value, components.data!)); event.target.value = ''; }}>
+        <option value="">Choose a type</option>{kinds.map(kind => <option key={kind} value={kind}>{kind.replace('_', ' ')}</option>)}</select></Field>
+    </div>}
+    {draft && props && <fieldset className="production-files"><legend>{draft.index === null ? 'New' : 'Edit'} {String(draft.component.kind).replace('_', ' ')}</legend>
+      <div className="field-pair">
+        <Field label={'Starts on word #' + (said(draft.first) ? ` (“${said(draft.first)}”)` : '')}><input type="number" min="0" value={draft.first}
+          onChange={event => setDraft({ ...draft, first: Math.max(0, Math.round(Number(event.target.value))) })} /></Field>
+        <Field label="Seconds on screen"><input type="number" min=".6" max="12" step=".1" value={draft.seconds}
+          onChange={event => setDraft({ ...draft, seconds: Number(event.target.value) })} /></Field>
+      </div>
+      <div className="field-pair">{Object.entries(props.properties).filter(([key]) => key !== 'kind').map(([key, schema]) => input(key, schema))}</div>
+      <label className="check-label"><input type="checkbox" checked={!!draft.box} onChange={event => setDraft({ ...draft,
+        box: event.target.checked ? components.data![draft.component.kind as string].box : null })} />Place it myself</label>
+      {draft.box && <div className="field-pair">{(['Left', 'Top', 'Width', 'Height'] as const).map((name, k) =>
+        <Field key={name} label={name + ' (%)'}><input type="number" min="0" max="100" value={Math.round(draft.box![k] * 100)}
+          onChange={event => setDraft({ ...draft, box: draft.box!.map((v, j) => j === k ? clamp(Number(event.target.value) / 100) : v) })} /></Field>)}</div>}
+      <div className="actions"><Button onClick={save}>{draft.index === null ? 'Add graphic' : 'Update graphic'}</Button>
+        <Button variant="ghost" onClick={() => setDraft(null)}>Cancel</Button></div>
+      <p className="muted">Changes apply when you save the edit; invalid values are reported then.</p>
+    </fieldset>}
   </div>;
 }

@@ -6,6 +6,9 @@ Creative Lab can reuse your installed Ollama service on `http://127.0.0.1:11434`
 | --- | --- | --- |
 | `qwen3:4b` | Creative intent, engine recommendations, structured planning, scripts, ideas and writing refinement | [Apache 2.0](https://huggingface.co/Qwen/Qwen3-4B/blob/main/LICENSE) |
 | `gemma3:4b` | Image observations, video keyframe analysis and optional text tasks | [Gemma Terms of Use](https://ai.google.dev/gemma/terms) |
+| `nomic-embed-text:v1.5` (approval required) | Semantic B-roll matching in the Auto Video Editor; embeddings only, 137M parameters, 336 MB of VRAM | [Apache 2.0](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5) |
+
+The embedding model is used only after `setup_manager.py embedding-model --approve-as "Your Name"` has pulled it, checked its digest, licence and embedding capability, and written an approval record.
 
 **Settings → AI Models** shows the reviewed digests alongside installed-model discovery. A model with a changed digest requires a new registry review before it can be selected in the new production controls. Model files stay in Ollama storage. The registry ships no weights. [Reviewed model digests](../../integrations/ollama-models.json)
 
@@ -46,7 +49,7 @@ Set the timeout and model keep-alive, choose whether to unload after inference, 
 
 - In **Production Planner**, choose the configured planner or an installed reviewed alternative, then analyze the master requirement. Model suggestions can influence a compatible recommendation. Explicit project constraints and the app's eligibility checks govern the executable plan. If the model is unavailable or returns unusable output, Studio can still recommend engines using its local rules.
 - In **Reference analysis**, select authorized local images or footage and choose **FFmpeg + Gemma** when available. Studio samples up to two visual files and records the video frame timestamps. It keeps measured FFmpeg results separate from model observations. Review both before saving `STYLE.md`. [Ollama image inputs](https://docs.ollama.com/capabilities/vision)
-- In **Writing Studio** or **Prompt Library**, choose scriptwriting, brainstorming or refinement. **AI Workflow Studio** can run existing local text nodes with the saved inference settings. The model does not generate commands or approve a final export.
+- In **Writing Studio** or **Prompt Library**, choose scriptwriting, brainstorming, refinement or **Remove AI writing patterns**. The last one finds patterns such as staged contrasts ("not just X, but Y"), inflated words, chatbot leftovers and dash overuse with rules adapted from [blader/humanizer](https://github.com/blader/humanizer) (MIT), rewrites with Qwen, and lists what remains. A draft that adds numbers, names or claim words such as *guaranteed* or *best* is marked not safe to use, and numbers the draft dropped are listed for you to check. It is an editing aid; it does not score text against AI detectors. **AI Workflow Studio** can run existing local text nodes with the saved inference settings. The model does not generate commands or approve a final export.
 
 Studio serializes its own GPU-heavy inference. Switching models releases the previous Studio-owned model. If available VRAM is too low, Automatic can reduce the context and CPU fallback is available when enabled. The NVIDIA check cannot reserve memory against independent applications. Keep-alive affects cold-start latency and memory use. If a provider is slow, use the measured load time and the task's completion status to decide whether to adjust limits.
 

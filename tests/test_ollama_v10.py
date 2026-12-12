@@ -131,3 +131,18 @@ class OllamaInferenceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "cloud disabled"):
                 ai.chat(ai.DEFAULT_PLANNER, "recommendations", "Private local brief", config=ai.Settings())
             request.assert_called_once_with("ollama", "/api/status")
+
+
+class WritingPatternTests(unittest.TestCase):
+    def test_humanize_reports_patterns_and_rejects_added_claims(self):
+        import writing_patterns as wp
+        text = "In this article, we delve into editing. It plays a crucial role for 3 teams. I hope this helps!"
+        self.assertEqual({"about-document", "ai-words", "inflated", "residue"}, {row["pattern"] for row in wp.check(text)})
+        clean = {"structured": {"draft": "Editing matters to 3 teams."}, "model": "qwen3:4b", "text": "", "metrics": {}}
+        result = wp.humanize(lambda *a, **k: clean, "qwen3:4b", text, config=None, project="p")
+        self.assertEqual((result["after"], result["added"]), ([], []))
+        inflated = clean | {"structured": {"draft": "Editing is guaranteed to help 40 teams at Acme."}}
+        result = wp.humanize(lambda *a, **k: inflated, "qwen3:4b", text, config=None, project="p")
+        self.assertEqual(result["added"], ["number 40", "name Acme", "claim word 'guaranteed'"])
+        self.assertEqual(result["dropped_numbers"], ["3"])
+        self.assertEqual(wp.check("Plain sentence. Another one."), [])

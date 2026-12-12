@@ -17,6 +17,7 @@ import auto_editor
 import auto_vision
 import execution
 import local_engines
+import motion_components
 import production
 import studio
 import v9_media
@@ -97,6 +98,54 @@ def framing(edit, tracking):
     return path, {"mode": "follow" if path else "centre", **evidence}
 
 
+def caption_band(edit):
+    """The part of the output frame (top, bottom as 0-1) where captions are drawn, or None."""
+    c, height = edit.settings.captions, edit.settings.height
+    if c.mode == "off":
+        return None
+    if c.position == "lower":
+        return max(0, (height - c.margin - 2.5 * c.size) / height), min(1, (height - c.margin + .5 * c.size) / height)
+    if c.position == "upper":
+        return max(0, (c.margin - .5 * c.size) / height), min(1, (c.margin + 2.5 * c.size) / height)
+    return .5 - 1.5 * c.size / height, .5 + 1.5 * c.size / height
+
+
+def place(edit, graphic, face):
+    """Where a graphic goes: your box, or its default box moved off the presenter's face and the captions.
+    face is the presenter's centre in the output frame (0-1) or None. Returns (box, note)."""
+    if graphic.box:
+        return list(graphic.box), "placed by you"
+    x, y, w, h = motion_components.BOXES[graphic.component.kind]
+    if (w, h) == (1, 1):
+        return [x, y, w, h], "full frame"
+    blocked = []
+    if face:  # a generous face box: in a vertical crop a face spans roughly a fifth of the width
+        blocked.append((face[1] - .14, face[1] + .14, f"the face at {face[0]:.0%}, {face[1]:.0%}"))
+    band = caption_band(edit)
+    if band:
+        blocked.append((band[0], band[1], "the captions"))
+    hits = lambda top: [why for a, b, why in blocked if top < b and top + h > a]
+    if not hits(y):
+        return [x, y, w, h], "default place, clear of " + (" and ".join(why for _, _, why in blocked) or "nothing to avoid")
+    for top in sorted((t / 100 for t in range(2, int((1 - h) * 100) + 1)), key=lambda t: abs(t - y)):
+        if not hits(top):
+            return [x, round(top, 3), w, h], f"moved to {top:.0%} from the top to keep clear of " + " and ".join(hits(y))
+    # No room at full size: shrink it (keeping its shape, down to 60%) into the largest clear gap.
+    edges = sorted([(.02, .02)] + [(max(.02, a), min(.98, b)) for a, b, _ in blocked] + [(.98, .98)])
+    gaps, reach = [], .02
+    for a, b in edges:
+        if a - reach > 0:
+            gaps.append((reach, a))
+        reach = max(reach, b)
+    top, bottom = max(gaps, key=lambda g: g[1] - g[0], default=(0, 0))
+    scale = min(1, (bottom - top - .02) / h)
+    if scale >= .6:
+        nw, nh = round(w * scale, 3), round(h * scale, 3)
+        return ([round(x + (w - nw) / 2, 3), round(top + .01, 3), nw, nh],
+                f"shrunk to {scale:.0%} at {top + .01:.0%} from the top to keep clear of " + " and ".join(hits(y)))
+    return [x, y, w, h], "no clear place; overlaps " + " and ".join(hits(y))
+
+
 def events(edit, analysis, result, tracking=None, camera=None):
     m = edit.motion
     subject = (m.subject_x, m.subject_y) if m.subject_x is not None and m.subject_y is not None else None
@@ -140,7 +189,21 @@ def events(edit, analysis, result, tracking=None, camera=None):
         if not spaced or row["at"] - spaced[-1]["at"] >= .35:
             spaced.append(row)
     sounds = spaced[:MAX_SOUNDS] if m.sfx else []
-    return {"zooms": zooms, "cards": cards, "heading": heading, "sounds": sounds, "broll": broll, "total": total}
+    graphics, warnings = [], []
+    for g in m.graphics:
+        w = next((k for k in kept if k["i"] >= g.first), None)
+        if not w or source.get(g.first) is None or w["start"] >= total - .3:
+            warnings.append(f"Graphic {g.component.kind} at word {g.first} is after the end of the edit")
+            continue
+        seconds = round(min(g.seconds, total - w["start"]), 3)
+        spot = auto_vision.anchor(tracking, source[w["i"]]["start"], source[w["i"]]["start"] + seconds, edit.settings, camera, subject) \
+            if tracking else None
+        box, note = place(edit, g, (spot["anchor_x"], spot["anchor_y"]) if spot else None)
+        graphics.append({"component": g.component.model_dump(), "start": w["start"], "seconds": seconds, "box": box,
+                         "reason": f'{g.component.kind} on "{text(w)}" at {w["start"]:.2f}s (source {source[w["i"]]["start"]:.2f}s)'
+                                   + ("" if w["i"] == g.first else f"; word {g.first} was cut, so it starts on the next spoken word") + "; " + note})
+    return {"zooms": zooms, "cards": cards, "heading": heading, "sounds": sounds, "broll": broll, "total": total,
+            "graphics": graphics, "graphic_warnings": warnings}
 
 
 def suggest_emphasis(analysis, removed, limit=None):
@@ -212,7 +275,15 @@ def layout(edit, plan):
         name = asset_name("sfx-" + row["kind"], spec) + ".wav"
         if name not in {g["name"] for g in graphics}:
             graphics.append(spec | {"name": name})
-        tracks.append({"file": name, "offset": round(row["at"], 3), "gain": .35})
+        tracks.append({"file": name, "offset": round(row["at"], 3), "gain": .35, "bus": "effects"})
+    for row in plan.get("graphics", []):
+        bx, by, bw, bh = row["box"]
+        width, height = max(2, round(w * bw / 2) * 2), max(2, round(h * bh / 2) * 2)
+        spec = {"kind": "component", "component": row["component"], "seconds": row["seconds"], "width": width, "height": height}
+        name = asset_name("motion-graphic", spec) + ".webm"
+        graphics.append(spec | {"name": name})
+        overlays.append({"file": name, "x": round(w * bx), "y": round(h * by), "width": width, "height": height,
+                         "offset": row["start"], "duration": max(.2, row["seconds"]), "opacity": 1})
     unique = list({row["name"]: row for row in graphics}.values())
     for row in plan["broll"]:
         overlays.append({"file": row["file"], "x": 0, "y": 0, "width": w, "height": h, "offset": row["start"],
@@ -238,18 +309,32 @@ def apply(project, edit, analysis, result, built):
     folder = studio.directory(studio.existing(project), "source")
     absent = [row["file"] for row in plan["broll"] if not production.local_file(folder, row["file"]).is_file()]
     plan["broll"] = [row for row in plan["broll"] if row["file"] not in absent]
+    for row in list(plan["graphics"]):
+        lost = [name for name in motion_components.IMAGES(auto_editor.Graphic.model_validate({"component": row["component"], "first": 0}).component)
+                if not production.local_file(folder, name).is_file()]
+        if lost:
+            plan["graphics"].remove(row)
+            plan["graphic_warnings"].append(f"Graphic {row['component']['kind']} left out: {', '.join(lost)} is not in the project")
     files, overlays, tracks, zoom = layout(edit, plan)
     missing = [row for row in files if not production.local_file(folder, row["name"]).is_file()]
     names = {row["name"] for row in missing}
-    plan["warnings"] = [f"B-roll file {name} is no longer in the project" for name in absent]
+    plan["warnings"] = [f"B-roll file {name} is no longer in the project" for name in absent] + plan.pop("graphic_warnings", [])
     # B-roll first so text graphics draw above it.
     order = sorted(overlays, key=lambda row: "fit" not in row)
     built = built | {"overlays": [row for row in order if row["file"] not in names][:16],
                      "audio": [row for row in tracks if row["file"] not in names]}
     if zoom:
         built["zoom"] = zoom
-    if edit.motion.master:
-        built["master"] = {"lufs": -14}
+    m = edit.motion
+    if m.music:
+        if production.local_file(folder, m.music).is_file():
+            built["audio"] = built["audio"] + [{"file": m.music, "offset": 0, "gain": 1, "bus": "music", "fade_in": 1, "fade_out": 2}]
+        else:
+            plan["warnings"].append(f"Music file {m.music} is not in the project")
+    built["mix"] = {"voice_db": 0, "music_db": m.music_db, "effects_db": m.effects_db, "clean_voice": m.clean_voice, "duck": m.duck,
+                    "stems": m.stems}
+    if m.master:
+        built["master"] = {"lufs": m.lufs, "true_peak": m.true_peak}
     return built, plan | {"files": files, "missing": missing}
 
 
@@ -310,6 +395,17 @@ def render(project, params, out, progress):
                 temp, timing = work / "cue.wav", None
                 v9_media.sound([{"kind": spec["kind"], "at": 0, "duration": spec["seconds"], "pan": 0, "gain": .8}],
                                spec["seconds"] + .05, 7, temp)
+            elif spec["kind"] == "component":
+                parsed = auto_editor.Graphic.model_validate({"component": spec["component"], "first": 0}).component
+                for image in motion_components.IMAGES(parsed):  # only project files, copied beside the composition
+                    shutil.copy(production.local_file(folder, image), work / image)
+                font = motion_components.FONTS[parsed.font]
+                if font:
+                    shutil.copy(Path(__file__).resolve().parent / "assets" / "fonts" / font, work / font)
+                (work / "index.html").write_text(motion_components.composition(parsed, spec["width"], spec["height"], spec["seconds"]),
+                                                 encoding="utf-8")
+                temp = work / "graphic.webm"
+                timing = local_engines.hyperframes_render(work, temp, fmt="webm", fps=30)
             else:
                 (work / "index.html").write_text(composition(spec), encoding="utf-8")
                 temp = work / "graphic.webm"

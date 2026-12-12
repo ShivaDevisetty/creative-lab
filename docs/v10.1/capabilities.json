@@ -297,6 +297,57 @@
         "tests/test_auto_assist.py"
       ],
       "result": "Hybrid B-roll retrieval with the approved nomic-embed-text v1.5 (Apache-2.0, digest 0a109f42, 336 MB VRAM) on four real transcripts and a 20-image licensed library under neutral file names. Thresholds set on two development clips only. Development: precision 1.0 (5/5), recall 0.45 (5/11). Held-out first run: precision 0.5 (2/4), recall 0.29 (2/7), 0.57 counting matches offered for review. Keyword-only held-out: 1/1, recall 0.14; embedding-only: 2/3, recall 0.29. Cold matching of a 283 s clip 17.1 s, cached 0.11 s."
+    },
+    "COMPONENTS": {
+      "implementation": [
+        "motion_components.py",
+        "auto_motion.py",
+        "auto_editor.py",
+        "local_engines.py",
+        "assets/fonts/README.md",
+        "studio-web/src/auto-assist.tsx"
+      ],
+      "tests": [
+        "tests/test_auto_motion.py"
+      ],
+      "result": "Twelve CSS-keyframe components (kinetic, glitch, comment, counter, toggle, phone, calendar, battery, orbit, before/after, bar chart, waves) rendered by HyperFrames 0.10.35 as 960 x 540 alpha VP9: 12 of 12 visible at mid-time, faded to at most 21% of their mid alpha by the last frame, and frames rendered with one and two workers agree within VP9 encoder noise (mean difference at most 0.1 of 255, at most 0.08% of values off by more than 16), so each frame is independent of render order. 14-34 s per render. A visual review fixed mid-word wrapping, an oversized counter and a clipped like badge. On the public-domain navy interview, four graphics tied to transcript words were placed between the tracked face and the captions (two calendars shrunk to 63-65% to fit) and exported in 1080 x 1920. Two renders started at once now queue on the HyperFrames lock instead of failing. GSAP not adopted (Standard License visual-builder clause)."
+    },
+    "MIX": {
+      "implementation": [
+        "execution.py",
+        "studio_api.py",
+        "auto_motion.py",
+        "auto_editor.py",
+        "studio-web/src/auto-editor.tsx"
+      ],
+      "tests": [
+        "tests/test_auto_motion.py"
+      ],
+      "result": "Voice, music and effects buses with levels and fades, sidechain ducking, voice clean-up, selectable loudness target and true-peak ceiling, 24-bit stems per bus and an A/V sync check on every export. On the navy interview with a synthetic FFmpeg chord bed: medium ducking lowered the music 9.4 dB during speech (7.8 dB through short pauses, from the 400 ms release); target -16 LUFS / -2 dBTP measured -16.0 LUFS and -2.0 dBTP; audio and video start and end together (0.0 s offsets); music and voice stems written; export 90 s for 51 s. Fixed a pre-existing limiter setting (auto-level) that lifted every master to a 0 dBFS peak."
+    },
+    "WRITING": {
+      "implementation": [
+        "writing_patterns.py",
+        "studio_ollama.py",
+        "studio-web/src/ollama-settings.tsx",
+        "integrations/v10-registry.json"
+      ],
+      "tests": [
+        "tests/test_ollama_v10.py"
+      ],
+      "result": "blader/humanizer (MIT) and harshaneel/humanize (MIT) reviewed: both are agent skill text without code or weights; the first is adapted with attribution, the second recorded as reference because it targets AI-detection evasion. Twelve regex-detectable patterns plus dash overuse; Qwen 3 4B rewrite checked in code for added numbers, names and claim words. First prompt on 5 development samples: 4 of 5 drafts returned unchanged, 27 patterns to 18. Revised prompt on 5 held-out samples written beforehand: 22 patterns to 2, no added numbers, names or claim words; one draft added an unsupported claim in paraphrase ('produce professional results') that the word-level check does not catch, and drafts shortened to 51-92% of the original."
+    },
+    "REVISE": {
+      "implementation": [
+        "auto_ai.py",
+        "auto_editor.py",
+        "studio-web/src/auto-assist.tsx"
+      ],
+      "tests": [
+        "tests/test_auto_assist.py",
+        "tests/acceptance_real_footage.py"
+      ],
+      "result": "Region marks on snapshots (B-roll removal, caption moves), revision comparison per sentence, redo, and free-wording parts resolved by code before a single checked model intent. Free-form: development 4 of 4; held-out set 2 (written after the redesign, first run) 3 of 8 correct, 5 refused with the reason, 0 harmful. Real-footage acceptance run 6 after the redesign: 67 of 67 requirement checks and 22 of 22 revisions still pass, export -14.1 LUFS."
     }
   },
   "items": [
@@ -822,27 +873,25 @@
     },
     {
       "id": "T02",
-      "status": "partial",
-      "implemented": "Studio's bundled licensed local Inter font and existing graphics text controls.",
+      "status": "verified",
+      "implemented": "Inter and Inter Tight (SIL OFL 1.1, vendored with licences) for rendered graphics, plus Arial, Georgia and Impact; kinetic text by word or letter with blur, stagger, easing and hold, rendered with HyperFrames and placed on real footage.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "EDIT"
+        "EDIT",
+        "COMPONENTS"
       ],
-      "remaining": [
-        "Inter Tight and the requested kinetic heading preset remain open."
-      ]
+      "remaining": []
     },
     {
       "id": "T03",
-      "status": "partial",
-      "implemented": "Kinetic word-by-word heading and pop-in keyword cards authored as CSS animations and rendered with HyperFrames.",
+      "status": "verified",
+      "implemented": "Split-text kinetic typography (word or letter, words never broken across lines), optional blur, stagger 0.01-0.4 s and smooth, snappy, bounce or linear easing, as editable properties rendered by HyperFrames.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "MOTION"
+        "MOTION",
+        "COMPONENTS"
       ],
-      "remaining": [
-        "Split-text blur and custom easing presets remain open."
-      ]
+      "remaining": []
     },
     {
       "id": "T04",
@@ -858,14 +907,15 @@
     },
     {
       "id": "T05",
-      "status": "not implemented",
-      "implemented": "Existing motion and footage tools remain available.",
+      "status": "partial",
+      "implemented": "Frame-timed RGB-split glitch text with three intensities, rendered deterministically (stepped CSS keyframes).",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "EDIT"
+        "EDIT",
+        "COMPONENTS"
       ],
       "remaining": [
-        "Frame-timed safe glitch and presenter reveal presets are open."
+        "A presenter reveal preset (masking the presenter in or out) needs segmentation, which waits on an approved model (S06)."
       ]
     },
     {
@@ -882,42 +932,48 @@
     },
     {
       "id": "T07",
-      "status": "not implemented",
-      "implemented": "No landmark or collision model was adopted.",
+      "status": "partial",
+      "implemented": "Graphics avoid the tracked presenter face (YuNet, per graphic window) and the caption band: moved, or shrunk to as little as 60% into the largest clear gap, with the reason in the plan; your own box overrides.",
       "source": "V10.1 brief and talking-head motion guide",
-      "evidence": [],
+      "evidence": [
+        "COMPONENTS"
+      ],
       "remaining": [
-        "Face/hand bounds, confidence, manual safe areas and collision handling are open."
+        "Hand bounds need a hand landmark model that is not approved; face boxes use a fixed margin rather than measured face size."
       ]
     },
     {
       "id": "T08",
-      "status": "not implemented",
-      "implemented": "No editable interactive card component system was added.",
+      "status": "partial",
+      "implemented": "Comment cards with likes and a reply, and toggle controls, timed to transcript words with editable properties.",
       "source": "V10.1 brief and talking-head motion guide",
-      "evidence": [],
+      "evidence": [
+        "COMPONENTS"
+      ],
       "remaining": [
-        "Timed comments, replies, controls, stamp and click scenes are open."
+        "Stamp and click (cursor) scenes are open."
       ]
     },
     {
       "id": "T09",
-      "status": "not implemented",
-      "implemented": "No animated counter editor was added.",
+      "status": "verified",
+      "implemented": "Counters from start to end with eased stepping, decimals, prefix, suffix, label and locale grouping (en-US, en-GB, de-DE, es-ES, fr-FR, hi-IN lakh, ja-JP), tied to a transcript word and rendered on real footage.",
       "source": "V10.1 brief and talking-head motion guide",
-      "evidence": [],
-      "remaining": [
-        "Editable locale-aware counters and associated timed effects are open."
-      ]
+      "evidence": [
+        "COMPONENTS"
+      ],
+      "remaining": []
     },
     {
       "id": "T10",
-      "status": "not implemented",
-      "implemented": "No requested map, orbit, phone, calendar or battery composition was added.",
+      "status": "partial",
+      "implemented": "Orbiting words or project images, phone mockup, calendar with a circled day, battery, before/after wipe, bar chart and waves, layered as transparent HyperFrames renders; every frame renders independently of worker order.",
       "source": "V10.1 brief and talking-head motion guide",
-      "evidence": [],
+      "evidence": [
+        "COMPONENTS"
+      ],
       "remaining": [
-        "Components and seek-safe layering remain open."
+        "A map component is open."
       ]
     },
     {
@@ -947,14 +1003,15 @@
     {
       "id": "T13",
       "status": "partial",
-      "implemented": "Keyword cards, zooms and cues are placed at measured, remapped word times from the transcript.",
+      "implemented": "Keyword cards, zooms, cues and the twelve graphic components are placed at measured, remapped word times and follow the speech through cuts (a cut start word moves to the next spoken word, with a note).",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
         "MOTION",
-        "AUTO"
+        "AUTO",
+        "COMPONENTS"
       ],
       "remaining": [
-        "Full talking-head scene authoring and cue parity across scene components remain open."
+        "Graphics carry no automatic sound cue yet, and multi-component scenes are authored one graphic at a time."
       ]
     },
     {
@@ -1111,26 +1168,26 @@
     },
     {
       "id": "S01",
-      "status": "partial",
-      "implemented": "Waveform tools and procedural cues, now anchored to word and motion events with a reason each and capped at 12.",
+      "status": "verified",
+      "implemented": "Voice, music and effects buses with independent levels, per-track fades, cue deduplication by content, and cues anchored to word and motion events with a reason each (at most 12).",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "MOTION"
+        "MOTION",
+        "MIX"
       ],
-      "remaining": [
-        "Editable sound buses, deduplication and fades remain open."
-      ]
+      "remaining": []
     },
     {
       "id": "S02",
       "status": "partial",
-      "implemented": "Existing deterministic seeded sound cues remain available.",
+      "implemented": "Seeded procedural cues and separate 24-bit WAV stems per bus with SHA-256.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "EDIT"
+        "EDIT",
+        "MIX"
       ],
       "remaining": [
-        "Full sound palette, listening checks and separate stems are open."
+        "A wider sound palette and human listening checks are open."
       ]
     },
     {
@@ -1147,16 +1204,15 @@
     },
     {
       "id": "S04",
-      "status": "partial",
-      "implemented": "Measured LUFS, dBTP, range and silence, plus loudnorm mastering of the Auto Editor mix to -14 LUFS, measured within 1.5 LU in the export.",
+      "status": "verified",
+      "implemented": "Measured LUFS, dBTP and range; loudnorm mastering to a chosen target (-14, -16 or -23 LUFS) under a chosen true-peak ceiling, measured on real footage at -16.0 LUFS and -2.0 dBTP for a -16 / -2 target.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
         "LEVEL",
-        "MOTION"
+        "MOTION",
+        "MIX"
       ],
-      "remaining": [
-        "Independent buses and user-selected limiter targets remain open."
-      ]
+      "remaining": []
     },
     {
       "id": "S05",
@@ -1213,27 +1269,29 @@
     {
       "id": "S09",
       "status": "partial",
-      "implemented": "Project drafts, revision lineage, queue artifacts and current document bundles.",
+      "implemented": "Project drafts, revision lineage, queue artifacts, document bundles and per-bus stems with hashes beside each export.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
         "FILM",
-        "AUDIT"
+        "AUDIT",
+        "MIX"
       ],
       "remaining": [
-        "Full stems, voice/hold maps and redistribution checks per export remain open."
+        "Voice/hold maps and redistribution checks per export remain open."
       ]
     },
     {
       "id": "S10",
       "status": "partial",
-      "implemented": "Existing beat detection and measured audio paths plus pause reports.",
+      "implemented": "Beat detection, measured audio paths, pause reports and sidechain ducking of music under the voice (9.4 dB measured at medium).",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
         "EDIT",
-        "LEVEL"
+        "LEVEL",
+        "MIX"
       ],
       "remaining": [
-        "Confidence-based snapping, automatic aligned cuts and ducking remain open."
+        "Confidence-based beat snapping and automatic beat-aligned cuts remain open."
       ]
     },
     {
@@ -1401,15 +1459,16 @@
     },
     {
       "id": "I05",
-      "status": "not implemented",
-      "implemented": "Existing local Writing Studio and script editing remain available.",
+      "status": "partial",
+      "implemented": "Writing Studio 'Remove AI writing patterns': twelve patterns adapted from blader/humanizer (MIT) found locally with excerpts and advice, a Qwen 3 4B rewrite, and a code check that marks drafts adding numbers, names or claim words as not safe and lists dropped numbers. Held-out: 22 patterns to 2, no additions caught.",
       "source": "V10.1 brief, original V10 inventory and references",
       "evidence": [
         "AI",
-        "AUDIT"
+        "AUDIT",
+        "WRITING"
       ],
       "remaining": [
-        "Complementary reviewed Humanizer workflows and brand claims checks are open."
+        "Claims added in paraphrase are not detected (one in five held-out drafts); a semantic claims check is open."
       ]
     },
     {
@@ -1701,14 +1760,15 @@
     {
       "id": "P21",
       "status": "partial",
-      "implemented": "Existing mixing and waveform editor plus real loudness reports.",
+      "implemented": "Waveform editor, real loudness reports, voice/music/effects buses, ducking, mastering targets and stems.",
       "source": "V10.1 brief crosswalk to original V10 packages",
       "evidence": [
         "LEVEL",
-        "EDIT"
+        "EDIT",
+        "MIX"
       ],
       "remaining": [
-        "Full buses, mastering targets and cue editing are open."
+        "Editing individual cues on a timeline is open."
       ]
     },
     {
@@ -1906,15 +1966,16 @@
     {
       "id": "P38",
       "status": "partial",
-      "implemented": "Synchronized playback, time-range annotations, keyframe snapshots (whole edit or around one moment), sentence- or timestamp-specific revision requests, revision history, undo and rollback.",
+      "implemented": "Synchronized playback, time-range annotations, keyframe snapshots, region marks on a frame, sentence- or timestamp-specific revisions, history, undo, redo, rollback and revision comparison.",
       "source": "V10.1 brief crosswalk to original V10 packages",
       "evidence": [
         "PLAN",
         "ASSIST",
-        "REAL"
+        "REAL",
+        "REVISE"
       ],
       "remaining": [
-        "Frame/region marks and finer repair controls are open."
+        "Region marks are verified by unit tests, not on real footage."
       ]
     },
     {
@@ -2144,14 +2205,16 @@
     },
     {
       "id": "E05",
-      "status": "not implemented",
-      "implemented": "Existing video and motion paths remain available.",
+      "status": "partial",
+      "implemented": "An editable talking-head reel on real footage: word-tied graphics placed clear of the face and captions, zooms, cards, captions, a ducked music bed, voice clean-up, -16 LUFS / -2 dBTP master and stems, exported at 1080 x 1920.",
       "source": "V10.1 brief acceptance tests",
       "evidence": [
-        "EDIT"
+        "EDIT",
+        "COMPONENTS",
+        "MIX"
       ],
       "remaining": [
-        "Full editable talking-head motion reel, safety areas and sound package are open."
+        "The music bed in the acceptance run is synthetic; a licensed music track and a human listening check remain."
       ]
     },
     {
@@ -2251,10 +2314,11 @@
       "evidence": [
         "AUTO",
         "ASSIST",
-        "REAL"
+        "REAL",
+        "REVISE"
       ],
       "remaining": [
-        "Free wording still depends on a 4B model that misses or misreads clauses; validation reports them, but you review each proposal."
+        "Free wording still depends on a 4B model: held-out free-form revisions were 3 of 8 correct with 5 safe refusals; validation reports them, but you review each proposal."
       ]
     },
     {
@@ -2354,14 +2418,15 @@
     {
       "id": "AE10",
       "status": "partial",
-      "implemented": "Keyframe snapshots of the whole edit or of six seconds around a moment, from the export pipeline. Revisions target one sentence by edit time, original time or quoted words and never change another sentence; clear requests are resolved by code, others by Qwen3 with action and contradiction checks. History, undo and rollback save new revisions. 22 of 22 real-footage revisions passed, with every cut inside its target sentence.",
+      "implemented": "Keyframe snapshots of the whole edit or around a moment; region marks on a snapshot (B-roll and captions); revisions by edit time, original time or quoted words that never change another sentence; free wording split into parts resolved by code, then one checked model intent; history, undo, redo, rollback and per-sentence comparison. 22 of 22 real-footage revisions pass after the redesign.",
       "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
       "evidence": [
         "ASSIST",
-        "REAL"
+        "REAL",
+        "REVISE"
       ],
       "remaining": [
-        "Free-form requests through Qwen 3 4B were correct in 1 of 4 after validation; frame-region marks are open (P38)."
+        "Free-form held-out wording: 3 of 8 correct and 5 refused (unknown verbs); region marks are verified by unit tests only."
       ]
     },
     {

@@ -1625,16 +1625,16 @@
       "name": "GSAP",
       "url": "https://github.com/greensock/GSAP",
       "category": "Repository inventory",
-      "decision": "REFERENCE",
+      "decision": "REJECT",
       "kind": "Existing registry",
-      "note": "Registered upstream reference. Executable features depend on reviewed adapter and readiness.",
+      "note": "Not adopted. The Standard License prohibits use in tools that let users create, edit or manage animations through a visual interface without code (Webflow competitive-use clause, gsap.com/standard-license). Studio's motion components use CSS keyframes, which HyperFrames seeks deterministically.",
       "version": "Upstream observed at 5e6c35ff8eed",
-      "license": "",
-      "reviewed_at": "2026-12-10",
+      "license": "GSAP Standard License (no-charge, proprietary)",
+      "reviewed_at": "2026-12-12",
       "upstream_owner": "greensock",
       "archived": false,
       "upstream_revision": "5e6c35ff8eedea12d4f229129def635277d8b0f2",
-      "verification": "Public metadata reviewed"
+      "verification": "License text reviewed 2026-12-12"
     },
     {
       "name": "GStreamer",
@@ -3632,34 +3632,34 @@
       "verification": "studio-web/e2e/v9.spec.ts and studio-web/package-lock.json"
     },
     {
-      "name": "Humanize",
+      "name": "humanize",
       "url": "https://github.com/harshaneel/humanize",
       "category": "Writing",
-      "decision": "SKILL",
-      "kind": "Editorial guidance",
-      "note": "Use concrete wording and preserve claims, sources and code. Detection scores are outside this implementation.",
+      "decision": "REFERENCE",
+      "kind": "Skill",
+      "note": "Agent skill text, no code or weights. Not adopted: it is framed around AI-detection literature and detector benchmarks; Studio's writing check is for clarity and does not score or target detectors.",
       "version": "Upstream observed at 9c3dec34dc8e",
       "license": "MIT",
-      "reviewed_at": "2026-12-10",
+      "reviewed_at": "2026-12-12",
       "upstream_owner": "harshaneel",
       "archived": false,
       "upstream_revision": "9c3dec34dc8e0ed9d26de14a869900a714da8f9e",
-      "verification": "See integration decision and runtime report"
+      "verification": "License and repository contents reviewed"
     },
     {
-      "name": "Humanizer",
+      "name": "humanizer",
       "url": "https://github.com/blader/humanizer",
       "category": "Writing",
-      "decision": "SKILL",
-      "kind": "Editorial guidance",
-      "note": "Use selective plain-language and fact-preservation guidance in docs and the local editorial review. No upstream scripts executed.",
-      "version": "Upstream observed at a32f24407364",
+      "decision": "ADAPT",
+      "kind": "Skill",
+      "note": "Agent skill text, no code or weights. Its regex-detectable patterns are adapted in writing_patterns.py with attribution; rewrites use the approved local writing model and a code check for added numbers, names and claim words. Not used for detector evasion.",
+      "version": "Upstream observed at a32f2440736",
       "license": "MIT",
-      "reviewed_at": "2026-12-10",
+      "reviewed_at": "2026-12-12",
       "upstream_owner": "blader",
       "archived": false,
       "upstream_revision": "a32f24407364c74c812b43c15926d638bee1e072",
-      "verification": "See integration decision and runtime report"
+      "verification": "Local runtime evidence: qwen3:4b held-out check (.local-runtime/evidence/writing-patterns-held-out.json)"
     }
   ]
 }

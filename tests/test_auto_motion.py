@@ -65,6 +65,71 @@ class EventTests(unittest.TestCase):
         self.assertIn("data-no-timeline", page)
 
 
+class GraphicTests(unittest.TestCase):
+    def setUp(self):
+        self.words = words("Our revenue grew to forty thousand dollars this year and the team doubled in size")
+        self.analysis = {"words": self.words}
+
+    def plan(self, graphics, removed=(), keeps=((0, 10),), **settings):
+        edit = ae.Edit(motion=ae.Motion(graphics=graphics, sfx=False, zoom=False), **settings)
+        return edit, am.events(edit, self.analysis, {"removed_words": list(removed), "keeps": list(keeps), "output_seconds": 10})
+
+    def test_components_validate_escape_and_format_numbers(self):
+        import motion_components as mc
+        with self.assertRaises(Exception):
+            ae.Graphic.model_validate({"component": {"kind": "kinetic", "text": "x", "color": "red"}, "first": 0})
+        with self.assertRaises(Exception):
+            ae.Graphic.model_validate({"component": {"kind": "phone", "image": "../secret.png"}, "first": 0})
+        with self.assertRaises(Exception):
+            ae.Graphic.model_validate({"component": {"kind": "kinetic", "text": "x"}, "first": 0, "box": [.5, .5, .6, .2]})
+        graphic = ae.Graphic.model_validate({"component": {"kind": "comment", "author": "<b>", "text": "</style><script>x</script>"},
+                                             "first": 0})
+        page = mc.composition(graphic.component, 900, 300, 2)
+        self.assertNotIn("<script>", page)
+        self.assertNotIn("</style><", page.split("<body>")[1])
+        self.assertIn(local_engines.CSP, page)
+        self.assertEqual(mc.number(1234567.5, 1, "en-US"), "1,234,567.5")
+        self.assertEqual(mc.number(1234567, 0, "hi-IN"), "12,34,567")
+        self.assertEqual(mc.number(1234, 0, "es-ES"), "1234")
+        self.assertEqual(mc.number(12345.25, 2, "de-DE"), "12.345,25")
+
+    def test_graphics_follow_words_avoid_face_and_captions_and_survive_cuts(self):
+        kinetic = {"component": {"kind": "kinetic", "text": "Revenue up"}, "first": 1}
+        counter = {"component": {"kind": "counter", "end": 40000, "prefix": "$"}, "first": 4, "box": [.1, .6, .5, .2]}
+        _, plan = self.plan([kinetic, counter], removed=[1])
+        first, second = plan["graphics"]
+        self.assertEqual(first["start"], 1.0)  # word 1 was cut, so it starts on word 2
+        self.assertIn("word 1 was cut", first["reason"])
+        self.assertEqual(second["box"], [.1, .6, .5, .2])
+        self.assertIn("placed by you", second["reason"])
+        # a face where the default box would be moves the graphic down, clear of the face and the captions
+        face = (.5, .2)
+        edit = ae.Edit(motion=ae.Motion(graphics=[kinetic]))
+        box, note = am.place(edit, edit.motion.graphics[0], face)
+        band = am.caption_band(edit)
+        self.assertTrue(box[1] >= face[1] + .14 or box[1] + box[3] <= face[1] - .14, box)
+        self.assertTrue(box[1] + box[3] <= band[0] or box[1] >= band[1], (box, band))
+        self.assertIn("moved", note)
+        tall = ae.Edit(motion=ae.Motion(graphics=[{"component": {"kind": "calendar", "year": 2027, "month": 3, "day": 1}, "first": 0}]))
+        box, note = am.place(tall, tall.motion.graphics[0], (.5, .31))  # no full-size room between face and captions
+        self.assertIn("shrunk", note)
+        self.assertTrue(box[1] >= .45 and box[1] + box[3] <= am.caption_band(tall)[0], box)
+        _, late = self.plan([{"component": {"kind": "kinetic", "text": "late"}, "first": 15}], keeps=((0, 5),))
+        self.assertEqual(late["graphics"], [])
+        self.assertIn("after the end", late["graphic_warnings"][0])
+
+    def test_layout_names_each_graphic_by_its_properties(self):
+        edit, plan = self.plan([{"component": {"kind": "toggle", "label": "Captions"}, "first": 2}])
+        files, overlays, _, _ = am.layout(edit, plan)
+        spec = next(f for f in files if f["kind"] == "component")
+        self.assertRegex(spec["name"], r"^motion-graphic-[0-9a-f]+\.webm$")
+        self.assertEqual(spec["component"]["label"], "Captions")
+        over = next(o for o in overlays if o["file"] == spec["name"])
+        self.assertEqual((over["offset"], over["x"]), (1.0, round(edit.settings.width * .1)))
+        edit2, plan2 = self.plan([{"component": {"kind": "toggle", "label": "Captions", "on": False}, "first": 2}])
+        self.assertNotEqual(spec["name"], next(f for f in am.layout(edit2, plan2)[0] if f["kind"] == "component")["name"])
+
+
 class ApiTests(unittest.TestCase):
     def setUp(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
@@ -92,12 +157,19 @@ class ApiTests(unittest.TestCase):
                   "orientation": {}, "engine": {}, "silences": [], "words": spoken, "suggestions": []}
         (self.project / "exports" / "analysis.json").write_text(json.dumps(report), encoding="utf-8")
         edit = ae.Edit(source="talk.mp4", analysis="analysis.json", settings=ae.Settings(width=320, height=568),
-                       motion=ae.Motion(emphasis=[6, 9], heading="Talking head videos in minutes"))
+                       motion=ae.Motion(emphasis=[6, 9], heading="Talking head videos in minutes", graphics=[
+                           {"component": {"kind": "counter", "end": 10, "suffix": " min"}, "first": 10},
+                           {"component": {"kind": "phone", "image": "absent.png"}, "first": 4}]))
         url = "/api/projects/talk/auto-editor"
+        kinds = self.client.get("/api/auto-editor/components").json()
+        self.assertEqual(len(kinds), 12)
+        self.assertIn("end", kinds["counter"]["schema"]["properties"])
         saved = self.client.put(url, json={"revision": 0, "edit": edit.model_dump() | {"approved_revision": 1}}).json()
         motion = self.client.post(url + "/plan", json=saved).json()["plan"]["motion"]
         self.assertEqual(len(motion["missing"]), len(motion["files"]))
         self.assertEqual(motion["heading"]["unsupported_words"], [])
+        self.assertEqual([row["component"]["kind"] for row in motion["graphics"]], ["counter"])
+        self.assertIn("absent.png is not in the project", " ".join(motion["warnings"]))
         blocked = self.client.post(url + "/render", json={"revision": 1, "output": "final.mp4"})
         self.assertIn("motion graphics", blocked.text)
         with patch.object(local_engines, "hyperframes_status", return_value={"ready": True}):
@@ -115,6 +187,7 @@ class ApiTests(unittest.TestCase):
         timeline = studio_api.Timeline.model_validate(planned["timeline"])
         self.assertEqual((timeline.master.lufs, len(timeline.zoom.events)), (-14, 1))  # keywords 1.5 s apart: one zoom
         self.assertTrue(any(row.file.startswith("motion-heading-") for row in timeline.overlays))
+        self.assertTrue(any(row.file.startswith("motion-graphic-") for row in timeline.overlays))
 
 
 @unittest.skipUnless(FFMPEG, "FFmpeg and ffprobe required")
@@ -181,3 +254,44 @@ class RenderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(FFMPEG, "FFmpeg and ffprobe required")
+class MixTests(unittest.TestCase):
+    def setUp(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        (root / "projects").mkdir()
+        shutil.copytree(studio.ROOT / "templates", root / "templates")
+        self.enterContext(patch.object(studio, "ROOT", root))
+        studio.new("mix")
+        self.source, self.exports = root / "projects" / "mix" / "source", root / "projects" / "mix" / "exports"
+        # Speech-like voice only from 2 s to 4 s; a steady music bed throughout.
+        execution.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30:duration=6",
+                       "-f", "lavfi", "-i", "aevalsrc='0.5*sin(2*PI*300*t)*between(t,2,4)':s=48000:d=6",
+                       "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(self.source / "talk.mp4")])
+        execution.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=110:duration=8", "-filter:a", "volume=0.3",
+                       str(self.source / "bed.wav")])
+
+    def level(self, path, start, end):
+        out = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-ss", str(start), "-t", str(end - start), "-i", str(path),
+                              "-af", "astats=measure_overall=RMS_level:measure_perchannel=none", "-f", "null", "-"],
+                             capture_output=True, text=True).stderr
+        return float(re.findall(r"RMS level dB: (-?[\d.]+)", out)[-1])
+
+    def test_music_ducks_under_the_voice_stems_match_buses_and_streams_stay_in_sync(self):
+        timeline = studio_api.Timeline.model_validate({
+            "width": 320, "height": 240, "fps": 30, "clips": [{"file": "talk.mp4", "start": 0, "duration": 6, "keep_audio": True}],
+            "audio": [{"file": "bed.wav", "bus": "music", "fade_in": .5, "fade_out": 1}],
+            "mix": {"duck": "strong", "stems": True, "clean_voice": True}, "master": {"lufs": -16, "true_peak": -2}}).model_dump()
+        result = execution.timeline("mix", timeline, "mixed.mp4")
+        self.assertEqual(sorted(row["bus"] for row in result["stems"]), ["music", "voice"])
+        music = self.exports / "mixed-music.wav"
+        ducked = self.level(music, 2.5, 3.5) - self.level(music, 1, 1.8)
+        self.assertLess(ducked, -6, "music is at least 6 dB lower while the voice speaks")
+        self.assertLess(self.level(music, 5.6, 5.95), self.level(music, 4.6, 5) - 6, "fade out at the end")
+        self.assertLess(abs(result["av_sync"]["start_offset"]), 1 / 30)
+        loud = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", str(self.exports / "mixed.mp4"), "-af", "ebur128=peak=true",
+                               "-f", "null", "-"], capture_output=True, text=True).stderr
+        self.assertLess(float(re.findall(r"Peak:\s+(-?[\d.]+) dBFS", loud)[-1]), -1.4)
+        plain = execution.timeline("mix", timeline | {"mix": {"duck": "off"}}, "plain.mp4")
+        self.assertNotIn("stems", plain)

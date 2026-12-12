@@ -8,10 +8,11 @@ const endpoint = '/providers/ollama';
 const tasks = {
   recommendations: 'Engine recommendations', planning: 'Structured production planning',
   scriptwriting: 'Scriptwriting', brainstorming: 'Creative brainstorming',
-  reference: 'Reference analysis', refinement: 'Writing refinement',
+  reference: 'Reference analysis', refinement: 'Writing refinement', humanize: 'Remove AI writing patterns',
 } as const;
 type Task = keyof typeof tasks;
-export type WritingTask = 'scriptwriting' | 'brainstorming' | 'refinement';
+export type WritingTask = 'scriptwriting' | 'brainstorming' | 'refinement' | 'humanize';
+type Finding = { pattern: string; name: string; excerpt: string; advice: string };
 type Role = 'planning' | 'writing' | 'vision';
 type Kind = 'connection' | 'text' | 'image';
 interface Tuning { context: number; tokens: number; temperature: number; top_p: number; top_k: number }
@@ -28,7 +29,7 @@ interface Status {
   registry: { name: string; quantization: string; license: string; license_url: string; capabilities: string[]; digest: string }[];
 }
 type Reply = { model?: string; text?: string; metrics?: Metrics; connection?: Provider; gpu?: GPU | null };
-export type WritingResult = { model: string; text: string; metrics: Metrics };
+export type WritingResult = { model: string; text: string; metrics: Metrics; before?: Finding[]; after?: Finding[]; added?: string[]; dropped_numbers?: string[]; source?: string };
 
 const settingLabels = [
   ['context', 'Context window', 2048, 16384, 512], ['tokens', 'Maximum generated tokens', 32, 8192, 1],
@@ -179,7 +180,7 @@ export function WritingAssist({ slug, prompt = '', onUse }: { slug: string; prom
   return <section className="panel stack compact">
     <h2>Local writing</h2>
     <Field label="Writing task"><select value={task} onChange={event => setTask(event.target.value as WritingTask)}>
-      {(['scriptwriting', 'brainstorming', 'refinement'] as const).map(id => <option value={id} key={id}>{tasks[id]}</option>)}
+      {(['scriptwriting', 'brainstorming', 'refinement', 'humanize'] as const).map(id => <option value={id} key={id}>{tasks[id]}</option>)}
     </select></Field>
     <Field label="Writing input"><textarea rows={5} maxLength={12000} value={text} onChange={event => setText(event.target.value)} /></Field>
     <div><Button variant="primary" busy={!!action.busy} disabled={!text.trim() || !!action.busy} onClick={() => void action.run('writing', async () => {
@@ -187,11 +188,17 @@ export function WritingAssist({ slug, prompt = '', onUse }: { slug: string; prom
       setReply(await api<WritingResult>(projectPath(slug) + '/creative-text', 'POST', { task, text }));
     })}>Generate local draft</Button></div>
     {action.error && <ErrorState message={action.error} />}
+    {task === 'humanize' && <p className="muted">Finds patterns such as staged contrasts, inflated words, chatbot leftovers and dash overuse, then rewrites locally. The rewrite is rejected for use if it adds numbers, names or claims. This is for clearer writing, not for hiding authorship.</p>}
+    {reply?.before && <details><summary>{reply.before.length} pattern{reply.before.length === 1 ? '' : 's'} found in your text, {reply.after?.length ?? 0} left in the draft</summary>
+      <ul>{reply.before.map((row, k) => <li key={k}><strong>{row.name}</strong>: “{row.excerpt}”. {row.advice}</li>)}</ul>
+      {reply.source && <p className="muted">{reply.source}</p>}</details>}
+    {!!reply?.added?.length && <ErrorState message={'Not safe to use: the draft adds ' + reply.added.join(', ') + ' that your text does not contain.'} />}
+    {!!reply?.dropped_numbers?.length && <p className="muted">Numbers no longer in the draft: {reply.dropped_numbers.join(', ')}. Check that the facts still hold.</p>}
     {reply && <><Field label={'Draft from ' + reply.model}><textarea value={reply.text} readOnly rows={7} /></Field>
       <InferenceMetrics data={reply.metrics} />
       <div className="actions"><Button onClick={() => void action.run('copy', async () => {
         await navigator.clipboard.writeText(reply.text); notify('Draft copied');
-      })}>Copy draft</Button>{onUse && <Button disabled={reply.text.length > 16000} onClick={() => onUse(reply.text)}>Use draft in prompt</Button>}</div>
+      })}>Copy draft</Button>{onUse && <Button disabled={reply.text.length > 16000 || !!reply.added?.length} onClick={() => onUse(reply.text)}>Use draft in prompt</Button>}</div>
       {onUse && reply.text.length > 16000 && <p className="muted">This draft exceeds the 16,000-character prompt limit. Copy it to edit before reuse.</p>}
     </>}
   </section>;

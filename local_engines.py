@@ -225,7 +225,7 @@ def hyperframes_render(folder, out, *, fmt="mp4", fps=30, workers=2, timeout=180
         raise ValueError("Compositions must carry the Studio content security policy")
     started = time.perf_counter()
     result = subprocess.run(["node", hyperframes_cli(), "render", str(folder), "-o", str(out), "--format", fmt,
-                             "--fps", str(fps), "-w", str(workers), "--refuse-outside-files", "--strict", "--no-wait", "--quiet"],
+                             "--fps", str(fps), "-w", str(workers), "--refuse-outside-files", "--strict", "--quiet"],
                             env=hyperframes_env(), capture_output=True, text=True, timeout=timeout, cwd=folder)
     if result.returncode or not Path(out).is_file():
         raise ValueError("HyperFrames render failed: " + (result.stderr or result.stdout).strip()[-1500:])

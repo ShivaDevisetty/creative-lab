@@ -228,6 +228,38 @@ class ModelDecisionTests(unittest.TestCase):
     def steps(self, *rows, summary=""):
         return auto_ai.Steps(steps=[auto_ai.Step(clause=c, action=a, quote=q, value=v) for c, a, q, v in rows], summary=summary)
 
+    def test_free_wording_for_parts_fillers_and_protection(self):
+        spoken = words("So we met the coach, and then Randy Johnson. Yeah so the event starts at noon. Um this part is boring.")
+        rows = auto_ai.sentence_rows(spoken)
+        ops = lambda text, n: [(o.action, o.first, o.last) for o in auto_ai.revision_rules(text, rows[n])]
+        johnson = [w["i"] for w in spoken if w["word"].strip(" ,.").lower() in ("and", "then", "randy", "johnson")]
+        self.assertEqual(ops("Take out the part about Randy Johnson", 0), [("cut", 5, 8)])  # only the phrase that names him
+        self.assertEqual(johnson, [5, 6, 7, 8])
+        self.assertEqual(ops("Remove the filler word at the start", 1), [("cut", 9, 10)])  # “Yeah so”
+        self.assertEqual(ops("remove the filler", 2), [("cut", 16, 16)])  # “Um”
+        self.assertEqual(ops("Protect this sentence from any cuts", 1), [("restore", rows[1]["first"], rows[1]["last"])])
+        self.assertEqual(ops("Remove the filler word at the end", 0)[0][0], "unsupported")
+        self.assertEqual(ops("Take out the part about pricing", 0), [])  # not said here: left to the model and its checks
+
+    def test_a_marked_region_says_what_this_refers_to(self):
+        result = ae.plan(self.analysis["words"], 10, [], [], self.edit)
+        with_broll = self.edit.model_copy(update={"broll": [ae.Broll(file="dash.png", first=9, last=14, reason="x")]})
+        never = patch.object(auto_ai, "ask", side_effect=AssertionError("the model is not needed"))
+        with never:
+            # over the captions (lower band of a 1080 x 1920 frame), “move this” moves the captions away
+            moved = auto_ai.revise("p", self.edit, self.analysis, result, 4.0, "Move this", region=[.1, .75, .8, .1])
+            # over B-roll, “remove this” removes the B-roll, not the sentence under it
+            dropped = auto_ai.revise("p", with_broll, self.analysis, result, 4.0, "Remove this", region=[.2, .2, .5, .4])
+        self.assertEqual(moved["changes"], ["Captions moved to the upper third"])
+        self.assertEqual(moved["region_covers"], ["captions"])
+        self.assertEqual(dropped["changes"], ["Removed B-roll dash.png"])
+        self.assertEqual(ae.Edit.model_validate(dropped["edit"]).manual_cuts, [])
+        self.assertEqual(ae.Edit.model_validate(dropped["edit"]).requests[-1].region, [.2, .2, .5, .4])
+        # without a region the same words cut the target sentence
+        with never:
+            cut = auto_ai.revise("p", with_broll, self.analysis, result, 4.0, "Remove this")
+        self.assertEqual(len(ae.Edit.model_validate(cut["edit"]).manual_cuts), 1)
+
     def test_requirement_steps_are_resolved_against_the_transcript_and_every_clause_is_reported(self):
         edit = self.edit.model_copy(update={"requirement": "Fast pace with yellow uppercase captions at the top. Remove the sentence "
                                             "about the boring part. Zoom on three. Add a glitch effect to the intro. Make it go viral."})
@@ -306,46 +338,51 @@ class ModelDecisionTests(unittest.TestCase):
 
     def test_revision_only_touches_words_near_the_timestamp_and_is_recorded(self):
         result = ae.plan(self.analysis["words"], 10, [], [], self.edit)
-        ops = auto_ai.Revision(summary="", ops=[auto_ai.Op(action="cut", first=2, last=6, value=""),
-                                               auto_ai.Op(action="emphasize", first=9, last=9, value=""),
-                                               auto_ai.Op(action="caption_position", first=0, last=0, value="upper")])
-        with patch.object(auto_ai, "ask", return_value=(ops, "qwen3:4b")):
+        with patch.object(auto_ai, "ask", return_value=(auto_ai.Intent(action="cut", words="this part is boring"), "qwen3:4b")) as ask:
             out = auto_ai.revise("p", self.edit, self.analysis, result, 1.5, "drop the boring bit and move the captions up")
+        self.assertEqual(ask.call_count, 1)  # the caption part is read from the wording
         edit = ae.Edit.model_validate(out["edit"])
         self.assertEqual(len(edit.manual_cuts), 1)
-        self.assertEqual(edit.motion.emphasis, [])  # not asked for
-        self.assertTrue(any("does not ask to emphasize" in row for row in out["rejected"]))
         self.assertEqual(edit.requests[-1].instruction, "drop the boring bit and move the captions up")
         self.assertIn("Captions moved to the upper third", out["changes"])
-        far = auto_ai.Revision(summary="", ops=[auto_ai.Op(action="cut", first=0, last=0, value="")])
-        with patch.object(auto_ai, "ask", return_value=(far, "qwen3:4b")):
+        with patch.object(auto_ai, "ask", return_value=(auto_ai.Intent(action="emphasize", words="boring"), "qwen3:4b")):
+            out = auto_ai.revise("p", self.edit, self.analysis, result, 1.5, "drop the boring bit")
+        self.assertEqual(out["edit"]["motion"]["emphasis"], [])  # not asked for
+        self.assertTrue(any("does not ask to emphasize" in row for row in out["rejected"]))
+        with patch.object(auto_ai, "ask", return_value=(auto_ai.Intent(action="cut", words="Hi everyone"), "qwen3:4b")):
             out = auto_ai.revise("p", self.edit, self.analysis, result, 9.5, "cut the greeting")
         self.assertEqual(ae.Edit.model_validate(out["edit"]).manual_cuts, [])
-        self.assertTrue(out["rejected"])
+        self.assertTrue(any("not in this sentence" in row for row in out["rejected"]))
 
     def test_revision_by_quote_or_source_time_targets_one_sentence(self):
         result = ae.plan(self.analysis["words"], 10, [], [], self.edit)
-        ops = auto_ai.Revision(summary="", ops=[auto_ai.Op(action="cut", first=0, last=16, value="")])
-        with patch.object(auto_ai, "ask", return_value=(ops, "qwen3:4b")):
-            out = auto_ai.revise("p", self.edit, self.analysis, result, None, "cut it", quote="editing tricks that save hours")
+        whole = (auto_ai.Intent(action="cut", words=""), "qwen3:4b")
+        with patch.object(auto_ai, "ask", return_value=whole):
+            out = auto_ai.revise("p", self.edit, self.analysis, result, None, "lose it", quote="editing tricks that save hours")
         cut = ae.Edit.model_validate(out["edit"]).manual_cuts[0]
         self.assertEqual((cut.start, cut.end), (self.analysis["words"][7]["start"], self.analysis["words"][15]["end"]))
         self.assertEqual(out["target"]["first"], 7)
-        with patch.object(auto_ai, "ask", return_value=(ops, "qwen3:4b")):
-            out = auto_ai.revise("p", self.edit, self.analysis, result, .2, "cut it", timeline="source")
+        with patch.object(auto_ai, "ask", return_value=whole):
+            out = auto_ai.revise("p", self.edit, self.analysis, result, .2, "lose it", timeline="source")
         cut = ae.Edit.model_validate(out["edit"]).manual_cuts[0]
         self.assertEqual((cut.start, cut.end), (0, self.analysis["words"][1]["end"]))  # only "Hi everyone."
         with self.assertRaises(ValueError):
             auto_ai.revise("p", self.edit, self.analysis, result, None, "cut it", quote="pricing table")
 
-    def test_timestamp_cut_is_trimmed_to_the_sentence_at_that_moment(self):
-        result = ae.plan(self.analysis["words"], 10, [], [], self.edit)
-        ops = auto_ai.Revision(summary="", ops=[auto_ai.Op(action="cut", first=2, last=12, value="")])
-        with patch.object(auto_ai, "ask", return_value=(ops, "qwen3:4b")):
-            out = auto_ai.revise("p", self.edit, self.analysis, result, 1.5, "drop the boring bit")
-        cut = ae.Edit.model_validate(out["edit"]).manual_cuts[0]
-        self.assertEqual((cut.start, cut.end), (self.analysis["words"][2]["start"], self.analysis["words"][6]["end"]))
-        self.assertTrue(any("limited to the target sentence" in row for row in out["rejected"]))
+    def test_named_words_must_be_in_the_target_sentence_and_unambiguous(self):
+        row = auto_ai.sentence_rows(words("And so and then we start. Next one."))[0]
+        ops = lambda intent, text: [(o.action, o.first, o.last) for o in auto_ai.intent_ops(intent, row, text)]
+        self.assertEqual(ops(auto_ai.Intent(action="cut", words="and"), "lose the repeated and"), [("cut", 2, 2)])
+        self.assertEqual(ops(auto_ai.Intent(action="cut", words="and"), "lose the and")[0][0], "unsupported")  # which one?
+        self.assertEqual(ops(auto_ai.Intent(action="emphasize", words="start"), "zoom on start"), [("emphasize", 5, 5)])
+        self.assertEqual(ops(auto_ai.Intent(action="cut", words="Next one"), "cut next one")[0][0], "unsupported")
+        self.assertEqual(ops(auto_ai.Intent(action="cut", words=""), "trim the well at the start")[0][0], "unsupported")  # not widened
+        self.assertEqual(ops(auto_ai.Intent(action="cut", words=""), "lose this line"), [("cut", 0, 5)])
+        self.assertEqual(ops(auto_ai.Intent(action="cut", words="And so and then we start."), "trim the so")[0][0], "unsupported")
+        self.assertEqual(auto_ai.asks("Don't let this line get cut"), {"restore"})
+        self.assertIn("cut", auto_ai.asks("This line isn't needed"))
+        self.assertEqual(auto_ai.request_parts("drop the boring bit and move the captions up, then zoom on sales"),
+                         ["drop the boring bit", "move the captions up", "zoom on sales"])
 
     def test_plain_wording_is_resolved_without_the_model(self):
         result = ae.plan(self.analysis["words"], 10, [], [], self.edit)
@@ -362,18 +399,14 @@ class ModelDecisionTests(unittest.TestCase):
         self.assertEqual(auto_ai.revision_rules("Emphasize the boring part here", row), [auto_ai.Op(action="emphasize", first=i, last=i, value="") for i in (4, 6)])
         self.assertEqual(auto_ai.revision_rules("Emphasize the pricing", row), [])  # not said in this sentence: the model is asked
 
-    def test_model_operations_must_follow_the_request_and_each_other(self):
+    def test_model_operations_must_follow_the_request(self):
         result = ae.plan(self.analysis["words"], 10, [], [], self.edit)
-        ops = auto_ai.Revision(summary="", ops=[auto_ai.Op(action="cut", first=2, last=6, value=""),
-                                               auto_ai.Op(action="restore", first=2, last=6, value=""),
-                                               auto_ai.Op(action="emphasize", first=12, last=12, value=""),
-                                               auto_ai.Op(action="emphasize", first=6, last=6, value="")])
-        with patch.object(auto_ai, "ask", return_value=(ops, "qwen3:4b")):
+        answers = [(auto_ai.Intent(action="cut", words=""), "qwen3:4b"), (auto_ai.Intent(action="emphasize", words="boring"), "qwen3:4b")]
+        with patch.object(auto_ai, "ask", side_effect=answers):
             out = auto_ai.revise("p", self.edit, self.analysis, result, 1.5, "protect this from the trim and make it pop")
-        # cut and restore cancel out; emphasis is asked for ("pop") but word 12 is in the next sentence
+        # a cut does not follow “protect … from the trim”; the emphasis does follow “make it pop”
         self.assertEqual((out["edit"]["manual_cuts"], out["edit"]["motion"]["emphasis"]), ([], [6]))
-        self.assertTrue(any("contradicts the model's own restore" in row for row in out["rejected"]))
-        self.assertTrue(any("not the target sentence" in row for row in out["rejected"]))
+        self.assertTrue(any("does not ask to cut" in row for row in out["rejected"]))
 
     def test_a_pause_inside_a_sentence_does_not_split_it(self):
         spoken = words("Third, add captions now. Done.")
@@ -485,6 +518,9 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(proposal["placements"][0]["file"], "dashboard.png")
         self.assertIn("shared words: dashb", proposal["placements"][0]["reason"])
         saved = self.client.put(self.url, json={"revision": 1, "edit": proposal["edit"]}).json()
+        compared = self.client.get(self.url + "/history/compare", params={"a": 1, "b": 2}).json()
+        self.assertEqual([row["n"] for row in compared["sentences"]], [1])  # only the sentence under the new B-roll changed
+        self.assertEqual(compared["unchanged_sentences"], 2)
         planned = self.client.post(self.url + "/plan", json=saved).json()
         timeline = studio_api.Timeline.model_validate(planned["timeline"])
         self.assertEqual(timeline.overlays[0].file, "dashboard.png")

@@ -6,7 +6,13 @@
       "name": "Inter",
       "category": "sans",
       "url": "https://fonts.google.com/specimen/Inter",
-      "license_status": "verify family license"
+      "license_status": "SIL OFL 1.1, verified; bundled for motion graphics in assets/fonts (5.2.8)"
+    },
+    {
+      "name": "Inter Tight",
+      "category": "sans",
+      "url": "https://fonts.google.com/specimen/Inter+Tight",
+      "license_status": "SIL OFL 1.1, verified; bundled for motion graphics in assets/fonts (5.2.7)"
     },
     {
       "name": "Roboto",

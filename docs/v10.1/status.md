@@ -4,7 +4,7 @@ V10.1 Preview 1 starts from GitHub `main` at `8e9e84b`, the verified V10.0 Previ
 
 | Verified | Partial | Blocked | Unimplemented | Total |
 | ---: | ---: | ---: | ---: | ---: |
-| 20 | 126 | 9 | 15 | 170 |
+| 25 | 128 | 9 | 8 | 170 |
 
 The [machine-readable ledger](capabilities.json) gives every numbered item an implementation scope, evidence references and remaining acceptance work. Blocked items also name the required engine, weight or approval. See [verification](verification.md) and the [source review](source-review.md).
 
@@ -70,18 +70,18 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | ID | Status | Delivered scope | Remaining acceptance work |
 | --- | --- | --- | --- |
 | T01 | verified | HyperFrames 0.10.35 pinned and isolated with telemetry off and a required CSP. Studio renders only its own generated compositions with escaped text as a queued job. Cancelling killed the process tree and left no partial file. Alpha WebM renders composite in the timeline. | — |
-| T02 | partial | Studio's bundled licensed local Inter font and existing graphics text controls. | Inter Tight and the requested kinetic heading preset remain open. |
-| T03 | partial | Kinetic word-by-word heading and pop-in keyword cards authored as CSS animations and rendered with HyperFrames. | Split-text blur and custom easing presets remain open. |
+| T02 | verified | Inter and Inter Tight (SIL OFL 1.1, vendored with licences) for rendered graphics, plus Arial, Georgia and Impact; kinetic text by word or letter with blur, stagger, easing and hold, rendered with HyperFrames and placed on real footage. | — |
+| T03 | verified | Split-text kinetic typography (word or letter, words never broken across lines), optional blur, stagger 0.01-0.4 s and smooth, snappy, bounce or linear easing, as editable properties rendered by HyperFrames. | — |
 | T04 | not implemented | Existing motion style catalog remains available. | Talking-head scene presets with editable geometry and transitions are open. |
-| T05 | not implemented | Existing motion and footage tools remain available. | Frame-timed safe glitch and presenter reveal presets are open. |
+| T05 | partial | Frame-timed RGB-split glitch text with three intensities, rendered deterministically (stepped CSS keyframes). | A presenter reveal preset (masking the presenter in or out) needs segmentation, which waits on an approved model (S06). |
 | T06 | partial | Plate framing and deterministic moves export rendered previews. | Presenter anchors, timed transforms and matched wide/close crop remain open. |
-| T07 | not implemented | No landmark or collision model was adopted. | Face/hand bounds, confidence, manual safe areas and collision handling are open. |
-| T08 | not implemented | No editable interactive card component system was added. | Timed comments, replies, controls, stamp and click scenes are open. |
-| T09 | not implemented | No animated counter editor was added. | Editable locale-aware counters and associated timed effects are open. |
-| T10 | not implemented | No requested map, orbit, phone, calendar or battery composition was added. | Components and seek-safe layering remain open. |
+| T07 | partial | Graphics avoid the tracked presenter face (YuNet, per graphic window) and the caption band: moved, or shrunk to as little as 60% into the largest clear gap, with the reason in the plan; your own box overrides. | Hand bounds need a hand landmark model that is not approved; face boxes use a fixed margin rather than measured face size. |
+| T08 | partial | Comment cards with likes and a reply, and toggle controls, timed to transcript words with editable properties. | Stamp and click (cursor) scenes are open. |
+| T09 | verified | Counters from start to end with eased stepping, decimals, prefix, suffix, label and locale grouping (en-US, en-GB, de-DE, es-ES, fr-FR, hi-IN lakh, ja-JP), tied to a transcript word and rendered on real footage. | — |
+| T10 | partial | Orbiting words or project images, phone mockup, calendar with a circled day, battery, before/after wipe, bar chart and waves, layered as transparent HyperFrames renders; every frame renders independently of worker order. | A map component is open. |
 | T11 | not implemented | Chroma-key background replacement supplies a reusable keyed foreground. | Behind-head type, masks, close portrait and animated scene package are open. |
 | T12 | not implemented | Existing FFmpeg video and preview paths remain available. | The specified split-screen motion package and editable timeline are open. |
-| T13 | partial | Keyword cards, zooms and cues are placed at measured, remapped word times from the transcript. | Full talking-head scene authoring and cue parity across scene components remain open. |
+| T13 | partial | Keyword cards, zooms, cues and the twelve graphic components are placed at measured, remapped word times and follow the speech through cuts (a cut start word moves to the next spoken word, with a note). | Graphics carry no automatic sound cue yet, and multi-component scenes are authored one graphic at a time. |
 | T14 | partial | Existing media sequencing, trims, caption and audio tracks remain functional. | Overlapping video tracks, effects, interchange, full undo/redo and track controls are open. |
 
 ## Avatar, keying and speech
@@ -105,16 +105,16 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 
 | ID | Status | Delivered scope | Remaining acceptance work |
 | --- | --- | --- | --- |
-| S01 | partial | Waveform tools and procedural cues, now anchored to word and motion events with a reason each and capped at 12. | Editable sound buses, deduplication and fades remain open. |
-| S02 | partial | Existing deterministic seeded sound cues remain available. | Full sound palette, listening checks and separate stems are open. |
+| S01 | verified | Voice, music and effects buses with independent levels, per-track fades, cue deduplication by content, and cues anchored to word and motion events with a reason each (at most 12). | — |
+| S02 | partial | Seeded procedural cues and separate 24-bit WAV stems per bus with SHA-256. | A wider sound palette and human listening checks are open. |
 | S03 | verified | An events map from emphasized words to zooms, cards, heading, B-roll and sound cues with output and source times. Emphasis can be chosen automatically from measured evidence with the reason shown. On real footage the map placed 3 presenter-centred zooms, 4 cards, 6 cues, a heading and B-roll in an approved export. | — |
-| S04 | partial | Measured LUFS, dBTP, range and silence, plus loudnorm mastering of the Auto Editor mix to -14 LUFS, measured within 1.5 LU in the export. | Independent buses and user-selected limiter targets remain open. |
+| S04 | verified | Measured LUFS, dBTP and range; loudnorm mastering to a chosen target (-14, -16 or -23 LUFS) under a chosen true-peak ceiling, measured on real footage at -16.0 LUFS and -2.0 dBTP for a -16 / -2 target. | — |
 | S05 | partial | Existing FFmpeg look and grading controls remain available. | Requested enhancement sequence and adjustable grading and skin checks are open. |
 | S06 | blocked | No additional weights were approved or installed. | Review and approve compatible restoration, segmentation and interpolation models and test their artifacts. |
 | S07 | not implemented | Existing local renders and real alpha composites are available. | Secure authored HTML timeline rendering and fine-grained frame comparison are open. |
 | S08 | partial | H.264/AAC, transparent intermediates, three canvases, actual stream/frame validation and an approved 1080 × 1920 Auto Video Editor export. | Audio-only lossless stream copy and the full custom delivery matrix are open. |
-| S09 | partial | Project drafts, revision lineage, queue artifacts and current document bundles. | Full stems, voice/hold maps and redistribution checks per export remain open. |
-| S10 | partial | Existing beat detection and measured audio paths plus pause reports. | Confidence-based snapping, automatic aligned cuts and ducking remain open. |
+| S09 | partial | Project drafts, revision lineage, queue artifacts, document bundles and per-bus stems with hashes beside each export. | Voice/hold maps and redistribution checks per export remain open. |
+| S10 | partial | Beat detection, measured audio paths, pause reports and sidechain ducking of music under the voice (9.4 dB measured at medium). | Confidence-based beat snapping and automatic beat-aligned cuts remain open. |
 
 ## Story Audit
 
@@ -138,7 +138,7 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | I02 | partial | Animated Short Film, reference management, plate camera library, finishing and Story Audit are functional. | The requested avatar, speech-driven motion and sound design studios remain open. |
 | I03 | partial | Versioned typed film and audit manifests, source fingerprints and existing queue artifacts. | Fully generalized typed DAG, masks, stems and restartable caching remain open. |
 | I04 | partial | Existing prompt resources, canonical skills and film prompt export. | General standalone prompt versioning and executable presets are open. |
-| I05 | not implemented | Existing local Writing Studio and script editing remain available. | Complementary reviewed Humanizer workflows and brand claims checks are open. |
+| I05 | partial | Writing Studio 'Remove AI writing patterns': twelve patterns adapted from blader/humanizer (MIT) found locally with excerpts and advice, a Qwen 3 4B rewrite, and a code check that marks drafts adding numbers, names or claim words as not safe and lists dropped numbers. Held-out: 22 patterns to 2, no additions caught. | Claims added in paraphrase are not detected (one in five held-out drafts); a semantic claims check is open. |
 | I06 | partial | Provider/model discovery and settings, V10.1 status linked from About, and Doctor readiness for the local transcription, download and composition engines. | Expanded guarantees and benchmark filters remain open. |
 | I07 | partial | Shared themes, commands, accessibility controls and new desktop-first workspaces. | Editor-wide resizing, undo, large-project performance and full manual accessibility are open. |
 | I08 | partial | Loopback, authenticated sessions, bounded typed input and approved source snapshots. | Process sandbox for authored HTML/JS and full external engine review remain open. |
@@ -149,7 +149,7 @@ New IDs from the [consolidated plan](auto-editor-plan.md). See the [Auto Video E
 
 | ID | Status | Delivered scope | Remaining acceptance work |
 | --- | --- | --- | --- |
-| AE01 | partial | Guided Auto Video Editor with footage, pacing preset or personal style, analysis, editable plan, preview, explicit approval and export. The creative requirement is split into clauses; clear wording (pace, captions, timestamp ranges, named sentences, emphasis, B-roll, effects) is resolved by code and the rest by local Qwen3, then every operation is resolved against transcript sentences, timestamps and assets and validated. Each clause is shown as applied, partly applied, rejected or not interpreted before you apply it. On real footage 21 requirements pass all 67 checks; held-out sets passed 15 of 21 and 14 of 15 on first run. | Free wording still depends on a 4B model that misses or misreads clauses; validation reports them, but you review each proposal. |
+| AE01 | partial | Guided Auto Video Editor with footage, pacing preset or personal style, analysis, editable plan, preview, explicit approval and export. The creative requirement is split into clauses; clear wording (pace, captions, timestamp ranges, named sentences, emphasis, B-roll, effects) is resolved by code and the rest by local Qwen3, then every operation is resolved against transcript sentences, timestamps and assets and validated. Each clause is shown as applied, partly applied, rejected or not interpreted before you apply it. On real footage 21 requirements pass all 67 checks; held-out sets passed 15 of 21 and 14 of 15 on first run. | Free wording still depends on a 4B model: held-out free-form revisions were 3 of 8 correct with 5 safe refusals; validation reports them, but you review each proposal. |
 | AE02 | verified | Rotation metadata and the legacy rotate tag are read; manual rotation, fill/fit framing and portrait, landscape or square output. | — |
 | AE03 | partial | Restarted-sentence retakes, stutters, filler words and unheard words, each with transcript text, timestamps and rule evidence. | Semantic mistake detection and acceptance on human-recorded footage remain open. |
 | AE04 | verified | Suggestions are toggled, protected or added as manual cuts in a revisioned edit with archived versions, conflict checks and an approval reset on change. | — |
@@ -158,7 +158,7 @@ New IDs from the [consolidated plan](auto-editor-plan.md). See the [Auto Video E
 | AE07 | verified | Settings from an approved edit are saved to a style only on request, with a note and a diff. One style learned from two projects in turn and a third project reused both lessons, while earlier projects kept the revision they used. | — |
 | AE08 | partial | Described project images, videos and authorized page screenshots are matched to transcript phrases by hybrid retrieval: local nomic-embed-text v1.5 similarity between each phrase (with its neighbouring phrases as context) and the asset's description, tags and meaningful file name, its lift over the asset's typical similarity in the video, its margin over the next-best asset, and shared distinctive words. Embeddings are cached per project. Each placement shows its confidence, evidence and up to three alternatives you can swap in; uncertain matches are listed for review, never inserted; video assets must outlast the words they cover. Keyword-only matching stays available. | Measured below target: on the held-out clips, 2 of 4 placements were correct and 2 of 7 expected matches were found (4 of 7 including the review list). Gemma's one-sentence descriptions omit what a speaker would talk about (chocolates without Valentine's Day); an aligned image-text embedding model would need your approval. |
 | AE09 | verified | YuNet presenter tracking with track linking, gap bridging, multiple-face handling and a manual subject point drives a smoothed, speed-limited follow crop with cuts at shot changes, and zooms up to 1.3x centred on the presenter during their own words. On four real clips the camera moved 0-0.55% of the frame per sample against 0.59-1.4% in the raw detections, a face stayed in the middle half of a 9:16 crop in 100 of 101 samples (3 of 101 centred), and preview and export frames matched. | — |
-| AE10 | partial | Keyframe snapshots of the whole edit or of six seconds around a moment, from the export pipeline. Revisions target one sentence by edit time, original time or quoted words and never change another sentence; clear requests are resolved by code, others by Qwen3 with action and contradiction checks. History, undo and rollback save new revisions. 22 of 22 real-footage revisions passed, with every cut inside its target sentence. | Free-form requests through Qwen 3 4B were correct in 1 of 4 after validation; frame-region marks are open (P38). |
+| AE10 | partial | Keyframe snapshots of the whole edit or around a moment; region marks on a snapshot (B-roll and captions); revisions by edit time, original time or quoted words that never change another sentence; free wording split into parts resolved by code, then one checked model intent; history, undo, redo, rollback and per-sentence comparison. 22 of 22 real-footage revisions pass after the redesign. | Free-form held-out wording: 3 of 8 correct and 5 refused (unknown verbs); region marks are verified by unit tests only. |
 | AE11 | partial | The opening sentence, or a local Qwen rewrite, becomes the heading only if every content word and number appears in the transcript. Three Qwen runs were accepted; added numbers and claims are rejected. | The guard checks vocabulary, not meaning; you still review the heading. |
 
 ## Original V10 package crosswalk
@@ -185,7 +185,7 @@ New IDs from the [consolidated plan](auto-editor-plan.md). See the [Auto Video E
 | P18 | partial | Existing editor and FFmpeg timeline retained. | Track overlap, crossfades and interchange are open. |
 | P19 | partial | Measured audio and pause report, existing waveform editing and word-safe automatic trimming. | Beat automation remains open. |
 | P20 | partial | Word-by-word ASS captions with a highlighted spoken word, remapped after trimming and editable in Video Editor; final re-transcription matched 100% of 53 checked boundaries within 150 ms. | Human-recorded footage acceptance and kinetic caption presets remain open. |
-| P21 | partial | Existing mixing and waveform editor plus real loudness reports. | Full buses, mastering targets and cue editing are open. |
+| P21 | partial | Waveform editor, real loudness reports, voice/music/effects buses, ducking, mastering targets and stems. | Editing individual cues on a timeline is open. |
 | P22 | partial | Existing beat measurement utilities retained. | Actual timeline beat confidence and alignment are open. |
 | P23 | partial | Existing procedural motion renders and new plate tests. | Safe authored scene/keyframe runtime is open. |
 | P24 | partial | Editable film plans, character/reference handoff and actual assembly. | Character rig, active generation and verified speech remain open. |
@@ -202,7 +202,7 @@ New IDs from the [consolidated plan](auto-editor-plan.md). See the [Auto Video E
 | P35 | partial | Existing social layout, aspect and feed tools retained. | Current channel policies and full asset variants remain open. |
 | P36 | verified | Existing actual media variations and comparable output regression. | — |
 | P37 | verified | Real configurable rendered previews and playable media regression. | — |
-| P38 | partial | Synchronized playback, time-range annotations, keyframe snapshots (whole edit or around one moment), sentence- or timestamp-specific revision requests, revision history, undo and rollback. | Frame/region marks and finer repair controls are open. |
+| P38 | partial | Synchronized playback, time-range annotations, keyframe snapshots, region marks on a frame, sentence- or timestamp-specific revisions, history, undo, redo, rollback and revision comparison. | Region marks are verified by unit tests, not on real footage. |
 | P39 | verified | Compatible look, audio, video and caption combination and rerender regression. | — |
 | P40 | partial | Current project packages and skill prompts preserved. | Cross-project pipeline presets and exchange are open. |
 | P41 | partial | Existing prompt registry and revisioned film handoff. | Standalone prompt revisioning and generic execution remain open. |
@@ -226,7 +226,7 @@ New IDs from the [consolidated plan](auto-editor-plan.md). See the [Auto Video E
 | E02 | partial | Real installed model integration and existing controls/tests retained. | Full ad/film prompt matrix, malformed responses, restarts and resource contention matrix are open. |
 | E03 | partial | Edited shot planner, guided and optional local AI outline, approved references, timestamped prompt and CLI. | Automated plate generation, engine mapping and detailed visual continuity are open. |
 | E04 | partial | Twelve genuine plate renders and an actual 12-shot, 60-second 1080p assembly using synthetic imported motion. | Reference-controlled actor motion, on-twos and event-timed sound remain open. |
-| E05 | not implemented | Existing video and motion paths remain available. | Full editable talking-head motion reel, safety areas and sound package are open. |
+| E05 | partial | An editable talking-head reel on real footage: word-tied graphics placed clear of the face and captions, zooms, cards, captions, a ducked music bed, voice clean-up, -16 LUFS / -2 dBTP master and stems, exported at 1080 x 1920. | The music bed in the acceptance run is synthetic; a licensed music track and a human listening check remain. |
 | E06 | partial | Actual still/video keying, decoded alpha, composite and cache reuse. | Floor shadow, robust temporal/matte evaluation and production footage are open. |
 | E07 | partial | Approved local transcription with measured word timing on a synthetic fixture. | Consent-based voice cloning and lip-sync evidence remain open. |
 | E08 | partial | Browser CSV, cohorts, actual script edit/reopen and Python JSON, timed evidence and invalid/duplicate/mismatched items. | Measured retention and richer uncertainty and story analysis remain open. |

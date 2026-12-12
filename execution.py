@@ -111,7 +111,7 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
                 stem = d / f"audio-{i:03d}.wav"
                 ff(args + ["-map", "0:a:0", "-vn", "-af", f"atempo={speed}", "-ar", "48000", "-ac", "2",
                            "-t", str(seconds), "-c:a", "pcm_s16le", stem])
-                clip_sound.append((stem, offset, 1))
+                clip_sound.append({"file": stem, "offset": offset, "gain": 1, "bus": "voice"})
             names.append(part.name)
             if progress: progress(i+1,len(clips),"Preparing clips ("+str(i+1)+"/"+str(len(clips))+")")
         (d/"concat.txt").write_text("".join("file '"+n+"'\n" for n in names),encoding="utf-8")
@@ -120,17 +120,50 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
         args=["-i","joined.mp4"];filters=[];audio=[]
         tracks=manifest.get("audio",[])
         if len(tracks)>16: raise ValueError("Maximum 16 audio tracks")
-        sounds = [(asset(a["file"]), a.get("offset", 0), a.get("gain", 1)) for a in tracks] + clip_sound
-        for i, (path, offset, gain) in enumerate(sounds, 1):
+        sounds = [dict(a, file=asset(a["file"])) for a in tracks] + clip_sound
+        mix = manifest.get("mix") or {}
+        buses, stems = {}, []
+        for i, sound in enumerate(sounds, 1):
+            path = sound["file"]
             args += media_input(path)
-            gain = number(gain, 0, 2)
-            delay = int(number(offset, 0, duration) * 1000)
-            filters.append(f"[{i}:a:0]aresample=48000,aformat=channel_layouts=stereo,volume={gain},adelay={delay}:all=1,apad,atrim=duration={duration}[a{i}]")
-            audio.append(f"[a{i}]")
-        if audio:
+            gain = number(sound.get("gain", 1), 0, 2)
+            delay = int(number(sound.get("offset", 0), 0, duration) * 1000)
+            fades = ""
+            if sound.get("fade_in"):
+                fades += f",afade=t=in:st=0:d={number(sound['fade_in'], 0, 10)}"
+            if sound.get("fade_out"):
+                length = min(float(probe(path)["format"]["duration"]), duration - delay / 1000)
+                out_fade = min(number(sound["fade_out"], 0, 10), length)
+                fades += f",afade=t=out:st={max(0, length - out_fade):.3f}:d={out_fade}"
+            bus = sound.get("bus", "effects")
+            if bus not in {"voice", "music", "effects"}:
+                raise ValueError("Unknown audio bus")
+            filters.append(f"[{i}:a:0]aresample=48000,aformat=channel_layouts=stereo,volume={gain}{fades},adelay={delay}:all=1,apad,atrim=duration={duration}[a{i}]")
+            buses.setdefault(bus, []).append(f"[a{i}]")
+        for bus, inputs in buses.items():
+            level = number(mix.get(bus + "_db", 0), -24, 12)
+            clean = ",highpass=f=80,afftdn=nf=-25,acompressor=threshold=0.125:ratio=3:attack=10:release=200:makeup=1.4" \
+                if bus == "voice" and mix.get("clean_voice") else ""
+            filters.append("".join(inputs) + f"amix=inputs={len(inputs)}:duration=longest:normalize=0{clean},volume={level}dB[bus_{bus}]")
+        duck = {"light": 4, "medium": 8, "strong": 16}.get(mix.get("duck", "off"))
+        if duck and "voice" in buses and "music" in buses:
+            filters.append("[bus_voice]asplit=2[bus_voice_main][bus_voice_key]")
+            filters.append(f"[bus_music][bus_voice_key]sidechaincompress=threshold=0.02:ratio={duck}:attack=20:release=400:knee=4[bus_music_ducked]")
+            names_by_bus = {"voice": "[bus_voice_main]", "music": "[bus_music_ducked]"}
+        else:
+            names_by_bus = {}
+        mixed = [names_by_bus.get(bus, f"[bus_{bus}]") for bus in buses]
+        if mix.get("stems") and frame_range is None:
+            for k, bus in enumerate(list(buses)):
+                filters.append(f"{mixed[k]}asplit=2[mix_{bus}][stem_{bus}]")
+                mixed[k] = f"[mix_{bus}]"
+                stems.append(bus)
+        if buses:
+            audio = mixed
             master = manifest.get("master")
-            loud = f"loudnorm=I={number(master['lufs'],-24,-9)}:TP=-1.5:LRA=11,aresample=48000," if master else ""
-            filters.append("".join(audio)+f"amix=inputs={len(audio)}:duration=longest:normalize=0,{loud}alimiter=limit=0.95[aout]")
+            peak = number(master.get("true_peak", -1.5), -6, -.5) if master else -1.5
+            loud = f"loudnorm=I={number(master['lufs'],-24,-9)}:TP={peak}:LRA=11,aresample=48000," if master else ""
+            filters.append("".join(audio)+f"amix=inputs={len(audio)}:duration=longest:normalize=0,{loud}alimiter=limit={10 ** (peak / 20) if master else .95:.4f}:level=0[aout]")
         video = "[0:v]"
         if looks[look]:
             filters.append(f"{video}{looks[look]}[grade]")
@@ -220,14 +253,29 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
         else: args+=["-an"]
         crf = str(int(number(manifest.get("crf", 23), 15, 32)))
         args+=["-c:v","libx264","-threads","2","-crf",crf,"-pix_fmt","yuv420p","-t",str(duration),"-movflags","+faststart","final.mp4"]
+        for bus in stems:
+            args += ["-map", f"[stem_{bus}]", "-c:a", "pcm_s24le", "-ar", "48000", "-t", str(duration), f"stem-{bus}.wav"]
         ff(args,cwd=d)
         info=probe(d/"final.mp4")
         v=next(s for s in info["streams"] if s["codec_type"]=="video")
         if (v["width"],v["height"])!=(w,h): raise ValueError("Incorrect dimensions")
         if abs(float(info["format"]["duration"])-duration)>.35: raise ValueError("Unexpected duration")
         if audio and not any(s["codec_type"]=="audio" for s in info["streams"]): raise ValueError("Audio missing")
+        sync = None
+        if audio:  # stream starts and lengths must agree within one frame
+            a = next(s for s in info["streams"] if s["codec_type"] == "audio")
+            sync = {"start_offset": round(float(a.get("start_time", 0)) - float(v.get("start_time", 0)), 4),
+                    "length_difference": round(float(a.get("duration", duration)) - float(v.get("duration", duration)), 4)}
+            if abs(sync["start_offset"]) > 1 / fps or abs(sync["length_difference"]) > 2 / fps + .03:
+                raise ValueError(f"Audio and video are out of sync: {sync}")
+        published = []
+        for bus in stems:
+            target = out.with_name(f"{out.stem}-{bus}.wav")
+            publish(d / f"stem-{bus}.wav", target)
+            published.append({"bus": bus, "file": target.name, "sha256": production.digest(target)})
         publish(d/"final.mp4",out)
-    return {"file":str(out),"duration":duration,"sha256":production.digest(out),"visual_review":"pending","rights_review":"pending"}
+    return {"file":str(out),"duration":duration,"sha256":production.digest(out),"visual_review":"pending","rights_review":"pending",
+            **({"av_sync": sync} if sync else {}), **({"stems": published} if published else {})}
 def timestamp(v):
     ms=round(v*1000);s,ms=divmod(ms,1000);m,s=divmod(s,60);h,m=divmod(m,60)
     return f"{h:02}:{m:02}:{s:02},{ms:03}"

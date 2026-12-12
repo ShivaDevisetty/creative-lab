@@ -93,6 +93,19 @@ class Track(Model):
     file: str
     offset: float = Field(default=0, ge=0, le=600)
     gain: float = Field(default=1, ge=0, le=2)
+    bus: Literal["voice", "music", "effects"] = "effects"
+    fade_in: float = Field(default=0, ge=0, le=10)
+    fade_out: float = Field(default=0, ge=0, le=10)
+
+
+class Mix(Model):
+    """Bus levels in dB, voice clean-up, music ducked under the voice, and one WAV stem per bus."""
+    voice_db: float = Field(default=0, ge=-24, le=12)
+    music_db: float = Field(default=0, ge=-24, le=12)
+    effects_db: float = Field(default=0, ge=-24, le=12)
+    clean_voice: bool = False
+    duck: Literal["off", "light", "medium", "strong"] = "off"
+    stems: bool = False
 
 
 class CaptionWord(Model):
@@ -142,6 +155,7 @@ class Zoom(Model):
 
 class Master(Model):
     lufs: float = Field(default=-14, ge=-24, le=-9)
+    true_peak: float = Field(default=-1.5, ge=-6, le=-.5)
 
 
 class Timeline(Model):
@@ -160,11 +174,12 @@ class Timeline(Model):
     grade: auto_editor.Grade | None = None
     zoom: Zoom | None = None
     master: Master | None = None
+    mix: Mix | None = None
 
     @model_serializer(mode="wrap")
     def omit_unused_finishing(self, handler):
         data = handler(self)
-        for key in ("grade", "zoom", "master"):
+        for key in ("grade", "zoom", "master", "mix"):
             if data.get(key) is None:
                 data.pop(key, None)
         return data

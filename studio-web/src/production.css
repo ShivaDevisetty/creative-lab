@@ -46,3 +46,7 @@
 .auto-status-rejected { color: var(--danger); }
 .auto-status-not-interpreted, .auto-status-partly-applied { color: var(--warning); }
 .auto-history { display: grid; gap: 4px; padding-left: 20px; }
+
+.auto-mark { position: relative; max-width: 360px; cursor: crosshair; touch-action: none; user-select: none; }
+.auto-mark img { display: block; width: 100%; border-radius: var(--radius-sm, 6px); }
+.auto-mark-box { position: absolute; border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); pointer-events: none; }

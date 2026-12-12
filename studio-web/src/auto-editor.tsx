@@ -4,7 +4,7 @@ import { Button, Empty, ErrorState, Field, Loading } from './ui';
 import { useProductionAction } from './production-v10';
 import { AssetPicker, FinishingJobs } from './v101-shared';
 import { StyleStudio, type StyleSummary } from './auto-styles';
-import { Broll, ProposalCard, Snapshots, Tracking, type Proposal } from './auto-assist';
+import { Broll, Graphics, ProposalCard, Snapshots, Tracking, type Proposal } from './auto-assist';
 
 type Range = { start: number; end: number; reason: string };
 type Captions = { mode: 'word' | 'phrase' | 'off'; max_words: number; font: string; size: number; color: string; highlight: string; outline: string; position: 'upper' | 'middle' | 'lower'; margin: number; uppercase: boolean };
@@ -14,14 +14,16 @@ type Settings = {
   framing: 'fill' | 'fit'; rotate: 0 | 90 | 180 | 270; captions: Captions;
 };
 type Motion = { emphasis: number[]; zoom: boolean; zoom_scale: number; anchor_x: number; anchor_y: number; min_gap: number; cards: boolean; heading: string; heading_seconds: number; sfx: boolean; master: boolean; anchor: 'auto' | 'manual';
-  reframe: 'follow' | 'centre' | 'manual'; frame_x: number; frame_y: number; subject_x: number | null; subject_y: number | null };
+  reframe: 'follow' | 'centre' | 'manual'; frame_x: number; frame_y: number; subject_x: number | null; subject_y: number | null;
+  graphics?: { component: Record<string, unknown> & { kind: string }; first: number; seconds: number; box?: number[] | null }[];
+  music: string; music_db: number; duck: 'off' | 'light' | 'medium' | 'strong'; clean_voice: boolean; effects_db: number; lufs: number; true_peak: number; stems: boolean };
 type MotionEvent = { start?: number; at?: number; reason: string };
 export type Camera = { mode: 'follow' | 'centre' | 'manual'; point?: [number, number]; presenter?: { sightings: number; samples: number; share: number; median: [number, number] | null } | null;
   tracks?: number; camera_cuts?: number; bridged?: number; multiple_faces?: number; keyframes?: number; detection_jitter?: number; camera_jitter?: number; chosen_by?: string };
-type MotionPlan = { zooms: MotionEvent[]; cards: MotionEvent[]; sounds: (MotionEvent & { kind: string })[]; broll: MotionEvent[]; heading: (MotionEvent & { unsupported_words: string[] }) | null; files: { name: string }[]; missing: { name: string }[]; warnings: string[]; camera?: Camera };
+type MotionPlan = { zooms: MotionEvent[]; cards: MotionEvent[]; sounds: (MotionEvent & { kind: string })[]; broll: MotionEvent[]; graphics?: MotionEvent[]; heading: (MotionEvent & { unsupported_words: string[] }) | null; files: { name: string }[]; missing: { name: string }[]; warnings: string[]; camera?: Camera };
 export type Edit = { version: 1; source: string; analysis: string; requirement: string; settings: Settings; decisions: Record<string, boolean>; protected: Range[]; manual_cuts: Range[]; approved_revision: number | null;
   style: { slug: string; revision: number } | null; grade: { brightness: number; contrast: number; saturation: number } | null; motion: Motion;
-  tracking: string; broll: { file: string; first: number; last: number; reason: string; fit: 'cover' | 'contain' }[]; requests: { at: number; instruction: string; applied: string[] }[] };
+  tracking: string; broll: { file: string; first: number; last: number; reason: string; fit: 'cover' | 'contain' }[]; requests: { at: number; instruction: string; applied: string[]; region?: number[] | null }[] };
 type Stored = { revision: number; edit: Edit };
 type Suggestion = { id: string; kind: string; action: string; start: number; end: number; words: number[]; evidence: Record<string, unknown> };
 type Plan = {
@@ -71,6 +73,7 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
   const action = useProductionAction();
   const jobs = useQueue(store => store.jobs);
   const names = assets.map(asset => asset.name).filter(name => video.test(name));
+  const sounds = assets.map(asset => asset.name).filter(name => /\.(wav|mp3|m4a|aac|flac|ogg)$/i.test(name) && !name.startsWith('sfx-'));
 
   useEffect(() => {  // initialize once; later saves return the authoritative revision directly
     if (stored.data && !edit) { setEdit(stored.data.edit); setRevision(stored.data.revision); }
@@ -291,7 +294,7 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
         {hookNote && <p className="muted">{hookNote}</p>}
         {plan?.plan.motion.heading?.unsupported_words.length ? <p className="muted">Heading words not in the transcript: {plan.plan.motion.heading.unsupported_words.join(', ')}. Check that you can support them.</p> : null}
         <fieldset className="production-files"><legend>Effects on emphasized words</legend>
-          {([['zoom', 'Keyword zooms'], ['cards', 'Animated keyword cards'], ['sfx', 'Sound cues on zooms, cards and heading'], ['master', 'Master loudness to −14 LUFS']] as const).map(([key, label]) =>
+          {([['zoom', 'Keyword zooms'], ['cards', 'Animated keyword cards'], ['sfx', 'Sound cues on zooms, cards and heading'], ['master', 'Master loudness to the target below']] as const).map(([key, label]) =>
             <label key={key} className="check-label"><input type="checkbox" checked={edit.motion[key]} onChange={event => motion({ [key]: event.target.checked } as Partial<Motion>)} />{label}</label>)}
         </fieldset>
         <div className="field-pair">
@@ -300,10 +303,25 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
           <Field label="Subject across (%)"><input type="number" min="0" max="100" value={Math.round(edit.motion.anchor_x * 100)} onChange={event => motion({ anchor_x: Number(event.target.value) / 100 })} /></Field>
           <Field label="Subject down (%)"><input type="number" min="0" max="100" value={Math.round(edit.motion.anchor_y * 100)} onChange={event => motion({ anchor_y: Number(event.target.value) / 100 })} /></Field>
         </div>
+        <fieldset className="production-files"><legend>Sound mix</legend>
+          <div className="field-pair">
+            <AssetPicker label="Music bed (project audio)" names={sounds} value={edit.motion.music} change={music => motion({ music })} />
+            <Field label="Music level (dB)"><input type="number" min="-30" max="6" step="1" value={edit.motion.music_db} onChange={event => motion({ music_db: Number(event.target.value) })} /></Field>
+            <Field label="Lower music under speech"><select value={edit.motion.duck} onChange={event => motion({ duck: event.target.value as Motion['duck'] })}>
+              <option value="off">Off</option><option value="light">Light</option><option value="medium">Medium</option><option value="strong">Strong</option></select></Field>
+            <Field label="Sound cue level (dB)"><input type="number" min="-24" max="12" step="1" value={edit.motion.effects_db} onChange={event => motion({ effects_db: Number(event.target.value) })} /></Field>
+            <Field label="Loudness target (LUFS)"><select value={edit.motion.lufs} onChange={event => motion({ lufs: Number(event.target.value) })}>
+              {[[-14, '−14 (social video)'], [-16, '−16 (podcast, Apple)'], [-23, '−23 (broadcast EBU R128)']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+            <Field label="Peak ceiling (dBTP)"><input type="number" min="-6" max="-0.5" step=".5" value={edit.motion.true_peak} onChange={event => motion({ true_peak: Number(event.target.value) })} /></Field>
+          </div>
+          <label className="check-label"><input type="checkbox" checked={edit.motion.clean_voice} onChange={event => motion({ clean_voice: event.target.checked })} />Clean up the voice (rumble filter, noise reduction, gentle compression)</label>
+          <label className="check-label"><input type="checkbox" checked={edit.motion.stems} onChange={event => motion({ stems: event.target.checked })} />Export voice, music and sound-cue stems as WAV beside the video</label>
+          <p className="muted">The music fades in over 1 s and out over 2 s. Loudness and the peak ceiling apply when “Master loudness” is on.</p>
+        </fieldset>
         <p className="muted">The subject point is the manual framing. Keyword cards appear opposite the captions and skip moments covered by B-roll.</p>
         <Tracking slug={slug} edit={edit} revision={revision} dirty={dirty} action={action} change={change} camera={plan?.plan.motion.camera} />
         {plan && <>
-          <p>{count(plan.plan.motion.zooms.length, 'zoom')} · {count(plan.plan.motion.cards.length, 'card')} · {count(plan.plan.motion.sounds.length, 'sound cue')}
+          <p>{count(plan.plan.motion.zooms.length, 'zoom')} · {count(plan.plan.motion.cards.length, 'card')} · {count(plan.plan.motion.sounds.length, 'sound cue')}{plan.plan.motion.graphics?.length ? ' · ' + count(plan.plan.motion.graphics.length, 'graphic') : ''}
             {plan.plan.motion.heading ? ' · opening heading' : ''}{plan.plan.motion.missing.length ? ` · ${plan.plan.motion.missing.length} to render` : ''}</p>
           {(plan.plan.motion.files.length > 0 || plan.plan.motion.broll.length > 0) && <details><summary>Why each effect is placed</summary><ul>
             {[...plan.plan.motion.zooms, ...plan.plan.motion.cards, ...plan.plan.motion.broll, ...plan.plan.motion.sounds].map((row, index) => <li key={index}>{row.reason}</li>)}</ul></details>}
@@ -314,6 +332,7 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
             notify('Motion graphics queued');
           })}>Render motion graphics</Button></div>}
         </>}
+        <Graphics edit={edit} change={change} words={report.data?.words} reasons={(plan?.plan.motion.graphics ?? []).map(row => row.reason)} />
         <Broll slug={slug} edit={edit} revision={revision} dirty={dirty} action={action} change={change}
           propose={(result, title) => setProposal({ title, proposal: result })} />
       </section>
