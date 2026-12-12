@@ -38,3 +38,16 @@ Story Audit stays local-first: you import a CSV or JSON export that you are auth
 
 Creating these apps, accepting their terms and storing tokens are actions for the account owner, so they are outside this build's approved scope. Without them, no connector can be run or verified. A future connector should be opt-in per platform, keep tokens in the OS credential store and never in the project or Git, request read-only scopes, and write the same local import format that Story Audit already compares.
 
+## Conditionally approved models (§1), reviewed 12 December 2026
+
+The brief approves these on condition that source, revision, checksum, code, weight and transitive licences, commercial use, download size and fit on an RTX 4050 (6 GB) with 16 GB of RAM are verified first. Nothing below was downloaded. Each item is held for the reason given, which is your decision to make.
+
+| Model | Source checked | Code and weights | What blocks approval | Size and fit |
+|---|---|---|---|---|
+| Real-ESRGAN (restoration and upscaling, S06, P30) | `xinntao/Real-ESRGAN` release v0.2.5.0 (24 April 2022); portable `realesrgan-ncnn-vulkan-20220424-windows.zip`, no published digest | BSD-3-Clause for code and released weights | The weights are trained on DF2K and OST (docs/Training.md). DIV2K's terms say: "this dataset is made available for academic research purpose only … the copyright belongs to the original owners." Whether the weights may be used commercially is therefore uncertain: a restricted dependency. | 45 MB; the ncnn Vulkan build needs no PyTorch and runs on the RTX 4050 |
+| Practical-RIFE (frame interpolation, S06, P30) | `hzwer/Practical-RIFE`; weights v4.x linked from Google Drive and Baidu only | MIT; the README says the linked models are "under the same MIT license" | The weight hosting has no pinned revision or published checksum, so it is an unverified model source. The training-data terms (Vimeo-90K) could not be read from their page. The verifiable alternative, `nihui/rife-ncnn-vulkan` release 20221029 (MIT, models up to RIFE 4.6), is a single 431 MB archive of every model. | PyTorch route: about 2.5 GB with CUDA wheels; ncnn route: 431 MB |
+| SadTalker (talking head, P29, E07) | `OpenTalker/SadTalker` at cd4c0465ae0b | README: "updated to Apache 2.0 … removed the non-commercial restriction"; GitHub cannot detect a single licence | It animates a real person's identity, which needs that person's consent. Its GFPGAN and facexlib enhancer weights each need their own licence review. | PyTorch with CUDA (about 2.5 GB) plus checkpoints |
+| MuseTalk (lip sync, P29, E07) | `TMElyralab/MuseTalk` at c7513c27150a | MIT code | Trained on HDTF (YouTube-sourced research footage) and a private dataset. It also needs sd-vae-ft-mse, whisper-tiny and DWPose weights, each with its own licence. It animates a real person's identity, which needs consent. | PyTorch with CUDA plus several GB of weights |
+| Local image generation (P29) | Not chosen | SDXL and SD 1.5 weights use OpenRAIL licences with use restrictions; FLUX.1-schnell is Apache-2.0 | Every candidate is a substantial download (4–23 GB), and FLUX.1 needs quantization to fit in 6 GB. Which model, if any, is your choice. | 4–23 GB |
+
+LivePortrait, LatentSync and Chatterbox stay pending as the brief requires.

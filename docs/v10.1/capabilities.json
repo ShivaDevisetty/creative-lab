@@ -526,6 +526,14 @@
         "tests/test_auto_assist.py"
       ],
       "result": "Six licensed clips, 27 licensed stills under neutral names. Splits: development (navy, NIOSH; 11 expected), validation (AFN, Wikimania; 7), held-out (two new public-domain clips, Angel Tree radio interview and NIOSH Tara, with 7 new stills; 11 expected, labels written before any matcher ran). Thresholds chosen on development and validation only. Previous configuration -> new (inferred talk topics per asset, mutual-best placement): development + validation precision 0.70 (7/10) -> 0.89 (8/9), recall 0.39 -> 0.44; held-out first run precision 0.20 (1/5) -> 0.33 (2/6), recall 0.09 (1/11) -> 0.18 (2/11), 0.27 with the review list. Automatic placements and review-list matches are counted separately. A local reranking judge was tried and removed: on 12 development pairs, qwen3:4b answered 'does not fit' for all 12 and gemma3:4b 'fits' for all 12; graded ratings did not separate them either. The 90% precision / 80% recall target is not met."
+    },
+    "MODELS": {
+      "implementation": [
+        "docs/v10.1/source-review.md",
+        "integrations/v10-registry.json"
+      ],
+      "tests": [],
+      "result": "Licence, source, size and hardware review of the conditionally approved models, 12 December 2026. Nothing downloaded. Real-ESRGAN: BSD-3-Clause, but weights trained on DF2K whose DIV2K terms are academic-research-only. Practical-RIFE: MIT, but weights only on Google Drive/Baidu with no pinned revision or checksum; the ncnn alternative is a 431 MB archive. SadTalker and MuseTalk: identity animation needing consent, plus enhancer, VAE, pose and research-dataset dependencies. Image generation: 4-23 GB downloads."
     }
   },
   "items": [
@@ -1419,10 +1427,11 @@
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
         "OPTIONAL",
-        "PRESENTER"
+        "PRESENTER",
+        "MODELS"
       ],
       "remaining": [
-        "Restoration and interpolation models (Real-ESRGAN, Practical-RIFE) still need review, approval and artifact tests."
+        "Real-ESRGAN and Practical-RIFE were reviewed and held: the Real-ESRGAN weights are trained on DIV2K (academic research only), and the Practical-RIFE weights come from an unpinned Google Drive source (the verifiable ncnn build is 431 MB). Approving either is your decision; artifact tests follow approval."
       ]
     },
     {
@@ -2054,10 +2063,11 @@
       "implemented": "Existing local speech contracts retained.",
       "source": "V10.1 brief crosswalk to original V10 packages",
       "evidence": [
-        "OPTIONAL"
+        "OPTIONAL",
+        "MODELS"
       ],
       "remaining": [
-        "Approved working synthesis and lip-sync models remain open."
+        "SadTalker and MuseTalk were reviewed and held: both animate a real person's identity (consent needed) and pull further weights that need their own licence review; local image generation is a 4-23 GB download awaiting your choice."
       ]
     },
     {
@@ -2066,10 +2076,11 @@
       "implemented": "Chroma-key and real background replacement.",
       "source": "V10.1 brief crosswalk to original V10 packages",
       "evidence": [
-        "KEY"
+        "KEY",
+        "MODELS"
       ],
       "remaining": [
-        "Approved restoration, non-chroma segmentation and interpolation remain open."
+        "Restoration and interpolation are held for your decision (Real-ESRGAN training-data terms; Practical-RIFE source and size). Presenter segmentation is available through PP-HumanSeg (T11)."
       ]
     },
     {
