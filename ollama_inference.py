@@ -23,6 +23,7 @@ import studio
 Task = Literal["recommendations", "planning", "scriptwriting", "brainstorming", "reference", "refinement"]
 DEFAULT_PLANNER = "qwen3:4b"
 DEFAULT_VISION = "gemma3:4b"
+DEFAULT_EMBEDDING = "nomic-embed-text:v1.5"
 MODEL_FILE = Path(__file__).resolve().parent / "integrations" / "ollama-models.json"
 
 
@@ -367,6 +368,75 @@ def chat(model, task, prompt, *, config=None, schema=None, images=(), reviewed=T
                 except ValueError:
                     # The marker allows the next request to release a lingering model after a timeout.
                     pass
+            db.commit()
+
+
+def approval_file(model):
+    """Where setup_manager records a named reviewer's approval of a model that the registry marks approval-required."""
+    folder = runtime("models") / "ollama"
+    return folder / (model.replace(":", "-").replace("/", "-") + ".approval.json")
+
+
+def approved(model, digest):
+    record = production.read(approval_file(model), None)
+    return bool(record and record.get("approved") and record.get("reviewer") and record.get("digest") == digest)
+
+
+def embed(texts, *, model=DEFAULT_EMBEDDING, project=None):
+    """Local text embeddings from the reviewed, approved embedding model. Same safeguards as chat: explicit opt-in,
+    cloud disabled, exact reviewed digest and licence, one Studio model on the device at a time."""
+    if os.getenv("STUDIO_LOCAL_INFERENCE") != "1":
+        raise ValueError("Local inference needs explicit opt-in. Set STUDIO_LOCAL_INFERENCE=1 and restart Studio.")
+    if not texts or len(texts) > 512 or any(not isinstance(t, str) or not 1 <= len(t.strip()) <= 4000 for t in texts):
+        raise ValueError("Embed between 1 and 512 texts of at most 4,000 characters")
+    entry = catalog().get(model)
+    if not entry or "embedding" not in entry["capabilities"]:
+        raise ValueError("Select an embedding model that is reviewed in the model registry")
+    if not offline():
+        raise ValueError("Ollama must report cloud disabled. Set OLLAMA_NO_CLOUD=1 and restart Ollama.")
+    info = next((row for row in annotate(local_providers.installed_models("ollama", local_providers.request("ollama", "/api/tags")))
+                 if row["name"] == model), None)
+    if not info or not info.get("reviewed"):
+        raise ValueError(f"Install {model} with its reviewed digest: setup_manager.py embedding-model --approve-as \"Your Name\"")
+    if not approved(model, info["digest"]):
+        raise ValueError(f"Approve {model} first: setup_manager.py embedding-model --approve-as \"Your Name\"")
+    details = local_providers.request("ollama", "/api/show", {"model": model})
+    license_text = details.get("license")
+    if not isinstance(license_text, str) or hashlib.sha256(license_text.encode("utf-8")).hexdigest() != entry["license_sha256"]:
+        raise ValueError("The installed model license metadata does not match its reviewed build")
+    if details.get("remote_model") or details.get("remote_host") or "embedding" not in details.get("capabilities", []):
+        raise ValueError("The selected model does not provide local embeddings")
+    with device() as db:
+        release_ollama(db, active_models(), keep=model)
+        db.execute("INSERT INTO lease (id,model) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET model=excluded.model", (model,))
+        start, vectors, row = time.monotonic(), [], {}
+        try:
+            for first in range(0, len(texts), 32):
+                batch = texts[first:first + 32]
+                result = local_providers.request("ollama", "/api/embed", {"model": model, "input": batch, "truncate": True,
+                                                                          "keep_alive": 20}, timeout=120)
+                rows = result.get("embeddings")
+                if not isinstance(rows, list) or len(rows) != len(batch) or any(
+                        not isinstance(v, list) or len(v) != entry["dimensions"] or not all(type(x) in (int, float) for x in v) for v in rows):
+                    raise ValueError("Ollama returned malformed embeddings")
+                vectors += rows
+                if not row:
+                    try:
+                        row = active_models().get(model, {})
+                    except ValueError:
+                        row = {}
+            evidence = {"seconds": round(time.monotonic() - start, 3), "texts": len(texts), "dimensions": entry["dimensions"],
+                        "model_vram_bytes": row.get("size_vram"), "model_size_bytes": row.get("size")}
+            record(db, model, "embedding", project, evidence, "complete")
+            return {"provider": "ollama", "model": model, "digest": info["digest"], "vectors": vectors, "metrics": evidence}
+        except ValueError:
+            record(db, model, "embedding", project, {"seconds": round(time.monotonic() - start, 3)}, "failed")
+            raise
+        finally:
+            try:
+                release_ollama(db, {model: {}})
+            except ValueError:
+                pass
             db.commit()
 
 

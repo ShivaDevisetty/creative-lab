@@ -4,14 +4,16 @@ import { Button, ErrorState, Field } from './ui';
 import type { Camera, Edit } from './auto-editor';
 
 type Action = { busy: string; run: (label: string, fn: () => Promise<void>) => Promise<void> };
-type Placement = { file: string; phrase: string; start: number; end?: number; first?: number; last?: number; reason: string };
+type Placement = { file: string; phrase: string; start: number; end?: number; first?: number; last?: number; reason: string;
+  alternatives?: { file: string; confidence: number }[] };
 export type Proposal = { edit: Edit; changes?: string[]; rejected?: string[]; summary?: string; model?: string; output_seconds?: [number, number];
   placements?: Placement[]; review?: Placement[]; source?: string; operations?: string[];
+  embedding?: { model: string; embedded: number; cached: number; seconds: number } | null;
   coverage?: { clause: string; status: 'applied' | 'partly applied' | 'rejected' | 'not interpreted'; steps: { status: string; text: string; by: string }[] }[];
   target?: { sentence: string; start: number; end: number } };
 type History = { revision: number; restored_from: number | null; changes: string[]; request: string | null; approved: boolean }[];
 type Common = { slug: string; edit: Edit; revision: number; dirty: boolean; action: Action; propose: (proposal: Proposal, title: string) => void };
-type LibraryItem = { file: string; kind: string; description: string; label: string; provenance: { final_url: string; rights_label: string; captured_at: string } | null };
+type LibraryItem = { file: string; kind: string; description: string; label: string; tags?: string[]; provenance: { final_url: string; rights_label: string; captured_at: string } | null };
 type Snapshots = { revision: number; frames: { t: number; reason: string; file: string }[] };
 type Track = { summary: { samples: number; with_face: number; face_ratio: number; median: [number, number] | null }; engine: { model: string } };
 const rights = { own: 'My own site or product', permission: 'Written permission from the owner', licensed: 'Licensed to me for this use',
@@ -29,6 +31,10 @@ export function ProposalCard({ title, proposal, apply, dismiss, update }: { titl
   const add = (row: Placement) => update?.({ ...proposal, review: proposal.review?.filter(item => item !== row),
     placements: [...(proposal.placements ?? []), row],
     edit: { ...proposal.edit, broll: [...proposal.edit.broll, { file: row.file, first: row.first ?? 0, last: row.last ?? 0, reason: 'Accepted after review. ' + row.reason, fit: 'cover' }] } });
+  const swap = (row: Placement, file: string) => update?.({ ...proposal,
+    placements: proposal.placements?.map(item => item === row ? { ...row, file, reason: `Chosen by you instead of ${row.file}. ` + row.reason, alternatives: [] } : item),
+    edit: { ...proposal.edit, broll: proposal.edit.broll.map(item => item.first === row.first && item.file === row.file
+      ? { ...item, file, reason: `Chosen by you instead of ${row.file}. ` + item.reason } : item) } });
   return <div className="panel stack compact auto-proposal" role="region" aria-label={title}>
     <h3>{title}</h3>
     {proposal.summary && <p className="muted">{proposal.model && proposal.model !== 'rules' ? proposal.model + ' read this as: ' : ''}{proposal.summary}</p>}
@@ -37,7 +43,10 @@ export function ProposalCard({ title, proposal, apply, dismiss, update }: { titl
     {proposal.coverage && <ol className="auto-coverage">{proposal.coverage.map((row, index) => <li key={index}>
       <span className={'auto-status auto-status-' + row.status.replace(' ', '-')}>{statusLabel[row.status]}</span> “{row.clause}”
       {row.steps.length > 0 && <ul>{row.steps.map((step, k) => <li key={k}>{step.status === 'applied' ? '' : 'Rejected: '}{step.text}{step.by === 'rule' ? ' (read from the wording)' : ''}</li>)}</ul>}</li>)}</ol>}
-    {proposal.placements && <ul>{proposal.placements.map(row => <li key={row.file}><strong>{row.file}</strong> at {row.start.toFixed(2)}s over “{row.phrase}” — {row.reason}</li>)}</ul>}
+    {proposal.source && proposal.placements && <p className="muted">Matched by {proposal.source}{proposal.embedding ? ` (${proposal.embedding.embedded} new embeddings, ${proposal.embedding.cached} from the project cache)` : ''}.</p>}
+    {proposal.placements && <ul>{proposal.placements.map(row => <li key={row.file}><strong>{row.file}</strong> at {row.start.toFixed(2)}s over “{row.phrase}” — {row.reason}
+      {update && !!row.alternatives?.length && <span className="actions">{' '}Alternatives:{row.alternatives.map(alt => <Button key={alt.file} variant="ghost"
+        aria-label={`Use ${alt.file} instead of ${row.file} at ${row.start.toFixed(2)} seconds`} onClick={() => swap(row, alt.file)}>{alt.file} ({alt.confidence.toFixed(2)})</Button>)}</span>}</li>)}</ul>}
     {!!proposal.review?.length && <div className="stack compact"><h4>Uncertain matches, not inserted</h4><ul>{proposal.review.map(row => <li key={row.file + row.start}>
       <strong>{row.file}</strong> at {row.start.toFixed(2)}s over “{row.phrase}” — {row.reason}{' '}
       {update && <Button variant="ghost" aria-label={`Add ${row.file} at ${row.start.toFixed(2)} seconds`} onClick={() => add(row)}>Add</Button>}</li>)}</ul></div>}
@@ -100,13 +109,14 @@ export function Broll({ slug, edit, revision, dirty, action, propose, change }: 
   const url = projectPath(slug) + '/auto-editor';
   const library = useResource<LibraryItem[]>(url + '/broll');
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [tags, setTags] = useState<Record<string, string>>({});
   const [shot, setShot] = useState({ url: '', kind: 'website', device: 'desktop', rights: '', platform_terms: false, note: '' });
   const [job, setJob] = useState('');
   const capture = useJobDone(job, () => { library.refresh(); notify('Screenshot saved with its source record'); });
   const items = (library.data ?? []).filter(item => item.file !== edit.source);  // the list may predate the footage choice
-  const match = (model: boolean) => action.run(model ? 'broll-model' : 'broll-words', async () => {
-    const result = await api<Proposal>(url + '/broll/match', 'POST', { revision, model });
-    propose({ ...result, changes: undefined }, model ? 'B-roll proposed by the local model' : 'B-roll matched by shared words');
+  const match = (method: 'hybrid' | 'keyword') => action.run('broll-' + method, async () => {
+    const result = await api<Proposal>(url + '/broll/match', 'POST', { revision, model: method !== 'keyword', method });
+    propose({ ...result, changes: undefined }, method === 'hybrid' ? 'B-roll matched by meaning' : 'B-roll matched by shared words');
   });
   return <div className="stack compact">
     <h3>B-roll</h3>
@@ -117,10 +127,14 @@ export function Broll({ slug, edit, revision, dirty, action, propose, change }: 
       <span><strong>{item.file}</strong> · {item.kind}{item.provenance ? ` · from ${item.provenance.final_url} (${item.provenance.rights_label}, ${item.provenance.captured_at})` : ''}</span>
       <Field label={'Description of ' + item.file}><input value={notes[item.file] ?? item.description} maxLength={300}
         onChange={event => setNotes({ ...notes, [item.file]: event.target.value })} /></Field>
+      <Field label={'Tags for ' + item.file}><input value={tags[item.file] ?? (item.tags ?? []).join(', ')} maxLength={300} placeholder="ship, navy, harbour"
+        onChange={event => setTags({ ...tags, [item.file]: event.target.value })} /></Field>
       <span className="muted">{item.description ? `Description: ${item.label}` : 'Not described yet'}</span>
       <div className="actions">
-        <Button aria-label={'Save description of ' + item.file} disabled={!notes[item.file]?.trim() || !!action.busy} onClick={() => void action.run('describe', async () => {
-          await api(url + '/broll/describe', 'POST', { file: item.file, description: notes[item.file] });
+        <Button aria-label={'Save description of ' + item.file} disabled={!(notes[item.file] ?? item.description).trim() || (notes[item.file] === undefined && tags[item.file] === undefined) || !!action.busy}
+          onClick={() => void action.run('describe', async () => {
+          await api(url + '/broll/describe', 'POST', { file: item.file, description: notes[item.file] ?? item.description,
+            tags: (tags[item.file] ?? (item.tags ?? []).join(',')).split(',').map(tag => tag.trim()).filter(Boolean).slice(0, 12) });
           library.refresh(); notify('Description saved');
         })}>Save description</Button>
         <Button variant="ghost" aria-label={'Describe with local vision model: ' + item.file} disabled={!!action.busy} busy={action.busy === 'describe-' + item.file} onClick={() => void action.run('describe-' + item.file, async () => {
@@ -129,8 +143,8 @@ export function Broll({ slug, edit, revision, dirty, action, propose, change }: 
         })}>Describe with local vision model</Button>
       </div></li>)}</ul>
     <div className="actions">
-      <Button disabled={dirty || !edit.analysis || !items.length || !!action.busy} busy={action.busy === 'broll-model'} onClick={() => void match(true)}>Match B-roll with local model</Button>
-      <Button variant="ghost" disabled={dirty || !edit.analysis || !items.length || !!action.busy} onClick={() => void match(false)}>Match by shared words</Button>
+      <Button disabled={dirty || !edit.analysis || !items.length || !!action.busy} busy={action.busy === 'broll-hybrid'} onClick={() => void match('hybrid')}>Match B-roll by meaning</Button>
+      <Button variant="ghost" disabled={dirty || !edit.analysis || !items.length || !!action.busy} onClick={() => void match('keyword')}>Match by shared words</Button>
     </div>
     {edit.broll.length > 0 && <ul>{edit.broll.map((row, index) => <li key={row.file + index}>
       <strong>{row.file}</strong> over words {row.first}–{row.last}: {row.reason}{' '}

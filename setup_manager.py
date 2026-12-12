@@ -1,12 +1,14 @@
 """Explicit offline setup, model integrity and advisory GPU reservations."""
 import argparse
 import contextlib
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import time
 import venv
 from pathlib import Path
 import production
@@ -105,6 +107,25 @@ def face_model(reviewer=None):
             "sha256":local_engines.PINS["face-sha256"],"source":local_engines.PINS["face-model"],"bytes":model.stat().st_size}
     if reviewer:Path(str(model)+".approval.json").write_text(json.dumps(record,indent=2),encoding="utf-8")
     return record
+def embedding_model(reviewer=None):
+    """Pull the reviewed nomic-embed-text v1.5 build through local Ollama, verify its digest and licence against the model
+    registry, and record a named reviewer's approval. Apache-2.0, 137M parameters, 274 MB, about 0.6 GB of VRAM."""
+    import local_providers,ollama_inference
+    name=ollama_inference.DEFAULT_EMBEDDING;pin=ollama_inference.catalog()[name]
+    installed=lambda:{m["name"]:m for m in local_providers.installed_models("ollama",local_providers.request("ollama","/api/tags"))}
+    if name not in installed():local_providers.request("ollama","/api/pull",{"model":name,"stream":False},timeout=1800)
+    row=installed().get(name)
+    if not row or row.get("digest")!=pin["digest"]:raise ValueError("The installed model does not match the reviewed digest")
+    details=local_providers.request("ollama","/api/show",{"model":name})
+    if hashlib.sha256(str(details.get("license","")).encode("utf-8")).hexdigest()!=pin["license_sha256"]:raise ValueError("The model licence does not match the reviewed licence")
+    if "embedding" not in details.get("capabilities",[]):raise ValueError("The model does not report embedding support")
+    record={"approved":bool(reviewer),"model":name,"license":pin["license"],"license_url":pin["license_url"],"source":pin["source"],
+            "digest":pin["digest"],"weights_sha256":pin["weights_sha256"],"license_sha256":pin["license_sha256"],"bytes":row.get("size") or row.get("bytes") or pin["bytes"],
+            "reviewer":reviewer or "","approved_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()) if reviewer else ""}
+    if reviewer:
+        path=ollama_inference.approval_file(name);path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_text(json.dumps(record,indent=2),encoding="utf-8")
+    return record
 def main():
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest="cmd",required=True)
     s.add_parser("doctor");s.add_parser("gpus")
@@ -114,6 +135,7 @@ def main():
     s.add_parser("install-yt-dlp");s.add_parser("install-hyperframes");s.add_parser("engines")
     a=s.add_parser("whisper-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the MIT-licensed weights")
     a=s.add_parser("face-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the MIT-licensed YuNet model")
+    a=s.add_parser("embedding-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the Apache-2.0 nomic-embed-text v1.5 model")
     a=p.parse_args()
     try:
         if a.cmd=="doctor":r=engine_manager.doctor()
@@ -123,6 +145,7 @@ def main():
         elif a.cmd in ("install-yt-dlp","install-hyperframes"):r=install_engine(a.cmd.removeprefix("install-"))
         elif a.cmd=="whisper-model":r=whisper_model(a.approve_as)
         elif a.cmd=="face-model":r=face_model(a.approve_as)
+        elif a.cmd=="embedding-model":r=embedding_model(a.approve_as)
         elif a.cmd=="engines":r=local_engines.status()
         else:r=install_wheels(a.project,a.manifest)
         print(json.dumps(r,indent=2));return 0

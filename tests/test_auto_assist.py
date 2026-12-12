@@ -3,6 +3,7 @@ import json
 import shutil
 import subprocess
 import tempfile
+import re
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -401,25 +402,39 @@ class BrollTests(unittest.TestCase):
 
 
 class BrollModelTests(unittest.TestCase):
-    def test_semantic_matches_need_confidence_and_uncertain_matches_are_only_listed(self):
+    @staticmethod
+    def fake_vectors(project, texts, kind):
+        """Stand-in for nomic embeddings: a shared baseline plus one axis per topic, so related texts score near 1."""
+        topics = [{"sales", "dashboard", "revenue", "numbers"}, {"seaside", "waves", "sand", "holiday"}]
+        out = []
+        for text in texts:
+            said = set(re.findall(r"[a-z]+", text.lower()))
+            v = [1.0] + [1.2 * len(said & t) for t in topics]
+            norm = sum(x * x for x in v) ** .5
+            out.append([x / norm for x in v])
+        return out, {"model": "nomic-embed-text:v1.5", "embedded": len(texts), "cached": 0, "seconds": 0}
+
+    def test_hybrid_retrieval_places_clear_matches_and_lists_ambiguous_ones(self):
         analysis = {"words": words("Our sales dashboard shows revenue live. Then we went to the seaside for a holiday. "
-                                   "The weekly numbers keep growing. Other people help.")}
+                                   "Other people help. Thanks for coming along today.")}
         items = [{"file": "dash.png", "kind": "image", "description": "Sales dashboard with revenue charts", "label": "editor", "provenance": None},
-                 {"file": "waves.png", "kind": "image", "description": "Waves on sand at the seaside, other people", "label": "inferred by gemma3:4b",
+                 {"file": "dash-copy.png", "kind": "image", "description": "Sales dashboard with revenue charts", "label": "editor", "provenance": None},
+                 {"file": "waves.png", "kind": "image", "description": "Waves on sand at the seaside", "label": "inferred by gemma3:4b",
                   "provenance": None}]
-        terms = {"dash.png": {"numbers"}, "waves.png": {"holiday", "help"}}
-        with patch.object(auto_broll, "library", return_value=items), \
-                patch.object(auto_broll, "related", side_effect=lambda project, item, spoken: (terms[item["file"]] & set(spoken), "qwen3:4b")):
+        with patch.object(auto_broll, "library", return_value=items), patch.object(auto_broll, "vectors", side_effect=self.fake_vectors):
             broll, report = auto_broll.match("p", ae.Edit(), analysis, {"removed_words": []}, True)
-        self.assertEqual([b.file for b in broll], ["dash.png"])  # placed once, on the phrase it shows best
-        self.assertIn("shared with the description: dashb, reven, sale", broll[0].reason)
-        # one shared word in an inferred description is only listed; "other people" is too generic to count at all
-        self.assertEqual([(r["file"], " ".join(r["phrase"].split()[:3])) for r in report["review"]], [("waves.png", "Then we went")])
-        self.assertIn("related words from qwen3:4b: holid", report["review"][0]["reason"])
-        self.assertEqual(auto_broll.confidence(0, 2, "editor"), 0)  # model links alone never count
-        self.assertGreaterEqual(auto_broll.confidence(1, 0, "editor"), auto_broll.PLACE)
-        self.assertLess(auto_broll.confidence(1, 2, "inferred by gemma3:4b"), auto_broll.PLACE)
-        self.assertGreaterEqual(auto_broll.confidence(2, 0, "inferred by gemma3:4b"), auto_broll.PLACE)
+            loose, _ = auto_broll.match("p", ae.Edit(), analysis, {"removed_words": []}, True, "embedding")
+        self.assertEqual([b.file for b in broll], ["waves.png"])  # a clear match is placed
+        self.assertIn("similarity", broll[0].reason)
+        self.assertIn("ahead of the next asset", broll[0].reason)
+        # two identical candidates are too close to call, so hybrid only lists them; similarity alone would insert one
+        self.assertEqual({r["file"] for r in report["review"]} & {"dash.png", "dash-copy.png"}, {"dash.png", "dash-copy.png"})
+        self.assertIn("dash", " ".join(b.file for b in loose))
+        self.assertEqual(report["method"], "hybrid")
+        self.assertTrue(all(a["confidence"] <= 1 for row in report["placements"] for a in row["alternatives"]))
+        self.assertEqual(auto_broll.document({"file": "IMG_2034.jpg", "description": "A ship", "tags": ["navy"]}), "A ship Tags: navy.")
+        self.assertIn("File: high school.", auto_broll.document({"file": "high-school.jpg", "description": "A building"}))
+
 
 
 class ApiTests(unittest.TestCase):

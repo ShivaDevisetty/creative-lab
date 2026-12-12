@@ -33,6 +33,26 @@
         "writing"
       ],
       "license_sha256": "dd084c7d92a3c1c14cc09ae77153b903fd2024b64a100a0cc8ec9316063d2dbc"
+    },
+    {
+      "name": "nomic-embed-text:v1.5",
+      "digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "license": "Apache-2.0",
+      "license_url": "https://huggingface.co/nomic-ai/nomic-embed-text-v1.5",
+      "capabilities": [
+        "embedding"
+      ],
+      "quantization": "F16",
+      "roles": [
+        "embedding"
+      ],
+      "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "weights_sha256": "970aa74c0a90ef7482477cf803618e776e173c007bf957f635f1015bfcfef0e6",
+      "source": "https://ollama.com/library/nomic-embed-text:v1.5",
+      "parameters": "137M",
+      "dimensions": 768,
+      "bytes": 274302450,
+      "approval": "required"
     }
   ]
 }

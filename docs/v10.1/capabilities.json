@@ -283,6 +283,20 @@
         "studio-web/e2e/auto-editor.spec.ts"
       ],
       "result": "Local acceptance on four licensed real talking-head videos from Wikimedia Commons (three public domain, one CC BY 4.0) with approved YuNet, Qwen 3 4B and Gemma 3 4B: presenter tracking and follow framing (a face in the middle half of a 9:16 crop in 100 of 101 samples, against 3 of 101 centred), 21 requirements (67 checks) and 22 revisions with two held-out sets reported at first run, undo, selective snapshots, B-roll, caption measurement, style reuse and an approved 1080 x 1920 export at -14.1 LUFS matching its preview. No personal footage."
+    },
+    "BROLL": {
+      "implementation": [
+        "auto_broll.py",
+        "ollama_inference.py",
+        "setup_manager.py",
+        "integrations/ollama-models.json",
+        "studio-web/src/auto-assist.tsx"
+      ],
+      "tests": [
+        "tests/acceptance_broll_retrieval.py",
+        "tests/test_auto_assist.py"
+      ],
+      "result": "Hybrid B-roll retrieval with the approved nomic-embed-text v1.5 (Apache-2.0, digest 0a109f42, 336 MB VRAM) on four real transcripts and a 20-image licensed library under neutral file names. Thresholds set on two development clips only. Development: precision 1.0 (5/5), recall 0.45 (5/11). Held-out first run: precision 0.5 (2/4), recall 0.29 (2/7), 0.57 counting matches offered for review. Keyword-only held-out: 1/1, recall 0.14; embedding-only: 2/3, recall 0.29. Cold matching of a 283 s clip 17.1 s, cached 0.11 s."
     }
   },
   "items": [
@@ -2314,14 +2328,15 @@
     {
       "id": "AE08",
       "status": "partial",
-      "implemented": "Described project images, videos and authorized page screenshots are placed on transcript phrases with a 0-1 confidence and evidence: distinctive words shared with the description, plus words local Qwen3 links to the asset. Uncertain matches are listed for review and never inserted. Placements follow the speech through cuts. Screenshots need a rights basis and terms confirmation, load only public https addresses in a fresh browser and keep a provenance record.",
+      "implemented": "Described project images, videos and authorized page screenshots are matched to transcript phrases by hybrid retrieval: local nomic-embed-text v1.5 similarity between each phrase (with its neighbouring phrases as context) and the asset's description, tags and meaningful file name, its lift over the asset's typical similarity in the video, its margin over the next-best asset, and shared distinctive words. Embeddings are cached per project. Each placement shows its confidence, evidence and up to three alternatives you can swap in; uncertain matches are listed for review, never inserted; video assets must outlast the words they cover. Keyword-only matching stays available.",
       "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
       "evidence": [
         "ASSIST",
-        "REAL"
+        "REAL",
+        "BROLL"
       ],
       "remaining": [
-        "Over two real-footage runs, 2 of 3 placements were correct, and 1 of the 5 expected matches was found; the rest, which need meaning (laboratory and research), were missed or only listed for review; Qwen 3 4B links alone were unreliable. Trying a local embedding model needs your model approval."
+        "Measured below target: on the held-out clips, 2 of 4 placements were correct and 2 of 7 expected matches were found (4 of 7 including the review list). Gemma's one-sentence descriptions omit what a speaker would talk about (chocolates without Valentine's Day); an aligned image-text embedding model would need your approval."
       ]
     },
     {

@@ -731,6 +731,7 @@ def register(app, queue, local_project, apply_timeline, submit_timeline):
         model_config = ConfigDict(extra="forbid")
         revision: int = Field(ge=1)
         model: bool = True
+        method: Literal["hybrid", "embedding", "keyword"] | None = None
 
     class Revise(BaseModel):
         model_config = ConfigDict(extra="forbid")
@@ -775,7 +776,7 @@ def register(app, queue, local_project, apply_timeline, submit_timeline):
         import auto_broll
         stored, edit = current(slug, body.revision)
         analysis, result, _ = build(slug, edit)
-        broll, report = auto_broll.match(slug, edit, analysis, result, body.model)
+        broll, report = auto_broll.match(slug, edit, analysis, result, body.model, body.method)
         proposal = edit.model_copy(update={"broll": broll, "approved_revision": None})
         return {"edit": proposal.model_dump(), **report}
 
