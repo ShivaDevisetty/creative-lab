@@ -131,6 +131,10 @@ class Motion(studio_documents.Document):
     lufs: float = Field(default=-14, ge=-24, le=-9)
     true_peak: float = Field(default=-1.5, ge=-6, le=-.5)
     stems: bool = False
+    # Beat sync: cut points move up to 0.3 s inside their pause, and effects start on the nearest music beat up to 0.25 s earlier or 0.1 s later,
+    # only when the music's measured pulse confidence reaches beat_min.
+    beat_sync: bool = False
+    beat_min: float = Field(default=.35, ge=.1, le=1)
 
 
 class Broll(studio_documents.Document):
@@ -556,6 +560,51 @@ def read_analysis(project, name, kind=None):
     return data
 
 
+def music_beat(project, edit):
+    """The music bed's beats when beat sync is on, measured by beats.py (cached per file)."""
+    m = edit.motion
+    if not (m.beat_sync and m.music):
+        return None
+    import beats
+    path = production.local_file(studio.directory(studio.existing(project), "source"), m.music)
+    if not path.is_file():
+        return None
+    beat = beats.track(path)
+    return beat if beat["bpm"] else None
+
+
+def align_cuts(result, words, beat, edit):
+    """Move each cut point inside its pause so the cut lands on a music beat. A kept word is never clipped and no
+    removed word comes back: a keep may only grow into the silence before the next word, or shrink to its last word.
+    Returns the beat report for the plan; result keeps are changed in place."""
+    import beats
+    m, frame = edit.motion, 1 / edit.settings.fps
+    removed = set(result["removed_words"])
+    report = {"bpm": beat["bpm"], "confidence": beat["confidence"], "minimum": m.beat_min, "cuts": len(result["keeps"]) - 1, "aligned": 0}
+    if beat["confidence"] < m.beat_min:
+        report["note"] = f"Music pulse confidence {beat['confidence']:.2f} is below {m.beat_min:.2f}: nothing was moved to the beat"
+        return report
+    keeps, out = result["keeps"], 0.0
+    for k in range(len(keeps) - 1):
+        start, end = keeps[k]
+        out += end - start
+        target = beats.snap(beat, out, beats.CUT_WINDOW, m.beat_min)
+        if target == out:
+            continue
+        last = max((w["end"] for w in words if w["i"] not in removed and start <= w["start"] < end), default=start)
+        nxt = min([keeps[k + 1][0]] + [w["start"] for w in words if w["start"] >= end - 1e-6])
+        lo, hi = max(last + .04, start + MIN_CLIP) - end, nxt - .02 - end
+        delta = round((target - out) / frame) * frame
+        if lo - 1e-6 <= delta <= hi + 1e-6 and delta:
+            keeps[k][1] = round(end + delta, 6)
+            out += delta
+            report["aligned"] += 1
+    result["output_seconds"] = round(sum(b - a for a, b in keeps), 3)
+    report["note"] = (f"Music at {beat['bpm']:g} BPM (pulse confidence {beat['confidence']:.2f}): "
+                      f"{report['aligned']} of {report['cuts']} cuts moved onto the beat inside their pause")
+    return report
+
+
 def build(project, edit):
     analysis = read_analysis(project, edit.analysis)
     if analysis["source"] != edit.source:
@@ -563,6 +612,9 @@ def build(project, edit):
     if production.digest(execution.src(project, edit.source)) != analysis["source_sha256"]:
         raise ValueError("The footage changed after analysis; analyze it again")
     result = plan(analysis["words"], analysis["duration"], analysis["silences"], analysis["suggestions"], edit)
+    beat = music_beat(project, edit)
+    if beat:
+        result["beat"] = align_cuts(result, analysis["words"], beat, edit)
     import auto_motion
     built, result["motion"] = auto_motion.apply(project, edit, analysis, result, timeline(edit, analysis, result))
     return analysis, result, built

@@ -448,6 +448,19 @@
         "tests/test_auto_motion.py"
       ],
       "result": "Timeline overlays and split windows take a slide time; FFmpeg overlay y is driven by a smoothstep expression in t, so preview and export match. A unit render measures the band at the halfway position (60 px of 120) and the B-roll entering from below at 1.5 s and 2.5 s, cut positions at 2 s, and untouched frames outside. On licensed navy footage, a 9:16 split with a chart slid in over 0.4 s and out before 11.1 s, as shown in frames at 9.45 to 10.9 s."
+    },
+    "BEATS": {
+      "implementation": [
+        "beats.py",
+        "auto_editor.py",
+        "auto_motion.py",
+        "studio-web/src/auto-editor.tsx"
+      ],
+      "tests": [
+        "tests/test_beats.py",
+        "tests/eval_beats.py"
+      ],
+      "result": "Pure-Python beat tracker over an FFmpeg decode with pulse confidence. Synthetic beds: 10/10 tempos, mean F 0.994; noise, held chord and speech 0-0.26 confidence (no snap at 0.35). Licensed Kevin MacLeod excerpts (CC BY 4.0, catalogue tempos): development 8/16 exact, 12/16 within an octave; held-out (scored once, frozen) 10/14 exact, 12/14 within an octave, 8/8 snapped tracks within an octave. Beat sync moves cuts up to 0.3 s inside their pause (never clipping or restoring words) and starts effects on the beat (0.25 s early to 0.1 s late). Navy with Delay Rock (112 BPM, 0.67): cuts from 161-201 ms off to 3, 6, 0 and 135 ms; graphic on the beat; no clipped words; aligned cuts confirmed at 10.167 s and 17.7 s in the render."
     }
   },
   "items": [
@@ -1390,16 +1403,17 @@
     },
     {
       "id": "S10",
-      "status": "partial",
-      "implemented": "Beat detection, measured audio paths, pause reports and sidechain ducking of music under the voice (9.4 dB measured at medium).",
+      "status": "verified",
+      "implemented": "Measured beat tracking with pulse confidence, confidence-gated beat snapping of cuts (inside their pauses) and effects, measured audio paths, pause reports and sidechain ducking of music under the voice (9.4 dB measured at medium).",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
         "EDIT",
         "LEVEL",
-        "MIX"
+        "MIX",
+        "BEATS"
       ],
       "remaining": [
-        "Confidence-based beat snapping and automatic beat-aligned cuts remain open."
+        "Gentle or rubato music often falls below the confidence minimum and is left unsnapped; metrical-octave and 3:2 tempo errors remain on some real tracks (12 of 14 held-out within an octave)."
       ]
     },
     {
@@ -1841,17 +1855,16 @@
     },
     {
       "id": "P19",
-      "status": "partial",
-      "implemented": "Measured audio and pause report, existing waveform editing and word-safe automatic trimming.",
+      "status": "verified",
+      "implemented": "Measured audio and pause report, existing waveform editing, word-safe automatic trimming and beat automation: cuts and effects placed on confident music beats.",
       "source": "V10.1 brief crosswalk to original V10 packages",
       "evidence": [
         "EDIT",
         "LEVEL",
-        "AUTO"
+        "AUTO",
+        "BEATS"
       ],
-      "remaining": [
-        "Beat automation remains open."
-      ]
+      "remaining": []
     },
     {
       "id": "P20",
@@ -1882,14 +1895,15 @@
     },
     {
       "id": "P22",
-      "status": "partial",
-      "implemented": "Existing beat measurement utilities retained.",
+      "status": "verified",
+      "implemented": "Timeline beat measurement with tempo, per-beat strength and overall confidence, and beat alignment of cuts and effects gated by that confidence, scored on synthetic and held-out licensed music.",
       "source": "V10.1 brief crosswalk to original V10 packages",
       "evidence": [
-        "EDIT"
+        "EDIT",
+        "BEATS"
       ],
       "remaining": [
-        "Actual timeline beat confidence and alignment are open."
+        "Tempo is wrong by a metrical octave or 3:2 on 2 of 14 held-out tracks."
       ]
     },
     {

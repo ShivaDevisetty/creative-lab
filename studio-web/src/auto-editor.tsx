@@ -16,7 +16,7 @@ type Settings = {
 type Motion = { emphasis: number[]; zoom: boolean; zoom_scale: number; anchor_x: number; anchor_y: number; min_gap: number; cards: boolean; heading: string; heading_seconds: number; sfx: boolean; master: boolean; anchor: 'auto' | 'manual';
   reframe: 'follow' | 'centre' | 'manual'; frame_x: number; frame_y: number; subject_x: number | null; subject_y: number | null;
   graphics?: { component: Record<string, unknown> & { kind: string }; first: number; seconds: number; box?: number[] | null; behind?: boolean }[];
-  music: string; music_db: number; duck: 'off' | 'light' | 'medium' | 'strong'; clean_voice: boolean; effects_db: number; lufs: number; true_peak: number; stems: boolean };
+  music: string; music_db: number; duck: 'off' | 'light' | 'medium' | 'strong'; clean_voice: boolean; effects_db: number; lufs: number; true_peak: number; stems: boolean; beat_sync: boolean; beat_min: number };
 type MotionEvent = { start?: number; at?: number; reason: string };
 export type Camera = { mode: 'follow' | 'centre' | 'manual'; point?: [number, number]; presenter?: { sightings: number; samples: number; share: number; median: [number, number] | null } | null;
   tracks?: number; camera_cuts?: number; bridged?: number; multiple_faces?: number; keyframes?: number; detection_jitter?: number; camera_jitter?: number; chosen_by?: string };
@@ -27,7 +27,8 @@ export type Edit = { version: 1; source: string; analysis: string; requirement: 
 type Stored = { revision: number; edit: Edit };
 type Suggestion = { id: string; kind: string; action: string; start: number; end: number; words: number[]; evidence: Record<string, unknown> };
 type Plan = {
-  plan: { keeps: [number, number][]; removed_words: number[]; clipped_words: string[]; source_seconds: number; output_seconds: number; motion: MotionPlan };
+  plan: { keeps: [number, number][]; removed_words: number[]; clipped_words: string[]; source_seconds: number; output_seconds: number; motion: MotionPlan;
+    beat?: { bpm: number; confidence: number; minimum: number; cuts: number; aligned: number; effects?: number; note: string } };
   suggestions: Suggestion[]; orientation: { display: [number, number]; orientation: string; rotation_metadata: number; autorotated: boolean };
   engine: { device: string; language: string; language_probability: number; model: string; timing: { transcribe_seconds: number } };
 };
@@ -316,6 +317,9 @@ export function AutoEditor({ slug, assets }: { slug: string; assets: Media[] }) 
           </div>
           <label className="check-label"><input type="checkbox" checked={edit.motion.clean_voice} onChange={event => motion({ clean_voice: event.target.checked })} />Clean up the voice (rumble filter, noise reduction, gentle compression)</label>
           <label className="check-label"><input type="checkbox" checked={edit.motion.stems} onChange={event => motion({ stems: event.target.checked })} />Export voice, music and sound-cue stems as WAV beside the video</label>
+          <label className="check-label"><input type="checkbox" checked={edit.motion.beat_sync} disabled={!edit.motion.music} onChange={event => motion({ beat_sync: event.target.checked })} />Put cuts and effects on the music beat</label>
+          {edit.motion.beat_sync && <Field label="Minimum beat confidence (0.35 measured safe)"><input type="number" min="0.1" max="1" step="0.05" value={edit.motion.beat_min} onChange={event => motion({ beat_min: Number(event.target.value) })} /></Field>}
+          {plan?.plan.beat && <p className="muted">{plan.plan.beat.note}{plan.plan.beat.effects !== undefined ? `; ${plan.plan.beat.effects} effects moved onto the beat` : ''}.</p>}
           <p className="muted">The music fades in over 1 s and out over 2 s. Loudness and the peak ceiling apply when “Master loudness” is on.</p>
         </fieldset>
         <p className="muted">The subject point is the manual framing. Keyword cards appear opposite the captions and skip moments covered by B-roll.</p>

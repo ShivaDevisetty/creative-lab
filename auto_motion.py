@@ -357,6 +357,26 @@ def layout(edit, plan):
     return unique, overlays, tracks, zoom
 
 
+def on_beat(plan, beat, minimum):
+    """Start zooms, cards, B-roll, graphics and their sound cues on the nearest music beat, up to 0.25 s early or 0.1 s late."""
+    import beats
+    total, moved = plan["total"], 0
+    for key in ("zooms", "cards", "broll", "graphics"):
+        for row in plan[key]:
+            target = beats.snap(beat, row["start"], minimum=minimum)
+            shift = round(max(-row["start"], min(target - row["start"], total - row.get("end", row["start"] + row.get("seconds", 0)))), 3)
+            if shift:
+                row["start"] = round(row["start"] + shift, 3)
+                if "end" in row:
+                    row["end"] = round(row["end"] + shift, 3)
+                if "reason" in row:
+                    row["reason"] += f"; on the beat ({shift:+.2f} s)"
+                moved += 1
+    for row in plan["sounds"]:
+        row["at"] = round(beats.snap(beat, row["at"], minimum=minimum), 3)
+    return moved
+
+
 def apply(project, edit, analysis, result, built):
     """Add the motion layers whose files exist; report the rest as missing."""
     tracking = None
@@ -372,6 +392,8 @@ def apply(project, edit, analysis, result, built):
     path, plan_camera = framing(edit, tracking)
     plan = events(edit, analysis, result, tracking, path, matte)
     plan["camera"] = plan_camera
+    if result.get("beat") and result["beat"]["confidence"] >= edit.motion.beat_min:
+        result["beat"]["effects"] = on_beat(plan, auto_editor.music_beat(project, edit), edit.motion.beat_min)
     if path and edit.settings.framing == "fill":
         display = tracking["display"] if tracking else analysis["orientation"]["display"]
         built = built | {"clips": [clip | {"follow": auto_vision.crop_path(path, display, edit.settings, clip["start"], clip["duration"])}

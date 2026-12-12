@@ -4,7 +4,7 @@ V10.1 Preview 1 starts from GitHub `main` at `8e9e84b`, the verified V10.0 Previ
 
 | Verified | Partial | Blocked | Unimplemented | Total |
 | ---: | ---: | ---: | ---: | ---: |
-| 33 | 126 | 7 | 4 | 170 |
+| 36 | 123 | 7 | 4 | 170 |
 
 The [machine-readable ledger](capabilities.json) gives every numbered item an implementation scope, evidence references and remaining acceptance work. Blocked items also name the required engine, weight or approval. See [verification](verification.md) and the [source review](source-review.md).
 
@@ -114,7 +114,7 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | S07 | not implemented | Existing local renders and real alpha composites are available. | Secure authored HTML timeline rendering and fine-grained frame comparison are open. |
 | S08 | partial | H.264/AAC, transparent intermediates, three canvases, actual stream/frame validation and an approved 1080 × 1920 Auto Video Editor export. | Audio-only lossless stream copy and the full custom delivery matrix are open. |
 | S09 | partial | Project drafts, revision lineage, queue artifacts, document bundles and per-bus stems with hashes beside each export. | Voice/hold maps and redistribution checks per export remain open. |
-| S10 | partial | Beat detection, measured audio paths, pause reports and sidechain ducking of music under the voice (9.4 dB measured at medium). | Confidence-based beat snapping and automatic beat-aligned cuts remain open. |
+| S10 | verified | Measured beat tracking with pulse confidence, confidence-gated beat snapping of cuts (inside their pauses) and effects, measured audio paths, pause reports and sidechain ducking of music under the voice (9.4 dB measured at medium). | Gentle or rubato music often falls below the confidence minimum and is left unsnapped; metrical-octave and 3:2 tempo errors remain on some real tracks (12 of 14 held-out within an octave). |
 
 ## Story Audit
 
@@ -183,10 +183,10 @@ New IDs from the [consolidated plan](auto-editor-plan.md). See the [Auto Video E
 | P16 | not implemented | Motion source review only for the selected candidate. | Motlab installation, verified sandbox and authored rendering are open. |
 | P17 | partial | Existing graphic/SVG editor and raster outputs. | Full professional vector/canvas editing and interchange remain open. |
 | P18 | partial | Existing editor and FFmpeg timeline retained. | Track overlap, crossfades and interchange are open. |
-| P19 | partial | Measured audio and pause report, existing waveform editing and word-safe automatic trimming. | Beat automation remains open. |
+| P19 | verified | Measured audio and pause report, existing waveform editing, word-safe automatic trimming and beat automation: cuts and effects placed on confident music beats. | — |
 | P20 | partial | Word-by-word ASS captions with a highlighted spoken word, remapped after trimming and editable in Video Editor; final re-transcription matched 100% of 53 checked boundaries within 150 ms. | Human-recorded footage acceptance and kinetic caption presets remain open. |
 | P21 | partial | Waveform editor, real loudness reports, voice/music/effects buses, ducking, mastering targets and stems. | Editing individual cues on a timeline is open. |
-| P22 | partial | Existing beat measurement utilities retained. | Actual timeline beat confidence and alignment are open. |
+| P22 | verified | Timeline beat measurement with tempo, per-beat strength and overall confidence, and beat alignment of cuts and effects gated by that confidence, scored on synthetic and held-out licensed music. | Tempo is wrong by a metrical octave or 3:2 on 2 of 14 held-out tracks. |
 | P23 | partial | Existing procedural motion renders and new plate tests. | Safe authored scene/keyframe runtime is open. |
 | P24 | partial | Editable film plans, character/reference handoff and actual assembly. | Character rig, active generation and verified speech remain open. |
 | P25 | partial | Existing advertisement engine selection and shapes/brand elements retained. | Complete configurable ad demo and production acceptance are open. |
