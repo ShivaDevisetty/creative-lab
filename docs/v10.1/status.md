@@ -4,7 +4,7 @@ V10.1 Preview 1 starts from GitHub `main` at `8e9e84b`, the verified V10.0 Previ
 
 | Verified | Partial | Blocked | Unimplemented | Total |
 | ---: | ---: | ---: | ---: | ---: |
-| 38 | 122 | 9 | 1 | 170 |
+| 39 | 122 | 9 | 0 | 170 |
 
 The [machine-readable ledger](capabilities.json) gives every numbered item an implementation scope, evidence references and remaining acceptance work. Blocked items also name the required engine, weight or approval. See [verification](verification.md) and the [source review](source-review.md).
 
@@ -42,7 +42,7 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | F12 | partial | Shot-specific opening/closing reference roles, poses and review. | Automatic per-shot frame generation, extraction and cross-shot picture checks are open. |
 | F13 | partial | Timestamped master package with ordered references, story, camera, sound, prop state and constraints. | Visual source adaptation and engine-specific compatibility remain manual. |
 | F14 | blocked | Approved imported moving footage assembles in the existing worker. | Requires a reference-capable local video engine, weight/license approval and real motion inference. |
-| F15 | not implemented | No new rig or character animation editor. | Editable geometry, drawing interpolation, cycles, contacts and secondary motion remain open. |
+| F15 | verified | 2D rig editor: editable polygon and ellipse geometry on a joint hierarchy, eased keyframes with holds, drawing interpolation between redrawn outlines, cycles, planted contacts that move the character, spring follow-through, live preview of the computed frames, saved rig documents and HyperFrames renders (WebM with alpha or MP4) with measured contact slip. | No inverse kinematics or image parts; geometry is edited numerically (click to select, no drag handles). |
 | F16 | partial | Twelve prompt, movement and framing presets with real plate output. | Separate layers, parallax, configurable paths and true viewpoint changes are open. |
 | F17 | partial | Native audio, silent export or authorized music mix. | Editable stems and event-derived cue timing are open. |
 | F18 | partial | Frame totals, props, cut warnings, picture playback and separate approval. | Visual, performance, weight, landing and identity checks remain manual. |

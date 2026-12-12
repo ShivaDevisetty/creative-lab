@@ -490,6 +490,19 @@
       ],
       "tests": [],
       "result": "Motlab @motlab/cli 1.0.0 (bb640f5) reviewed: MIT OR Apache-2.0, Node 24+, Chromium, FFmpeg, MP4 and ProRes 4444 alpha; not adopted because scenes are agent-written JavaScript and HyperFrames already meets the verified authored-motion requirement. Signed-in analytics reviewed for YouTube Analytics, Instagram insights and TikTok Display API: each needs an owner-created app, OAuth consent and platform review, outside the approved scope; local authorized import remains the default."
+    },
+    "RIG": {
+      "implementation": [
+        "rig.py",
+        "studio_v101.py",
+        "studio_jobs.py",
+        "studio-web/src/rig.tsx"
+      ],
+      "tests": [
+        "tests/test_rig.py",
+        "studio-web/e2e/rig.spec.ts"
+      ],
+      "result": "2D rig documents (parts on joints with polygon or ellipse geometry, eased keys, outline morphs, cycles, contacts, springs) evaluated deterministically per frame and rendered with HyperFrames. Starter walking figure: 91 frames, 584 px travel, heel slip <= 0.009 px across 6 plants; edited in the browser to a longer stride (719 px, slip 0.01 px), saved, rendered to WebM in 18 s; browser test passes with no axe violations."
     }
   },
   "items": [
@@ -797,14 +810,15 @@
     },
     {
       "id": "F15",
-      "status": "not implemented",
-      "implemented": "No new rig or character animation editor.",
+      "status": "verified",
+      "implemented": "2D rig editor: editable polygon and ellipse geometry on a joint hierarchy, eased keyframes with holds, drawing interpolation between redrawn outlines, cycles, planted contacts that move the character, spring follow-through, live preview of the computed frames, saved rig documents and HyperFrames renders (WebM with alpha or MP4) with measured contact slip.",
       "source": "V10.1 brief and 2D animation sources",
       "evidence": [
-        "FILM"
+        "FILM",
+        "RIG"
       ],
       "remaining": [
-        "Editable geometry, drawing interpolation, cycles, contacts and secondary motion remain open."
+        "No inverse kinematics or image parts; geometry is edited numerically (click to select, no drag handles)."
       ]
     },
     {

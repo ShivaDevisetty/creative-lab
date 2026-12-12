@@ -1,12 +1,14 @@
 """Project-scoped routes for film preparation, finishing and story audits."""
 from pathlib import Path
 import uuid
+from typing import Literal
 
 from fastapi import HTTPException
 from pydantic import Field
 
 import execution
 import presenter
+import rig
 import production
 import studio_documents
 import studio_film as film
@@ -196,6 +198,65 @@ def register(app, queue, local_project):
     @app.post("/api/projects/{slug}/finishing-v101/crops", status_code=201)
     def crops(slug: str, body: presenter.CropRequest):
         return presenter_job(slug, "crops-v101", ".mp4", body)
+
+    class RigRender(studio_documents.Document):
+        name: str = Field(pattern=rig.ID)
+        format: Literal["webm", "mp4"] = "webm"
+
+    def rig_path(slug, name):
+        return studio_jobs.file_path(slug, "source", rig.save_name(name))
+
+    @app.get("/api/rig-v101/starter")
+    def rig_starter():
+        return rig.walker().model_dump()
+
+    @app.get("/api/projects/{slug}/rig-v101")
+    def rigs(slug: str):
+        local_project(slug)
+        folder = studio_jobs.file_path(slug, "source", "x").parent
+        return {"rigs": sorted(p.name[:-len(".rig.json")] for p in folder.glob("*.rig.json"))}
+
+    @app.get("/api/projects/{slug}/rig-v101/{name}")
+    def get_rig(slug: str, name: str):
+        local_project(slug)
+        path = rig_path(slug, name)
+        if not path.is_file():
+            raise HTTPException(404, "No rig with that name")
+        return rig.Rig.model_validate_json(path.read_text(encoding="utf-8")).model_dump()
+
+    @app.put("/api/projects/{slug}/rig-v101/{name}")
+    def save_rig(slug: str, name: str, body: rig.Rig):
+        local_project(slug)
+        if body.name != name:
+            raise ValueError("The rig's name must match its file name")
+        rig_path(slug, name).write_text(body.model_dump_json(indent=1), encoding="utf-8")
+        return {"saved": rig.save_name(name), **rig.report(body, rig.evaluate(body))}
+
+    @app.post("/api/projects/{slug}/rig-v101/evaluate")
+    def evaluate_rig(slug: str, body: rig.Rig):
+        local_project(slug)
+        motion = rig.evaluate(body)
+        return motion | {"report": rig.report(body, motion)}
+
+    @app.post("/api/projects/{slug}/rig-v101/render", status_code=201)
+    def render_rig(slug: str, body: RigRender):
+        local_project(slug)
+        path = rig_path(slug, body.name)
+        if not path.is_file():
+            raise HTTPException(404, "Save the rig before rendering it")
+        data = rig.Rig.model_validate_json(path.read_text(encoding="utf-8")).model_dump()
+        spec = {"operation": "rig-v101", "output": f"rig-v101-{body.name}-{uuid.uuid4().hex[:8]}.{body.format}", "params": {"rig": data}}
+        return queue().submit(slug, spec)
+
+    @app.get("/api/projects/{slug}/rig-v101-report/{output}")
+    def rig_report(slug: str, output: str):
+        local_project(slug)
+        if not output.startswith("rig-v101-") or Path(output).suffix not in {".webm", ".mp4"}:
+            raise HTTPException(404, "No rig report with that name")
+        path = studio_jobs.file_path(slug, "exports", output + ".json")
+        if not path.is_file():
+            raise HTTPException(404, "No rig report with that name")
+        return production.read(path, {})
 
     @app.get("/api/presenter/status")
     def presenter_status():

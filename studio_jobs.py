@@ -45,12 +45,13 @@ SUFFIXES = {**production.EXT, "timeline": {".mp4"}, "motion": {".mp4"}, "master"
             "project-bundle": {".zip"}, "local-image": {".png"}, "speech": {".wav"}, "transcribe": {".srt", ".vtt"},
             "auto-analyze": {".json"}, "acquire-reference": {".mp4"}, "style-measure": {".json"}, "auto-motion": {".json"},
             "auto-track": {".json"}, "auto-snapshots": {".json"}, "capture-screenshot": {".json"},
-            "narration": {".wav"}, "narration-takes": {".json"}, "matte-v101": {".webm"}, "behind-v101": {".mp4"}, "crops-v101": {".mp4"}, "auto-matte": {".json"}}
+            "narration": {".wav"}, "narration-takes": {".json"}, "matte-v101": {".webm"}, "behind-v101": {".mp4"}, "crops-v101": {".mp4"}, "auto-matte": {".json"},
+            "rig-v101": {".webm", ".mp4"}}
 TOOLS.update({name: ("ffmpeg", "ffprobe") for name in ("range-preview", "reference-analysis", "audio-trim", "local-image")})
 TOOLS.update({"speech": ("piper", "ffprobe"), "transcribe": ("whisper-cli", "ffmpeg"), "auto-analyze": ("ffmpeg", "ffprobe"), "acquire-reference": ("ffmpeg", "ffprobe"), "style-measure": ("ffmpeg", "ffprobe"), "auto-motion": ("ffmpeg", "ffprobe"),
               "auto-track": ("ffmpeg", "ffprobe"), "auto-snapshots": ("ffmpeg", "ffprobe"), "capture-screenshot": ("ffmpeg", "ffprobe"),
               "narration": ("ffmpeg", "ffprobe"), "narration-takes": ("ffmpeg", "ffprobe"),
-              **{name: ("ffmpeg", "ffprobe") for name in ("matte-v101", "behind-v101", "crops-v101", "auto-matte")}})
+              **{name: ("ffmpeg", "ffprobe") for name in ("matte-v101", "behind-v101", "crops-v101", "auto-matte", "rig-v101")}})
 MODEL_ENV = {"speech": "STUDIO_PIPER_MODEL", "transcribe": "STUDIO_WHISPER_MODEL"}
 
 
@@ -125,6 +126,10 @@ def run_render(project, spec, stage):
         studio_production_media.verify_snapshot(project, params["sources"])
         config = inference.Settings.model_validate(params["ollama"]) if params.get("ollama") else None
         studio_production_media.analyze_references(project, params["names"], out, progress, vision=params.get("vision"), config=config)
+    elif operation == "rig-v101":
+        import rig
+        report = rig.run_job(project, params, out, progress)
+        out.with_name(Path(spec["output"]).name + ".json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     elif operation in {"matte-v101", "behind-v101", "crops-v101", "auto-matte"}:
         import presenter
         if operation != "auto-matte":
