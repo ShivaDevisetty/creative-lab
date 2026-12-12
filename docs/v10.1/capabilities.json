@@ -503,6 +503,19 @@
         "studio-web/e2e/rig.spec.ts"
       ],
       "result": "2D rig documents (parts on joints with polygon or ellipse geometry, eased keys, outline morphs, cycles, contacts, springs) evaluated deterministically per frame and rendered with HyperFrames. Starter walking figure: 91 frames, 584 px travel, heel slip <= 0.009 px across 6 plants; edited in the browser to a longer stride (719 px, slip 0.01 px), saved, rendered to WebM in 18 s; browser test passes with no axe violations."
+    },
+    "FREEFORM": {
+      "implementation": [
+        "auto_ai.py",
+        "studio-web/src/auto-assist.tsx"
+      ],
+      "tests": [
+        "tests/test_auto_assist.py",
+        "tests/eval_revisions.py",
+        "tests/revision_cases.json",
+        "studio-web/e2e/auto-editor.spec.ts"
+      ],
+      "result": "83 free-form revision requests on four licensed clips, scored as correct execution, safe refusal, incorrect execution, unsupported or ambiguous. Baseline before the change: development 17 of 30, held-out 16 of 31 with 2 harmful edits. Held-out set 1, first run after tuning on development only: 29 of 31 (18 of 20 executable correct, 6 of 6 unsupported, 5 of 5 ambiguous; 1 over-broad emphasis, 1 safe refusal). Held-out set 2, written after that and run once: 18 of 20 (12 of 13 executable correct, 3 of 4 unsupported, 3 of 3 ambiguous; 1 caption move for a caption-size request, 1 question for an executable request). After fixing what they exposed, all 83 pass. Qwen3 4B was not the limit: every miss was a wording rule or lexicon gap, so no larger model was evaluated. 10.9 s at most per request."
     }
   },
   "items": [
@@ -2484,10 +2497,11 @@
         "AUTO",
         "ASSIST",
         "REAL",
-        "REVISE"
+        "REVISE",
+        "FREEFORM"
       ],
       "remaining": [
-        "Free wording still depends on a 4B model: held-out free-form revisions were 3 of 8 correct with 5 safe refusals; validation reports them, but you review each proposal."
+        "Requirement wording still depends on the 4B model; the same requirement can be applied fully or partly on different runs. Each clause's status is shown before you apply it."
       ]
     },
     {
@@ -2586,17 +2600,18 @@
     },
     {
       "id": "AE10",
-      "status": "partial",
-      "implemented": "Keyframe snapshots of the whole edit or around a moment; region marks on a snapshot (graphics, B-roll and captions) verified on real footage; revisions by edit time, original time or quoted words that never change another sentence; free wording split into parts resolved by code, then one checked model intent; history, undo, redo, rollback and per-sentence comparison. 22 of 22 real-footage revisions pass after the redesign.",
+      "status": "verified",
+      "implemented": "Keyframe snapshots of the whole edit or around a moment; region marks on a snapshot (graphics, B-roll and captions) verified on real footage; revisions by edit time, original time or quoted words that never change another sentence; free wording split into parts, read by phrase-aware rules (whole sentence when no words are named, stutters, edge fillers, phrases, headings), then one checked model intent; unsupported requests (music, speed, styling, transitions, translation, voice, framing, reordering) are named and vague ones get a question listing the supported operations, with nothing changed; history, undo, redo, rollback and per-sentence comparison. Free-form held-out sets passed 29 of 31 and 18 of 20 on first run, five-outcome scoring.",
       "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
       "evidence": [
         "ASSIST",
         "REAL",
         "REVISE",
-        "REGION"
+        "REGION",
+        "FREEFORM"
       ],
       "remaining": [
-        "Free-form held-out wording: 3 of 8 correct and 5 refused (unknown verbs)."
+        "2 of 51 held-out requests changed the wrong thing on first run (both fixed); every proposal still needs your review before you apply it."
       ]
     },
     {

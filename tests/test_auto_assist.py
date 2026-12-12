@@ -403,6 +403,33 @@ class ModelDecisionTests(unittest.TestCase):
         self.assertEqual(ops(auto_ai.Intent(action="cut", words="And so and then we start."), "trim the so")[0][0], "unsupported")
         self.assertEqual(auto_ai.asks("Don't let this line get cut"), {"restore"})
         self.assertIn("cut", auto_ai.asks("This line isn't needed"))
+
+    def test_free_wording_is_read_as_one_action_a_question_or_unsupported(self):
+        row = auto_ai.sentence_rows(words("Yeah so we and and ship tours. Next one."))[0]
+        rule = lambda text: [(o.action, o.first, o.last, o.value) for o in auto_ai.revision_rules(text, row)]
+        self.assertEqual(auto_ai.asks("Scrap this, we don't need it"), {"cut"})
+        self.assertEqual(auto_ai.asks("Hold on to this, don't trim it"), {"restore"})
+        self.assertEqual(auto_ai.asks("Undo the cut here"), {"restore"})
+        self.assertEqual(auto_ai.asks("Spotlight the ship tours"), {"emphasize"})
+        self.assertEqual(rule("Scrap this, we don't need it"), [("cut", 0, 6, "")])  # no words named: the whole sentence
+        self.assertEqual(rule("Make sure this stays in"), [("restore", 0, 6, "")])
+        self.assertEqual(rule("Get rid of the doubled and"), [("cut", 4, 4, "")])  # the second of “and and”
+        self.assertEqual(rule("Trim the yeah so at the beginning"), [("cut", 0, 1, "")])
+        self.assertEqual(rule("Spotlight ship tours"), [("emphasize", 5, 6, "")])  # the phrase, once
+        self.assertEqual(rule("Use this as the title"), [("heading", 0, 0, "Yeah so we and and ship tours")])
+        self.assertEqual(rule("Get rid of the ship tours"), [])  # words named: the model finds them
+        self.assertEqual(auto_ai.unanswerable("Add background music", row)[0], "unsupported")
+        self.assertEqual(auto_ai.unanswerable("Make the text bigger", row)[0], "unsupported")  # captions, but no place
+        self.assertEqual(auto_ai.unanswerable("Make it better", row)[0], "clarify")
+        self.assertEqual(auto_ai.unanswerable("Could be tighter maybe?", row)[0], "clarify")  # shorter, but which words?
+        self.assertIsNone(auto_ai.unanswerable("Trim the yeah", row))
+        result = ae.plan(self.analysis["words"], 10, [], [], self.edit)
+        with patch.object(auto_ai, "ask", side_effect=AssertionError("the model is not asked")):
+            vague = auto_ai.revise("p", self.edit, self.analysis, result, 1.5, "Do something with this")
+            music = auto_ai.revise("p", self.edit, self.analysis, result, 1.5, "Slow this part down")
+        self.assertEqual((vague["changes"], vague["rejected"], vague["edit"]), ([], [], self.edit.model_dump() | {"requests": vague["edit"]["requests"]}))
+        self.assertIn("A revision can", vague["clarify"])
+        self.assertTrue(music["rejected"][0].startswith("Not supported yet: speed changes") and not music["clarify"])
         self.assertEqual(auto_ai.request_parts("drop the boring bit and move the captions up, then zoom on sales"),
                          ["drop the boring bit", "move the captions up", "zoom on sales"])
 
@@ -423,10 +450,10 @@ class ModelDecisionTests(unittest.TestCase):
 
     def test_model_operations_must_follow_the_request(self):
         result = ae.plan(self.analysis["words"], 10, [], [], self.edit)
-        answers = [(auto_ai.Intent(action="cut", words=""), "qwen3:4b"), (auto_ai.Intent(action="emphasize", words="boring"), "qwen3:4b")]
+        answers = [(auto_ai.Intent(action="cut", words="boring"), "qwen3:4b"), (auto_ai.Intent(action="emphasize", words="boring"), "qwen3:4b")]
         with patch.object(auto_ai, "ask", side_effect=answers):
-            out = auto_ai.revise("p", self.edit, self.analysis, result, 1.5, "protect this from the trim and make it pop")
-        # a cut does not follow “protect … from the trim”; the emphasis does follow “make it pop”
+            out = auto_ai.revise("p", self.edit, self.analysis, result, 1.5, "protect the boring bit from the trim and make boring pop")
+        # a cut does not follow “protect … from the trim”; the emphasis does follow “make boring pop”
         self.assertEqual((out["edit"]["manual_cuts"], out["edit"]["motion"]["emphasis"]), ([], [6]))
         self.assertTrue(any("does not ask to cut" in row for row in out["rejected"]))
 

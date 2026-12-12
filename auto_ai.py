@@ -580,11 +580,14 @@ WHOLE = r"(?:please\s+)?({verbs})(?:\s+out)?(?:\s+(?:this|that|the|it))?(?:\s+(?
 
 
 SOFT_FILLERS = auto_editor.FILLERS | {"so", "yeah", "well", "like", "okay", "ok", "right", "now", "basically", "actually", "and", "but"}
-TAKE_OUT = r"(?:please\s+)?(?:take\s+out|cut(?:\s+out)?|remove|delete|drop|lose|get\s+rid\s+of|skip)"
+CUT_SYNONYMS = "scrap|ditch|axe|nix|chop|toss|bin|junk|kill|cull|snip"
+TAKE_OUT = r"(?:please\s+)?(?:take\s+out|cut(?:\s+out)?|remove|delete|drop|lose|get\s+rid\s+of|skip|trim|" + CUT_SYNONYMS + ")"
+STRESS_VERBS = r"emphasi[sz]e|highlight|spotlight|feature|stress|accent|underline|pop|call\s+out|(?:put\s+(?:the\s+)?)?focus\s+on"
 
 
-ACTION_VERBS = (r"(?:please\s+)?(?:cut|remove|delete|drop|take|trim|lose|get|skip|restore|keep|protect|preserve|bring|"
-                r"emphasi[sz]e|highlight|zoom|punch|make|move|put|change|set|add|give|use|replace|shorten)\b")
+ACTION_VERBS = (r"(?:please\s+)?(?:cut|remove|delete|drop|take|trim|lose|get|skip|restore|keep|protect|preserve|bring|hold|undo|"
+                r"emphasi[sz]e|highlight|spotlight|feature|stress|zoom|punch|make|move|put|change|set|add|give|use|replace|shorten|"
+                + CUT_SYNONYMS + r")\b")
 
 
 def request_parts(instruction):
@@ -630,9 +633,26 @@ def revision_rules(instruction, row):
         hits = [w["i"] for w in spoken if token(w) in auto_editor.FILLERS]
         return [Op(action="cut", first=i, last=i, value="") for i in hits[:6]] or [
             Op(action="unsupported", first=0, last=0, value="no filler word in this sentence")]
-    if re.fullmatch(WHOLE.format(verbs="cut|remove|delete|drop"), said):
+    edge = re.fullmatch(TAKE_OUT + r"\s+(?:the\s+)?[\"“']?([a-z' ,]{1,30}?)[\"”']?\s+"
+                        r"(?:at|from)\s+the\s+(start|beginning|end)(?:\s+of\s+(?:this|the)\s+(?:sentence|line))?", said)
+    if edge:  # named soft fillers (“yeah so”) where the sentence starts or ends with exactly those words
+        want = re.findall(r"[a-z']+", edge.group(1))
+        side = row["words"] if edge.group(2) != "end" else row["words"][::-1]
+        if want and set(want) <= SOFT_FILLERS and [token(w) for w in side[:len(want)]] == (want if edge.group(2) != "end" else want[::-1]):
+            ids = [w["i"] for w in side[:len(want)]]
+            return [Op(action="cut", first=min(ids), last=max(ids), value="")]
+    repeat = re.fullmatch(TAKE_OUT + r"\s+(?:the\s+|that\s+|this\s+)?(?:repeated|doubled|double|duplicated?|extra|second|stuttered)"
+                          r"\s+[\"“']?([a-z']+)[\"”']?(?:\s+here)?", said)
+    if repeat:  # a word said twice in a row: the second one goes
+        spoken = row["words"]
+        hits = [b["i"] for a, b in zip(spoken, spoken[1:]) if token(a) == token(b) == repeat.group(1)]
+        if len(hits) == 1:
+            return [Op(action="cut", first=hits[0], last=hits[0], value="")]
+    head, _, reason = said.partition(",")  # “scrap this, we don't need it”: a reason after the comma asks nothing else
+    if re.fullmatch(WHOLE.format(verbs="cut|remove|delete|drop|lose|get rid of|" + CUT_SYNONYMS), head) and asks(reason) <= {"cut"}:
         return [Op(action="cut", first=row["first"], last=row["last"], value="")]
-    if re.fullmatch(WHOLE.format(verbs="restore|bring back|keep|uncut"), said):
+    if re.fullmatch(WHOLE.format(verbs="restore|bring back|keep|uncut"), said) or re.fullmatch(
+            r"(?:please\s+)?(?:bring|put)\s+(?:this|that|it)(?:\s+(?:sentence|line|part|bit))?\s+back(?:\s+in)?", said):
         return [Op(action="restore", first=row["first"], last=row["last"], value="")]
     named = re.fullmatch(r"(?:please\s+)?(?:cut|remove|delete|drop)\s+(?:only\s+|just\s+)?(?:the\s+)?words?\s+[\"“']?(.+?)[\"”']?", said)
     if named:  # exactly the quoted words, where they occur in the target sentence
@@ -641,43 +661,113 @@ def revision_rules(instruction, row):
         for k in range(len(said_words) - len(want) + 1):
             if [t for _, t in said_words[k:k + len(want)]] == want:
                 return [Op(action="cut", first=said_words[k][0], last=said_words[k + len(want) - 1][0], value="")]
-    stressed = re.fullmatch(r"(?:please\s+)?(?:emphasi[sz]e|highlight|zoom(?:\s+in)?\s+on|punch(?:\s+in)?\s+on)\s+(?:the\s+words?\s+)?"
+    stressed = re.fullmatch(r"(?:please\s+)?(?:" + STRESS_VERBS + r"|zoom(?:\s+in)?\s+on|punch(?:\s+in)?\s+on)\s+(?:the\s+words?\s+)?"
                             r"[\"“']?(.+?)[\"”']?(?:\s+here|\s+in this sentence)?", said)
     if stressed and stems(stressed.group(1)):  # the named words, where the target sentence says them
+        want = re.findall(r"[a-z0-9']+", stressed.group(1))
+        run = [k for k in range(len(row["words"]) - len(want) + 1)
+               if len(want) > 1 and [token(w) for w in row["words"][k:k + len(want)]] == want]
+        if run:  # a phrase said as named: that phrase, not every word that shares a stem with it
+            return [Op(action="emphasize", first=row["words"][run[0]]["i"], last=row["words"][run[0] + len(want) - 1]["i"], value="")]
         hits = [w["i"] for w in row["words"] if stems(w["word"]) & stems(stressed.group(1))]
         if hits:
             return [Op(action="emphasize", first=i, last=i, value="") for i in hits[:4]]
+    heading = " ".join(row["text"].split()).strip(" .!?,")
+    if re.fullmatch(r"(?:please\s+)?(?:use|make|set|turn)\s+(?:this|that|it)(?:\s+(?:sentence|line|question))?\s+(?:as\s+|into\s+)?"
+                    r"(?:the|a|our)\s+(?:hook|title|heading|headline)", said) and len(heading) <= 80:
+        return [Op(action="heading", first=row["first"], last=row["first"], value=heading)]  # the speaker's own words
     change = dict(rules(instruction)).get("captions", {})
     other = set(re.findall(r"[a-z]+", said)) & (ASKS["cut"] | ASKS["restore"] | ASKS["emphasize"] | ASKS["heading"])
     if set(change) == {"position"} and not other:
         return [Op(action="caption_position", first=row["first"], last=row["first"], value=change["position"])]
+    wanted = asks(instruction)
+    if len(wanted) == 1 and wanted <= {"cut", "restore", "emphasize"} and not names_words(instruction) and not (
+            wanted == {"cut"} and set(re.findall(r"[a-z]+", said)) & SHORTEN):  # one action and no words named: the sentence
+        return [Op(action=next(iter(wanted)), first=row["first"], last=row["last"], value="")]
     return []
 
 
-ASKS = {"cut": CUT_WORDS | {"take", "trim", "shorten", "shorter"},
-        "restore": {"restore", "keep", "protect", "preserve", "back", "uncut", "undo"},
-        "emphasize": {"emphasize", "emphasise", "emphasis", "highlight", "zoom", "punch", "pop", "stress", "focus", "card"},
+DEICTIC = {"this", "that", "it", "its", "sentence", "line", "part", "bit", "one", "question", "answer", "whole", "entire", "here", "please", "just",
+           "make", "sure", "can", "could", "you", "last", "first", "final", "again", "now", "want", "need", "really", "completely",
+           "with", "words", "word", "all", "out", "off", "in", "let", "get", "take"}
+
+
+def names_words(instruction):
+    """The words a request names besides its action and pointers to the sentence: “keep this one no matter what” names
+    none, “get rid of this garbled ending” names “garbled ending”."""
+    said = instruction.lower().replace("’", "'")
+    for _, pattern in PHRASES:
+        said = re.sub(pattern, " ", said)
+    cues = set().union(*ASKS.values()) | DEICTIC
+    return stems(" ".join(w for w in re.findall(r"[a-z0-9']+", said) if w not in cues and w.replace("'", "") not in cues))
+
+
+SHORTEN = {"shorten", "shorter", "tighten", "tighter", "condense", "shorter", "trim"}
+ASKS = {"cut": CUT_WORDS | set(CUT_SYNONYMS.split("|")) | SHORTEN | {"take"},
+        "restore": {"restore", "keep", "protect", "preserve", "back", "uncut", "undo", "retain"},
+        "emphasize": {"emphasize", "emphasise", "emphasis", "highlight", "spotlight", "feature", "accent", "underline", "zoom",
+                      "punch", "pop", "stress", "focus", "card"},
         "unemphasize": {"unemphasize", "unemphasise", "emphasis", "zoom", "highlight", "card"},
         "remove_broll": {"broll", "b", "roll", "photo", "picture", "image", "screenshot", "overlay"},
-        "caption_position": {"caption", "captions", "subtitle", "subtitles", "text"}, "heading": {"heading", "hook", "title"}}
+        "caption_position": {"caption", "captions", "subtitle", "subtitles", "text"}, "heading": {"heading", "hook", "title", "headline"}}
 OPPOSITE = {"cut": "restore", "restore": "cut", "emphasize": "unemphasize", "unemphasize": "emphasize"}
+# phrases read before single words, so “don't need” asks to cut and “don't trim” asks to restore
+PHRASES = [("cut", r"\b(?:do(?:es)?\s*n[o']?t|do(?:es)? not|no longer)\s+need\b|\b(?:is|are)\s*n[o']?t\s+(?:needed|necessary|required)\b|\bnot\s+(?:needed|necessary|required)\b|"
+                   r"\bdo\s+without\b|\bget\s+rid\b|\b(?:unneeded|unnecessary|redundant|pointless)\b"),
+           ("restore", r"\bundo\s+(?:the\s+|this\s+|that\s+)?(?:cut|trim|removal|deletion)\b|\bno\s+matter\s+what\b|\bstays?\s+in\b|"
+                       r"\bleave\s+(?:it|this|that)\s+in\b|\b(?:hold|hang)\s+on\s+to\b|"
+                       r"\b(?:do\s*n[o']?t|do\s+not|never|no)\s+(?:[\w']+\s+){0,4}(?:" + "|".join(sorted(CUT_WORDS | {"trim", "touch"} | set(CUT_SYNONYMS.split("|")))) + r")\b|"
+                       r"\b(?:from|against)\s+(?:the\s+|any\s+|all\s+|being\s+)?(?:cut\w*|trim\w*|edit\w*|remov\w*)"),
+           ("emphasize", r"\bdraw\s+attention\b|\bcall\s+out\b")]
+# requests a revision cannot carry out, named so the answer says so instead of guessing
+UNSUPPORTED = [("music and sound effects", r"\b(?:music|song|soundtrack|sound\s+effects?|sfx|whoosh|jingle)\b"),
+               ("speed changes", r"\b(?:slow(?:er)?|slow[- ]?mo(?:tion)?|speed\w*|faster|fast[- ]forward|time[- ]?lapse|\d+(?:\.\d+)?x)\b"),
+               ("text size, fonts and colours", r"\b(?:bigger|smaller|larger|size|fonts?|typeface|italic|colou?rs?|grade|grading|filter|lut|blur\w*|brightness|brighter|"
+                                     r"darker|contrast|saturat\w*|exposure|sepia|black\s+and\s+white)\b"),
+               ("transitions", r"\b(?:fade\w*|cross-?fade\w*|dissolve\w*|wipe\w*|transitions?)\b"),
+               ("translation and dubbing", r"\b(?:translat\w*|dub|dubbing|spanish|french|german|hindi|language)\b"),
+               ("voice and volume", r"\b(?:voice|pitch|deeper|louder|quieter|volume|mute|echo|reverb|audio)\b"),
+               ("framing", r"\b(?:crop\w*|rotate|flip|mirror|reframe|background|green\s*screen)\b"),
+               ("reordering", r"\b(?:reorder|swap|rearrange|earlier|later)\b")]
+SUPPORTED = ("cut named words or the whole sentence, keep it from being cut, emphasize or un-emphasize words, remove the "
+             "B-roll over it, move the captions up, to the middle or down, or use the speaker's words as the heading")
 
 
-NEGATION = {"don't", "dont", "not", "never", "no", "nothing", "without"}
+def placed(said):
+    """Whether a request names a place on screen (top, middle, lower …)."""
+    return bool(set(re.findall(r"[a-z]+", said)) & set().union(*(cues for _, cues in POSITION_CUES)))
 
 
 def asks(text):
-    """The actions a request's own wording asks for. “Don't cut” and “protect this from the trim” ask to restore;
-    “isn't needed” asks to cut."""
-    said = set(re.findall(r"[a-z']+", text.lower()))
-    words = said | {w.replace("'", "") for w in said}
-    out = {action for action, cues in ASKS.items() if words & cues}
-    if words & NEGATION and words & ASKS["cut"] or (words & {"protect", "preserve", "keep", "lock", "save"}
-                                                    and re.search(r"\b(?:from|against)\b", text.lower())):
-        out = (out - {"cut"}) | {"restore"}
-    if words & {"needed", "unneeded", "unnecessary", "redundant", "pointless"}:
-        out |= {"cut"}
-    return out
+    """The actions a request's own wording asks for. “Don't cut”, “stays in” and “protect this from the trim” ask to
+    restore; “isn't needed” and “we don't need it” ask to cut."""
+    said, out = text.lower().replace("’", "'"), set()
+    for action, pattern in PHRASES:
+        if re.search(pattern, said):
+            out.add(action)
+            said = re.sub(pattern, " ", said)
+    words = set(re.findall(r"[a-z']+", said))
+    words |= {w.replace("'", "") for w in words}
+    return out | {action for action, cues in ASKS.items() if words & cues}
+
+
+def unanswerable(part, row):
+    """A request that names no supported action: a reason it is unsupported, or a question back. A request to shorten
+    that names no words is a question too: which words should go."""
+    said = part.lower()
+    wanted = asks(part)
+    if wanted == {"caption_position"} and not placed(said):
+        wanted = set()  # captions named, but no place: a size or style request
+    if not wanted:
+        found = next((name for name, pattern in UNSUPPORTED if re.search(pattern, said)), None)
+        if found:
+            return "unsupported", f"{found} cannot be changed by a revision"
+        return "clarify", f"What should change in “{row['text'][:70]}”? A revision can {SUPPORTED}."
+    left = stems(re.sub(r"\b(?:make|made|could|can|you|maybe|bit|little|lot|more|please|sentence|line|part|section|one|this|"
+                        r"that|it|be|much|way|too|long|here|just)\b", " ", said)) - {w[:5] for w in SHORTEN}
+    if wanted == {"cut"} and set(re.findall(r"[a-z]+", said)) & SHORTEN and not left:
+        return "clarify", f"Which words in “{row['text'][:70]}” should go? Name them, or say “cut this sentence”."
+    return None
 
 
 def disagreement(op, said, ops):
@@ -685,6 +775,8 @@ def disagreement(op, said, ops):
     and two operations that undo each other on the same words cancel out."""
     if op.action in ASKS and op.action not in asks(said):
         return f"the request does not ask to {op.action.replace('_', ' ')}"
+    if op.action == "caption_position" and not placed(said.lower()):
+        return "the request does not say where the captions go"
     clash = OPPOSITE.get(op.action)
     if clash and any(o.action == clash and o.first <= op.last and op.first <= o.last for o in ops):
         return f"contradicts the model's own {clash} of the same words"
@@ -813,7 +905,7 @@ def revise(project, edit, analysis, result, at, instruction, timeline="edit", qu
     broll = [f"{b.file} over “{' '.join(w['word'].strip() for w in near if b.first <= w['i'] <= b.last)}”" for b in edit.broll
              if b.first in index or b.last in index]
     where = f"at {at:.2f} s in the {'edit' if timeline == 'edit' else 'original footage'}" if not quote else f"at the sentence “{row['text'][:80]}”"
-    plan, covers, models, notes = [], None, set(), []
+    plan, covers, models, notes, questions = [], None, set(), [], []
     for part in request_parts(instruction):
         marked, seen = region_rules(part, region, row, edit, at if timeline == "edit" and not quote else None,
                                     result.get("motion", {}).get("graphics", []))
@@ -822,6 +914,15 @@ def revise(project, edit, analysis, result, at, instruction, timeline="edit", qu
         if fixed:
             plan += [(op, part, False) for op in fixed]
             notes.append(f"“{part}”: read from the {'marked region' if marked else 'wording'}")
+            continue
+        answer = unanswerable(part, row)
+        if answer:  # names nothing a revision can do, or not which words: say so rather than guess
+            kind, text = answer
+            if kind == "unsupported":
+                plan.append((Op(action="unsupported", first=row["first"], last=row["first"], value=text), part, False))
+            else:
+                questions.append(text)
+            notes.append(f"“{part}”: {'not supported' if kind == 'unsupported' else 'unclear, asked which change you want'}")
             continue
         # one decision for the model: the action and the exact words it applies to; code finds them in the sentence
         intent, model = ask(project,
@@ -837,6 +938,8 @@ def revise(project, edit, analysis, result, at, instruction, timeline="edit", qu
         notes.append(f"“{part}”: {model} chose {intent.action.replace('_', ' ')}" + (f" on “{intent.words}”" if intent.words else ""))
     model = ", ".join(sorted(models)) or "rules"
     summary_text = "; ".join(notes) + (f". The marked region covers {' and '.join(covers)}." if covers else ".")
+    if any(op.action == "unsupported" for op, _, _ in plan):
+        summary_text += f" A revision can {SUPPORTED}."
     proposal, applied, rejected = edit.model_copy(deep=True), [], []
     words = {w["i"]: w for w in analysis["words"]}
     own = {w["i"] for w in row["words"]}
@@ -913,7 +1016,8 @@ def revise(project, edit, analysis, result, at, instruction, timeline="edit", qu
                                                                   applied=applied, region=region)])[-100:]
     proposal.approved_revision = None
     proposal = auto_editor.Edit.model_validate(proposal.model_dump())
-    return {"edit": proposal.model_dump(), "changes": applied, "rejected": rejected, "summary": summary_text, "model": model,
+    return {"edit": proposal.model_dump(), "changes": applied, "rejected": rejected, "clarify": " ".join(questions),
+            "summary": summary_text, "model": model,
             "source_time": round(middle, 3), "region_covers": covers, "target": {"sentence": row["text"], "start": row["start"], "end": row["end"],
                                                          "first": row["first"], "last": row["last"]},
             **check(project, edit, analysis, proposal)}

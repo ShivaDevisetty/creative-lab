@@ -141,7 +141,7 @@ test('Auto Video Editor analyzes footage, explains cuts and exports an approved 
   const direct = page.getByRole('region', { name: 'Editing decisions from the requirement' });
   await expect(direct).toBeVisible({ timeout: 180_000 });
   await expect(direct).toContainText(/Proposed by qwen3/);
-  await expect(direct.locator('.auto-coverage')).toContainText('Applied');  // each clause is reported
+  await expect(direct.locator('.auto-coverage')).toContainText(/Applied|Partly applied/);  // each clause is reported
   await expect(direct.locator('.auto-coverage')).toContainText('read from the wording');
   await axe();
   await screenshot('auto-editor-proposal');
@@ -153,6 +153,12 @@ test('Auto Video Editor analyzes footage, explains cuts and exports an approved 
     images.every(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
   const brollFrame = page.locator('.auto-snapshot').filter({ hasText: 'B-roll editing-timeline.png' }).first();
   await brollFrame.click();
+  await page.getByLabel('Change at this moment').fill('make it better');  // vague: a question back, nothing changed
+  await page.getByRole('button', { name: 'Propose revision' }).click();
+  const question = page.getByRole('region', { name: /^Revision at \d+\.\d\ds$/ });
+  await expect(question.getByRole('status')).toContainText('A revision can', { timeout: 60_000 });
+  await expect(question.getByText('No changes proposed.')).toBeVisible();
+  await question.getByRole('button', { name: 'Dismiss' }).click();
   await page.getByLabel('Change at this moment').fill('emphasize the word video here');
   await page.getByRole('button', { name: 'Propose revision' }).click();
   const revision = page.getByRole('region', { name: /^Revision at \d+\.\d\ds$/ });

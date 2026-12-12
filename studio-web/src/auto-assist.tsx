@@ -6,7 +6,7 @@ import type { Camera, Edit } from './auto-editor';
 type Action = { busy: string; run: (label: string, fn: () => Promise<void>) => Promise<void> };
 type Placement = { file: string; phrase: string; start: number; end?: number; first?: number; last?: number; reason: string;
   alternatives?: { file: string; confidence: number }[] };
-export type Proposal = { edit: Edit; changes?: string[]; rejected?: string[]; summary?: string; model?: string; output_seconds?: [number, number];
+export type Proposal = { edit: Edit; changes?: string[]; rejected?: string[]; clarify?: string; summary?: string; model?: string; output_seconds?: [number, number];
   placements?: Placement[]; review?: Placement[]; source?: string; operations?: string[];
   embedding?: { model: string; embedded: number; cached: number; seconds: number } | null;
   coverage?: { clause: string; status: 'applied' | 'partly applied' | 'rejected' | 'not interpreted'; steps: { status: string; text: string; by: string }[] }[];
@@ -53,6 +53,8 @@ export function ProposalCard({ title, proposal, apply, dismiss, update }: { titl
     {!!proposal.review?.length && <div className="stack compact"><h4>Uncertain matches, not inserted</h4><ul>{proposal.review.map(row => <li key={row.file + row.start}>
       <strong>{row.file}</strong> at {row.start.toFixed(2)}s over “{row.phrase}” — {row.reason}{' '}
       {update && <Button variant="ghost" aria-label={`Add ${row.file} at ${row.start.toFixed(2)} seconds`} onClick={() => add(row)}>Add</Button>}</li>)}</ul></div>}
+    {proposal.clarify && <p className="auto-question" role="status">{proposal.clarify}</p>}
+    {proposal.rejected?.filter(row => row.startsWith('Not supported yet')).map(row => <p key={row} className="auto-question">{row}.</p>)}
     {!!proposal.changes?.length && <ul>{proposal.changes.map(row => <li key={row}>{row}</li>)}</ul>}
     {proposal.changes && !proposal.changes.length && !proposal.placements?.length && !proposal.operations?.length && <p className="muted">No changes proposed.</p>}
     {proposal.output_seconds && <p className="muted">Length {proposal.output_seconds[0].toFixed(2)}s → {proposal.output_seconds[1].toFixed(2)}s.</p>}

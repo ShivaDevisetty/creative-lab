@@ -32,6 +32,7 @@
 .auto-word:focus-visible { outline: 2px solid var(--primary); }
 .auto-word[aria-pressed="true"] { background: var(--primary); color: var(--accent-ink); }
 .auto-proposal { border-left: 4px solid var(--primary); }
+.auto-question { margin: 0; padding: .5rem .75rem; border-radius: 6px; background: var(--selected); }
 .auto-broll { list-style: none; padding: 0; display: grid; gap: .75rem; }
 .auto-snapshots { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .5rem; }
 .auto-snapshot { all: unset; cursor: pointer; display: grid; gap: .25rem; font-size: .75rem; border-radius: 6px; padding: .25rem; }
