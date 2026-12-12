@@ -81,7 +81,7 @@ def windows(edit, kept, total, after=0):
         end = min(total, max(covered[-1]["end"], start + 1.5), start + 5)
         if end - start >= .5:
             rows.append({"file": b.file, "start": round(start, 3), "end": round(end, 3), "seconds": round(end - start, 3),
-                         "fit": b.fit, "reason": f'B-roll {b.file} over "{" ".join(w["word"].strip() for w in covered)[:80]}" '
+                         "fit": b.fit, "layout": b.layout, "first": b.first, "last": b.last, "reason": f'B-roll {b.file} over "{" ".join(w["word"].strip() for w in covered)[:80]}" '
                                                  f'at {start:.2f}s (source {b.first}-{b.last}): {b.reason}'})
     return rows
 
@@ -156,6 +156,15 @@ def events(edit, analysis, result, tracking=None, camera=None):
     total = result["output_seconds"]
     heading_end = min(m.heading_seconds, total) if m.heading.strip() else 0
     broll = windows(edit, kept, total, heading_end)
+    band = caption_band(edit)
+    for row in broll:
+        if row["layout"] == "split":  # the presenter half sits away from the captions, centred on the tracked face
+            row["presenter"] = "top" if not band or band[0] >= .5 else "bottom"
+            spot = auto_vision.anchor(tracking, source[row["first"]]["start"], source.get(row["last"], source[row["first"]])["end"],
+                                      edit.settings, camera, subject) if tracking and row["first"] in source else None
+            row["face_y"] = round(spot["anchor_y"] if spot else m.anchor_y, 3)
+            row["reason"] += (f'; split screen, presenter in the {row["presenter"]} half centred at {row["face_y"]:.0%}'
+                              + (f' ({spot["tracked"]})' if spot else " (manual subject point)"))
     covered = lambda a, b: any(a < row["end"] and b > row["start"] for row in broll if row["fit"] == "cover")
     chosen = sorted((w for w in kept if w["i"] in set(m.emphasis) and text(w)), key=lambda w: w["start"])
     zooms, cards, sounds, last_zoom, last_card = [], [], [], -1e9, -1e9
@@ -286,8 +295,11 @@ def layout(edit, plan):
                          "offset": row["start"], "duration": max(.2, row["seconds"]), "opacity": 1})
     unique = list({row["name"]: row for row in graphics}.values())
     for row in plan["broll"]:
-        overlays.append({"file": row["file"], "x": 0, "y": 0, "width": w, "height": h, "offset": row["start"],
-                         "duration": max(.2, row["seconds"]), "opacity": 1, "fit": row["fit"]})
+        split = row.get("layout") == "split"
+        half = h // 2 // 2 * 2
+        overlays.append({"file": row["file"], "x": 0, "y": (h - half if row.get("presenter") == "top" else 0) if split else 0, "width": w,
+                         "height": half if split else h, "offset": row["start"], "duration": max(.2, row["seconds"]), "opacity": 1,
+                         "fit": row["fit"]})
     zoom = {"anchor_x": m.anchor_x, "anchor_y": m.anchor_y, "events": plan["zooms"]} if plan["zooms"] else None
     return unique, overlays, tracks, zoom
 
@@ -325,6 +337,10 @@ def apply(project, edit, analysis, result, built):
                      "audio": [row for row in tracks if row["file"] not in names]}
     if zoom:
         built["zoom"] = zoom
+    splits = [{"start": row["start"], "end": row["end"], "face_y": row["face_y"], "presenter": row["presenter"]}
+              for row in plan["broll"] if row.get("layout") == "split"]
+    if splits:
+        built["splits"] = splits
     m = edit.motion
     if m.music:
         if production.local_file(folder, m.music).is_file():

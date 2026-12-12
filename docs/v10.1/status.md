@@ -4,7 +4,7 @@ V10.1 Preview 1 starts from GitHub `main` at `8e9e84b`, the verified V10.0 Previ
 
 | Verified | Partial | Blocked | Unimplemented | Total |
 | ---: | ---: | ---: | ---: | ---: |
-| 25 | 128 | 9 | 8 | 170 |
+| 25 | 129 | 9 | 7 | 170 |
 
 The [machine-readable ledger](capabilities.json) gives every numbered item an implementation scope, evidence references and remaining acceptance work. Blocked items also name the required engine, weight or approval. See [verification](verification.md) and the [source review](source-review.md).
 
@@ -80,7 +80,7 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | T09 | verified | Counters from start to end with eased stepping, decimals, prefix, suffix, label and locale grouping (en-US, en-GB, de-DE, es-ES, fr-FR, hi-IN lakh, ja-JP), tied to a transcript word and rendered on real footage. | — |
 | T10 | partial | Orbiting words or project images, phone mockup, calendar with a circled day, battery, before/after wipe, bar chart and waves, layered as transparent HyperFrames renders; every frame renders independently of worker order. | A map component is open. |
 | T11 | not implemented | Chroma-key background replacement supplies a reusable keyed foreground. | Behind-head type, masks, close portrait and animated scene package are open. |
-| T12 | not implemented | Existing FFmpeg video and preview paths remain available. | The specified split-screen motion package and editable timeline are open. |
+| T12 | partial | Split-screen layout on any B-roll placement, editable in the placement list, rendered identically in preview and export: presenter half cropped around the tracked face, asset half under the captions, timed to the spoken words. | Animated split transitions (slide or wipe) and more than two panels are open. |
 | T13 | partial | Keyword cards, zooms, cues and the twelve graphic components are placed at measured, remapped word times and follow the speech through cuts (a cut start word moves to the next spoken word, with a note). | Graphics carry no automatic sound cue yet, and multi-component scenes are authored one graphic at a time. |
 | T14 | partial | Existing media sequencing, trims, caption and audio tracks remain functional. | Overlapping video tracks, effects, interchange, full undo/redo and track controls are open. |
 

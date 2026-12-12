@@ -153,6 +153,14 @@ class Zoom(Model):
     events: list[ZoomEvent] = Field(default_factory=list, max_length=40)
 
 
+class Split(Model):
+    """Split screen: the presenter band (centred on face_y, 0-1 of the frame) moves into one half; an overlay fills the other."""
+    start: float = Field(ge=0, le=600)
+    end: float = Field(gt=0, le=600)
+    face_y: float = Field(default=.4, ge=0, le=1)
+    presenter: Literal["top", "bottom"] = "top"
+
+
 class Master(Model):
     lufs: float = Field(default=-14, ge=-24, le=-9)
     true_peak: float = Field(default=-1.5, ge=-6, le=-.5)
@@ -175,6 +183,7 @@ class Timeline(Model):
     zoom: Zoom | None = None
     master: Master | None = None
     mix: Mix | None = None
+    splits: list[Split] = Field(default_factory=list, max_length=20)
 
     @model_serializer(mode="wrap")
     def omit_unused_finishing(self, handler):

@@ -151,6 +151,9 @@ export function Broll({ slug, edit, revision, dirty, action, propose, change }: 
     </div>
     {edit.broll.length > 0 && <ul>{edit.broll.map((row, index) => <li key={row.file + index}>
       <strong>{row.file}</strong> over words {row.first}–{row.last}: {row.reason}{' '}
+      <select aria-label={'Layout of ' + row.file} value={row.layout ?? 'full'} onChange={event => change({ broll: edit.broll.map((item, k) =>
+        k === index ? { ...item, layout: event.target.value as 'full' | 'split' } : item) })}>
+        <option value="full">Full frame</option><option value="split">Split screen with the presenter</option></select>{' '}
       <Button variant="ghost" onClick={() => change({ broll: edit.broll.filter((_, k) => k !== index) })}>Remove</Button></li>)}</ul>}
     <details><summary>Capture a website, product or GitHub screenshot</summary>
       <div className="stack compact">

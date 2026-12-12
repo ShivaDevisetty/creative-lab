@@ -295,3 +295,41 @@ class MixTests(unittest.TestCase):
         self.assertLess(float(re.findall(r"Peak:\s+(-?[\d.]+) dBFS", loud)[-1]), -1.4)
         plain = execution.timeline("mix", timeline | {"mix": {"duck": "off"}}, "plain.mp4")
         self.assertNotIn("stems", plain)
+
+
+@unittest.skipUnless(FFMPEG, "FFmpeg and ffprobe required")
+class SplitTests(unittest.TestCase):
+    def test_split_moves_the_presenter_band_into_its_half_only_inside_the_window(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        (root / "projects").mkdir()
+        shutil.copytree(studio.ROOT / "templates", root / "templates")
+        self.enterContext(patch.object(studio, "ROOT", root))
+        studio.new("split")
+        source, exports = root / "projects" / "split" / "source", root / "projects" / "split" / "exports"
+        # red above, blue below (the "presenter" is the blue band); a green still as B-roll
+        execution.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "color=red:s=320x120:d=4", "-f", "lavfi", "-i",
+                       "color=blue:s=320x120:d=4", "-filter_complex", "vstack", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(source / "talk.mp4")])
+        execution.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "color=green:s=200x200", "-frames:v", "1", str(source / "still.png")])
+        timeline = studio_api.Timeline.model_validate({
+            "width": 320, "height": 240, "fps": 30, "clips": [{"file": "talk.mp4", "start": 0, "duration": 4}],
+            "splits": [{"start": 1, "end": 3, "face_y": .75, "presenter": "top"}],
+            "overlays": [{"file": "still.png", "x": 0, "y": 120, "width": 320, "height": 120, "offset": 1, "duration": 2, "fit": "cover"}]}).model_dump()
+        execution.timeline("split", timeline, "split.mp4")
+        size = 320 * 240 * 3
+
+        def colour(at, y):
+            raw = frame(exports / "split.mp4", at, size)
+            r, g, b = raw[(y * 320 + 160) * 3:(y * 320 + 160) * 3 + 3]
+            return max((r, "red"), (g, "green"), (b, "blue"))[1]
+        self.assertEqual((colour(.5, 60), colour(.5, 180)), ("red", "blue"))
+        self.assertEqual((colour(2, 60), colour(2, 180)), ("blue", "green"))
+        self.assertEqual((colour(3.5, 60), colour(3.5, 180)), ("red", "blue"))
+
+    def test_split_layout_places_broll_on_the_caption_side(self):
+        words_ = words("Today we visit the ship and its harbour team")
+        edit = ae.Edit(broll=[{"file": "ship.jpg", "first": 4, "last": 6, "layout": "split"}], motion=ae.Motion(sfx=False, zoom=False))
+        plan = am.events(edit, {"words": words_}, {"removed_words": [], "keeps": [(0, 6)], "output_seconds": 6})
+        row = plan["broll"][0]
+        self.assertEqual(row["presenter"], "top")  # captions are lower, so the presenter goes on top
+        overlay = next(o for o in am.layout(edit, plan)[1] if o["file"] == "ship.jpg")
+        self.assertEqual((overlay["y"], overlay["height"]), (edit.settings.height - edit.settings.height // 4 * 2, edit.settings.height // 4 * 2))

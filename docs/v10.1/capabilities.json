@@ -348,6 +348,19 @@
         "tests/acceptance_real_footage.py"
       ],
       "result": "Region marks on snapshots (B-roll removal, caption moves), revision comparison per sentence, redo, and free-wording parts resolved by code before a single checked model intent. Free-form: development 4 of 4; held-out set 2 (written after the redesign, first run) 3 of 8 correct, 5 refused with the reason, 0 harmful. Real-footage acceptance run 6 after the redesign: 67 of 67 requirement checks and 22 of 22 revisions still pass, export -14.1 LUFS."
+    },
+    "SPLIT": {
+      "implementation": [
+        "execution.py",
+        "studio_api.py",
+        "auto_motion.py",
+        "auto_editor.py",
+        "studio-web/src/auto-assist.tsx"
+      ],
+      "tests": [
+        "tests/test_auto_motion.py"
+      ],
+      "result": "Split screen per B-roll placement: the presenter band, centred on the face YuNet measured during the covered words, moves into the half away from the captions and the asset fills the other half, only inside the placement window. A colour-band render test checks both halves before, during and after. On the public-domain navy interview, the ship still filled the lower half under the captions while the presenter, centred at 32% (7 of 7 samples), filled the top half; frames before and after were unchanged."
     }
   },
   "items": [
@@ -990,14 +1003,15 @@
     },
     {
       "id": "T12",
-      "status": "not implemented",
-      "implemented": "Existing FFmpeg video and preview paths remain available.",
+      "status": "partial",
+      "implemented": "Split-screen layout on any B-roll placement, editable in the placement list, rendered identically in preview and export: presenter half cropped around the tracked face, asset half under the captions, timed to the spoken words.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "EDIT"
+        "EDIT",
+        "SPLIT"
       ],
       "remaining": [
-        "The specified split-screen motion package and editable timeline are open."
+        "Animated split transitions (slide or wipe) and more than two panels are open."
       ]
     },
     {

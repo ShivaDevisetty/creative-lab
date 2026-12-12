@@ -23,7 +23,7 @@ export type Camera = { mode: 'follow' | 'centre' | 'manual'; point?: [number, nu
 type MotionPlan = { zooms: MotionEvent[]; cards: MotionEvent[]; sounds: (MotionEvent & { kind: string })[]; broll: MotionEvent[]; graphics?: MotionEvent[]; heading: (MotionEvent & { unsupported_words: string[] }) | null; files: { name: string }[]; missing: { name: string }[]; warnings: string[]; camera?: Camera };
 export type Edit = { version: 1; source: string; analysis: string; requirement: string; settings: Settings; decisions: Record<string, boolean>; protected: Range[]; manual_cuts: Range[]; approved_revision: number | null;
   style: { slug: string; revision: number } | null; grade: { brightness: number; contrast: number; saturation: number } | null; motion: Motion;
-  tracking: string; broll: { file: string; first: number; last: number; reason: string; fit: 'cover' | 'contain' }[]; requests: { at: number; instruction: string; applied: string[]; region?: number[] | null }[] };
+  tracking: string; broll: { file: string; first: number; last: number; reason: string; fit: 'cover' | 'contain'; layout?: 'full' | 'split' }[]; requests: { at: number; instruction: string; applied: string[]; region?: number[] | null }[] };
 type Stored = { revision: number; edit: Edit };
 type Suggestion = { id: string; kind: string; action: string; start: number; end: number; words: number[]; evidence: Record<string, unknown> };
 type Plan = {

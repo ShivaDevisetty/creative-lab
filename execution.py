@@ -192,6 +192,20 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
             filters.append(f"{video}zoompan=z='1+{'+'.join(terms)}':x='(iw-iw/zoom)*({'+'.join(xs)})':y='(ih-ih/zoom)*({'+'.join(ys)})'"
                            f":d=1:s={w}x{h}:fps={fps}[zoomed]")
             video = "[zoomed]"
+        splits = manifest.get("splits", [])
+        if len(splits) > 20:
+            raise ValueError("Use at most 20 split-screen windows")
+        half = h // 2 // 2 * 2
+        for k, split in enumerate(splits):  # the presenter band moves into its half; the overlay layer fills the other half
+            a, b = number(split["start"], 0, duration), number(split["end"], 0, duration)
+            top = int(min(h - half, max(0, number(split["face_y"], 0, 1) * h - half / 2)))
+            to = 0 if split.get("presenter", "top") == "top" else h - half
+            if split.get("presenter", "top") not in {"top", "bottom"} or b <= a:
+                raise ValueError("Invalid split-screen window")
+            filters.append(f"{video}split=2[splitbase{k}][splitcopy{k}]")
+            filters.append(f"[splitcopy{k}]crop={w}:{half}:0:{top}[splitband{k}]")
+            filters.append(f"[splitbase{k}][splitband{k}]overlay=0:{to}:enable='between(t,{a},{b})'[split{k}]")
+            video = f"[split{k}]"
         overlays = manifest.get("overlays", [])
         if len(overlays) > 16:
             raise ValueError("Use at most 16 overlay layers")
