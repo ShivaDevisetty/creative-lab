@@ -135,7 +135,7 @@ No personal footage was used. Sources, licences and measured results are in [doc
 - **S03 verified.** The events map drove presenter-centred zooms, cards, sound cues, a heading and B-roll in an approved export at −14.1 LUFS.
 - **AE01 partial.** 21 requirements pass 67 of 67 checks; held-out sets passed 15 of 21 and 14 of 15 on their first run. Free wording still depends on a 4B model.
 - **AE10 verified.** 22 of 22 revisions pass, with cuts confined to their target sentence. Undo and selective snapshots work, and region marks are verified on real footage. Free-form requests are scored with five outcomes on 83 cases (`tests/eval_revisions.py`). On first run, held-out sets passed 29 of 31 and 18 of 20, with 2 wrong changes in 51 requests; both causes are fixed.
-- **AE08 partial.** Benchmarked on development, validation and two new held-out clips. On the held-out clips, 2 of 6 automatic placements were correct and 2 of 11 expected matches were found (previously 1 of 5 and 1 of 11). The 90%/80% target is not met, and the approved 4B models could not rerank.
+- **AE08 partial.** Benchmarked on development, validation and two held-out sets. On the new held-out set, 2 of 4 automatic placements were correct and 2 of 10 expected matches were found; 9 of 10 were placed or offered for review. The 90%/80% target is not met. Reranking with the approved 4B models and per-sentence written pictures were tried and removed.
 - **AE05 partial.** One real captioned reference was measured correctly, and 221 of 225 synthetic variants.
 - **Unit tests.** 115 Python tests pass.
 - **Browser test.** The Chrome test passed with YuNet approved: tracking, save, requirement coverage with an applied and a rejected clause, snapshots, preview and approved export.

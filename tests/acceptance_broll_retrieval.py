@@ -1,19 +1,20 @@
 """Local evaluation of B-roll retrieval on real transcripts: keyword-only, embedding-only and hybrid.
 
-Not run in CI. Needs the real-footage acceptance projects (their transcripts), the 27 licensed Wikimedia Commons stills in
-.local-runtime/fixtures/real/broll, broll2 and broll3 (provenance.json beside them), the two held-out clips in
-.local-runtime/fixtures/real-heldout transcribed into projects real-heldout-angel and real-heldout-tara, approved
+Not run in CI. Needs the real-footage acceptance projects (their transcripts), the 32 licensed Wikimedia Commons stills in
+.local-runtime/fixtures/real/broll, broll2, broll3 and broll4 (provenance.json beside them), the held-out clips in
+.local-runtime/fixtures/real-heldout and real-heldout3 transcribed into projects real-heldout-angel, -tara, -deborah and -flu, approved
 gemma3:4b, qwen3:4b and nomic-embed-text:v1.5, and STUDIO_LOCAL_INFERENCE=1.
 
-Every clip sees the same 27-image library under neutral names (asset-01.jpg ...), so only the descriptions can carry a
+Every clip sees the same 32-image library under neutral names (asset-01.jpg ...), so only the descriptions can carry a
 match. Splits: development (navy, NIOSH) for choosing thresholds, validation (AFN, Wikimania; scored by the earlier
-design, so no longer independent) for checking them, and held-out (Angel Tree, Tara: new clips, new stills and labels
-written before any matcher saw them). The first held-out result is kept apart. Automatic placements and the review list
+design, so no longer independent) for checking them, held-out-2 (Angel Tree, Tara: scored once, then studied, so no longer
+independent) and held-out-3 (Deborah, flu season: new clips, new stills and labels written before any matcher saw them).
+The first held-out-3 result is kept apart. Automatic placements and the review list
 are scored separately: a correct match that is only offered for review is not counted as an automatic insertion.
 
     python tests/acceptance_broll_retrieval.py            # score every method on development and validation
-    python tests/acceptance_broll_retrieval.py --held-out # also the held-out clips
-    python tests/acceptance_broll_retrieval.py --sweep    # choose thresholds on the development clips only
+    python tests/acceptance_broll_retrieval.py --held-out # also the held-out clips (held-out-2 and held-out-3)
+    python tests/acceptance_broll_retrieval.py --sweep    # choose thresholds on the development and validation clips only
 """
 import hashlib
 import itertools
@@ -33,11 +34,15 @@ import studio  # noqa: E402
 REAL = ROOT / ".local-runtime" / "fixtures" / "real"
 EVIDENCE = ROOT / ".local-runtime" / "evidence"
 CLIPS = {"navy": "navy-commander", "afn": "afn-radio-interview", "niosh": "niosh-liz", "wikimania": "wikimania-free-knowledge",
-         "angel": "angel-tree-radio", "tara": "tara-epidemiologist"}
+         "angel": "angel-tree-radio", "tara": "tara-epidemiologist", "deborah": "deborah-engineer", "flu": "flu-season-radio"}
 SOURCE = {"angel": ("real-heldout-angel", "auto-analysis-angel-tree-radio-c7f377.json"),
-          "tara": ("real-heldout-tara", "auto-analysis-tara-epidemiologist-6b8efa.json")}
-SPLIT = {"navy": "development", "niosh": "development", "afn": "validation", "wikimania": "validation", "angel": "held-out",
-         "tara": "held-out"}
+          "tara": ("real-heldout-tara", "auto-analysis-tara-epidemiologist-6b8efa.json"),
+          "deborah": ("real-heldout-deborah", "auto-analysis-deborah-engineer-d4337d.json"),
+          "flu": ("real-heldout-flu", "auto-analysis-flu-season-radio-22cba2.json")}
+# held-out-2 (Angel Tree, Tara) was scored once and its failures were then studied, so it is no longer independent;
+# held-out-3 (Deborah, flu season) is the new independent set.
+SPLIT = {"navy": "development", "niosh": "development", "afn": "validation", "wikimania": "validation", "angel": "held-out-2",
+         "tara": "held-out-2", "deborah": "held-out-3", "flu": "held-out-3"}
 METHODS = ("keyword", "embedding", "hybrid")
 # image -> transcript phrase numbers (auto_editor.phrases over the whole transcript) where placing it is correct.
 LABELS = {
@@ -51,6 +56,11 @@ LABELS = {
     "angel": {"christmas-angels.jpg": [3, 5, 6, 7, 9, 10], "presents.jpg": [1], "chapel.jpg": [10]},
     "tara": {"graduation.jpg": [5, 6, 7, 8], "police.jpg": [14, 18], "heart.jpg": [14, 17], "runner.jpg": [16],
              "small-town.jpg": [9, 10, 29], "lab.jpg": [11], "respirator.jpg": [19, 21], "classroom.jpg": [26]},
+    # held-out-3: written after transcription and before any matcher ran on these clips
+    "deborah": {"construction-site.jpg": [5], "lab.jpg": [4], "respirator.jpg": [4, 5], "graduation.jpg": [11, 12],
+                "baking.jpg": [14, 15], "family-sports.jpg": [16, 17]},
+    "flu": {"flu-shot.jpg": [0, 14, 15, 16, 20, 24], "pediatrician.jpg": [13, 19, 20, 21], "schoolchildren.jpg": [6, 8, 12],
+            "classroom.jpg": [2, 6, 8]},
 }
 LABELS_SHA = hashlib.sha256(json.dumps(LABELS, sort_keys=True).encode()).hexdigest()
 
@@ -59,11 +69,12 @@ def stills():
     """Neutral names; the first 20 keep their numbers, so stored descriptions stay with their images."""
     names = sorted(p.name for folder in ("broll", "broll2") for p in (REAL / folder).glob("*.jpg"))
     names += sorted(p.name for p in (REAL / "broll3").glob("*.jpg"))
+    names += sorted(p.name for p in (REAL / "broll4").glob("*.jpg"))
     return {name: f"asset-{n + 1:02d}.jpg" for n, name in enumerate(names)}
 
 
 def folder_of(name):
-    return next(REAL / folder / name for folder in ("broll", "broll2", "broll3") if (REAL / folder / name).exists())
+    return next(REAL / folder / name for folder in ("broll", "broll2", "broll3", "broll4") if (REAL / folder / name).exists())
 
 
 def prepare():
@@ -135,7 +146,7 @@ def totals(rows):
 def sweep(neutral):
     """Grid-search the hybrid thresholds on the development and validation clips (never held-out); prints the best settings by F0.5 (precision first)."""
     best = []
-    grid = itertools.product([.52, .54, .56, .58, .60, .62, .64], [.0, .02, .04], [.0, .03, .05, .08], [.0, .03], [False, True])
+    grid = itertools.product([.50, .52, .54, .56, .58, .60, .62, .64, .66], [.0, .02, .04], [.0, .03, .05, .08], [.0, .03], [False, True])
     for place, margin, lift, keyword, mutual in grid:
         auto_broll.HYBRID.update(place=place, margin=margin, lift=lift, keyword=keyword, review=place - .06, mutual=mutual)
         t = totals([score(c, "hybrid", neutral) for c in CLIPS if SPLIT[c] in ("development", "validation")])
@@ -151,7 +162,7 @@ def main():
     neutral, notes = prepare()
     if "--sweep" in sys.argv:
         return sweep(neutral)
-    splits = ("development", "validation") + (("held-out",) if "--held-out" in sys.argv else ())
+    splits = ("development", "validation") + (("held-out-2", "held-out-3") if "--held-out" in sys.argv else ())
     methods = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--methods=")), METHODS)
     results = [score(clip, method, neutral) for method in methods for clip in CLIPS if SPLIT[clip] in splits]
     summary = {f"{method} / {split}": totals([r for r in results if r["method"] == method and r["split"] == split])
@@ -163,8 +174,8 @@ def main():
                 "summary": summary, "results": results}
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     production.save(EVIDENCE / "broll-retrieval.json", evidence)
-    first = EVIDENCE / "broll-retrieval-held-out2-first-run.json"
-    if "held-out" in splits and not first.exists():  # the independent result: the first time the new held-out clips were scored
+    first = EVIDENCE / "broll-retrieval-held-out3-first-run.json"
+    if "held-out-3" in splits and not first.exists():  # the independent result: the first time the new held-out clips were scored
         production.save(first, evidence)
     for key, v in summary.items():
         print(f"{key:26s} placed: precision {v['precision']} ({v['correct']}/{v['placed']}) recall {v['recall']} ({v['found']}/{v['expected']})"

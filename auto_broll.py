@@ -162,8 +162,9 @@ def keyword_pairs(phrases, items):
 
 EMBEDDINGS = "auto-broll-embeddings.json"
 EXPAND = True  # inferred talk topics per asset (see expand); the benchmark compares with and without
-# Hybrid thresholds, set on the development clips only (see tests/acceptance_broll_retrieval.py); never on held-out data.
-HYBRID = {"place": .56, "review": .5, "margin": .02, "lift": .08, "keyword": .03, "context": .25, "prefer_margin": 1.0,
+# Hybrid thresholds, set on the development and validation clips with the 32-image library (see
+# tests/acceptance_broll_retrieval.py); never on held-out data.
+HYBRID = {"place": .64, "review": .58, "margin": .0, "lift": .08, "keyword": .03, "context": .25, "prefer_margin": 1.0,
           "mutual": True}  # mutual: place only an asset's best phrase where no other asset is closer
 
 
