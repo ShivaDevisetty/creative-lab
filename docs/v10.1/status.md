@@ -4,7 +4,7 @@ V10.1 Preview 1 starts from GitHub `main` at `8e9e84b`, the verified V10.0 Previ
 
 | Verified | Partial | Blocked | Unimplemented | Total |
 | ---: | ---: | ---: | ---: | ---: |
-| 25 | 129 | 9 | 7 | 170 |
+| 25 | 130 | 9 | 6 | 170 |
 
 The [machine-readable ledger](capabilities.json) gives every numbered item an implementation scope, evidence references and remaining acceptance work. Blocked items also name the required engine, weight or approval. See [verification](verification.md) and the [source review](source-review.md).
 
@@ -72,7 +72,7 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | T01 | verified | HyperFrames 0.10.35 pinned and isolated with telemetry off and a required CSP. Studio renders only its own generated compositions with escaped text as a queued job. Cancelling killed the process tree and left no partial file. Alpha WebM renders composite in the timeline. | — |
 | T02 | verified | Inter and Inter Tight (SIL OFL 1.1, vendored with licences) for rendered graphics, plus Arial, Georgia and Impact; kinetic text by word or letter with blur, stagger, easing and hold, rendered with HyperFrames and placed on real footage. | — |
 | T03 | verified | Split-text kinetic typography (word or letter, words never broken across lines), optional blur, stagger 0.01-0.4 s and smooth, snappy, bounce or linear easing, as editable properties rendered by HyperFrames. | — |
-| T04 | not implemented | Existing motion style catalog remains available. | Talking-head scene presets with editable geometry and transitions are open. |
+| T04 | partial | Ten talking-head scene presets (stat callout, date callout, viewer question, headline hit, key phrase build, feature switch, progress meter, quick comparison, topic orbit, background waves) that fill a component's properties and timing; geometry (box), easing and every property stay editable, with entrance animations and a fade-out on leave. | Saving your own presets and choosing separate enter and exit transitions are open. |
 | T05 | partial | Frame-timed RGB-split glitch text with three intensities, rendered deterministically (stepped CSS keyframes). | A presenter reveal preset (masking the presenter in or out) needs segmentation, which waits on an approved model (S06). |
 | T06 | partial | Plate framing and deterministic moves export rendered previews. | Presenter anchors, timed transforms and matched wide/close crop remain open. |
 | T07 | partial | Graphics avoid the tracked presenter face (YuNet, per graphic window) and the caption band: moved, or shrunk to as little as 60% into the largest clear gap, with the reason in the plan; your own box overrides. | Hand bounds need a hand landmark model that is not approved; face boxes use a fixed margin rather than measured face size. |
@@ -81,7 +81,7 @@ The [machine-readable ledger](capabilities.json) gives every numbered item an im
 | T10 | partial | Orbiting words or project images, phone mockup, calendar with a circled day, battery, before/after wipe, bar chart and waves, layered as transparent HyperFrames renders; every frame renders independently of worker order. | A map component is open. |
 | T11 | not implemented | Chroma-key background replacement supplies a reusable keyed foreground. | Behind-head type, masks, close portrait and animated scene package are open. |
 | T12 | partial | Split-screen layout on any B-roll placement, editable in the placement list, rendered identically in preview and export: presenter half cropped around the tracked face, asset half under the captions, timed to the spoken words. | Animated split transitions (slide or wipe) and more than two panels are open. |
-| T13 | partial | Keyword cards, zooms, cues and the twelve graphic components are placed at measured, remapped word times and follow the speech through cuts (a cut start word moves to the next spoken word, with a note). | Graphics carry no automatic sound cue yet, and multi-component scenes are authored one graphic at a time. |
+| T13 | partial | Keyword cards, zooms, cues and the twelve graphic components are placed at measured, remapped word times and follow the speech through cuts (a cut start word moves to the next spoken word, with a note); each graphic's entrance gets a pop cue within the shared spacing and cap. | Multi-component scenes are authored one graphic at a time. |
 | T14 | partial | Existing media sequencing, trims, caption and audio tracks remain functional. | Overlapping video tracks, effects, interchange, full undo/redo and track controls are open. |
 
 ## Avatar, keying and speech

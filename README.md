@@ -43,16 +43,17 @@ The local planner identifies supported deliverables and proposes compatible tool
 - It transcribes each word with Faster Whisper.
 - It removes long pauses, restarted takes, stutters and filler words, and shows the evidence for each cut.
 - It adds word-by-word captions, personal editing styles measured from your own references, keyword zooms, HyperFrames headings and cards, and sound cues.
-- It masters loudness to −14 LUFS and exports an approved vertical MP4.
+- It adds talking-head graphics (kinetic text, counters, comment cards, calendars, charts and more), tied to spoken words and kept clear of the face and captions, and split screens with the presenter.
+- It mixes voice, music and cues on separate buses, lowers music under speech, masters to −14, −16 or −23 LUFS under a true-peak ceiling, writes stems and exports an approved vertical MP4.
 - Local Qwen 3 turns your creative requirement, and requests tied to a moment ("cut this sentence"), into proposals checked against the transcript.
-- It places B-roll and authorized website, product or GitHub screenshots on the words they illustrate, with source records.
+- It matches B-roll and authorized website, product or GitHub screenshots to the words they illustrate by meaning (local embedding model), with source records.
 - It frames zooms on a tracked face, measures caption position from reference pixels and makes keyframe snapshots before the final render.
 
 Every cut and every automatic decision is a proposal that you review, and the final export needs your approval.
 
 ![Auto Video Editor reviewing a detected retake with transcript evidence](docs/v10.1/screenshots/auto-editor-plan.png)
 
-[Motion and sound](docs/v10.1/screenshots/auto-editor-motion.png) · [Requirement proposal](docs/v10.1/screenshots/auto-editor-proposal.png) · [Snapshots and revisions](docs/v10.1/screenshots/auto-editor-snapshots.png) · [Personal styles](docs/v10.1/screenshots/auto-styles.png) · [Approved export](docs/v10.1/screenshots/auto-editor-export.png) · [Full guide](docs/auto-editor.md)
+[Motion and sound](docs/v10.1/screenshots/auto-editor-motion.png) · [Graphics](docs/v10.1/screenshots/auto-editor-graphics.png) · [Requirement proposal](docs/v10.1/screenshots/auto-editor-proposal.png) · [Snapshots and revisions](docs/v10.1/screenshots/auto-editor-snapshots.png) · [Personal styles](docs/v10.1/screenshots/auto-styles.png) · [Approved export](docs/v10.1/screenshots/auto-editor-export.png) · [Full guide](docs/auto-editor.md)
 
 **Install the local engines** (once, into `.local-runtime`, outside Git):
 
@@ -62,6 +63,7 @@ Every cut and every automatic decision is a proposal that you review, and the fi
 .\.venv\Scripts\python.exe setup_manager.py install-hyperframes            # Node.js 22.19+ and Chrome
 .\.venv\Scripts\python.exe setup_manager.py install-yt-dlp                 # optional reference downloads
 .\.venv\Scripts\python.exe setup_manager.py face-model --approve-as "Your Name"   # optional face tracking (YuNet, MIT)
+.\.venv\Scripts\python.exe setup_manager.py embedding-model --approve-as "Your Name"  # optional B-roll by meaning (nomic-embed-text, Apache-2.0)
 $env:STUDIO_LOCAL_INFERENCE = '1'                                          # optional Qwen/Gemma proposals via local Ollama
 .\.venv\Scripts\python.exe studio_doctor.py --providers
 ```
@@ -78,16 +80,19 @@ $env:STUDIO_LOCAL_INFERENCE = '1'                                          # opt
 
 - **Face tracking.** A face stayed in the middle half of a 9:16 crop of a 16:9 interview in 100 of 101 samples, against 3 of 101 with a centred crop. Preview and export frames matched.
 - **Requirements.** 21 requirements pass all 67 checks. Two held-out sets passed 15 of 21 and 14 of 15 checks on their first run, before fixes.
-- **Revisions.** All 22 sentence and timestamp revisions pass, and every cut stayed in its target sentence. Free-form requests handled by Qwen 3 4B were correct in 1 of 4.
+- **Revisions.** All 22 sentence and timestamp revisions pass, and every cut stayed in its target sentence. Free-form requests: a held-out set run once after the redesign was 3 of 8 correct, with the other 5 refused safely and none harmful.
+- **B-roll by meaning.** Thresholds were set on two clips. On two held-out clips, 2 of 4 placements were correct and 2 of 7 expected matches were found (4 of 7 counting the review list), below the 90% precision and 80% recall target.
+- **Graphics and sound.** All 12 graphic types rendered and checked frame by frame; on a real interview, graphics sat clear of the face and captions, music was lowered 9.4 dB under speech, and a −16 LUFS / −2 dBTP target measured exactly.
 
 **Current limitations.**
 
 - Clear wording is read by rules. Other wording depends on Qwen 3 4B, which misses or misreads clauses. Every step is checked and each clause is reported as applied, partly applied, rejected or not interpreted, so review each proposal.
-- Semantic B-roll is weak. Over two real-footage runs, 2 of 3 placements were correct, and 1 of the 5 expected matches was found; the rest, which need meaning (laboratory and research), were missed or only listed for review. Uncertain matches are listed for review, not inserted. Trying a local embedding model needs your approval.
+- B-roll by meaning misses most matches on unseen footage and is below target; uncertain matches go to review, and descriptions and tags you write help most.
 - Face tracking frames the largest face. Choose the subject by hand when an interviewer is closer to the camera. Following the presenter crops source lower-thirds.
 - Pixel caption measurement misses low-contrast captions on gradients, and only one real captioned reference has been measured.
 - B-roll comes from your project and captured pages. There is no stock search or generated B-roll.
-- Avatars, lip sync, voice cloning, cinematic animation, generative video and Story Audit work stay deferred.
+- Graphics avoid faces, not hands. The music-ducking check used a synthetic music bed, with no human listening test.
+- Avatars, lip sync, voice cloning, segmentation, cinematic animation and generative video need models that are not approved yet.
 
 See the [ledger](docs/v10.1/status.md#auto-video-editor).
 

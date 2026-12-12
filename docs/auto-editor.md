@@ -85,9 +85,13 @@ Motion is driven by emphasized words. Select them in the transcript, or choose *
 | bar_chart | Bars growing to their values | title, labels, values, unit |
 | waves | A moving wave pattern across the frame | opacity |
 
+**Start from a preset** fills a component for a common moment: stat callout, date callout, viewer question, headline hit, key phrase build, feature switch, progress meter, quick comparison, topic orbit or background waves. Each graphic's entrance gets a pop sound cue when sound cues are on.
+
 All share font (Inter or Inter Tight, bundled under the SIL OFL, or a system font), text, accent and ink colours, and easing (smooth, snappy, bounce, linear). Without **Place it myself**, a graphic uses its default box and moves up or down to stay clear of the tracked face and the caption band; the plan names what it avoided. Images must be files in the project. A graphic whose image is missing is left out with a warning instead of failing the render.
 
 Components are plain HTML and CSS keyframes with escaped text, no scripts and no network, rendered by HyperFrames as transparent WebM. HyperFrames sets every frame from its own clock, so any frame renders the same on its own, which keeps the preview, the export and parallel render workers in step. GSAP is not used: its Standard License does not allow use in tools that let people build animations without code.
+
+![Graphics with a preset counter on a spoken word and the type or preset menu](v10.1/screenshots/auto-editor-graphics.png)
 
 ![Motion and sound with emphasized words, a heading checked against the transcript, and effect options](v10.1/screenshots/auto-editor-motion.png)
 

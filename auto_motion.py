@@ -193,11 +193,6 @@ def events(edit, analysis, result, tracking=None, camera=None):
         heading = {"text": m.heading.strip(), "start": 0, "seconds": round(heading_end, 3), "reason": "Opening heading",
                    "unsupported_words": hook_check(m.heading, analysis["words"])}
         sounds.append({"kind": "impact", "at": .05, "reason": "Opening heading"})
-    spaced = []
-    for row in sorted(sounds, key=lambda row: row["at"]):  # cues closer than 0.35 s would smear together
-        if not spaced or row["at"] - spaced[-1]["at"] >= .35:
-            spaced.append(row)
-    sounds = spaced[:MAX_SOUNDS] if m.sfx else []
     graphics, warnings = [], []
     for g in m.graphics:
         w = next((k for k in kept if k["i"] >= g.first), None)
@@ -211,6 +206,13 @@ def events(edit, analysis, result, tracking=None, camera=None):
         graphics.append({"component": g.component.model_dump(), "start": w["start"], "seconds": seconds, "box": box,
                          "reason": f'{g.component.kind} on "{text(w)}" at {w["start"]:.2f}s (source {source[w["i"]]["start"]:.2f}s)'
                                    + ("" if w["i"] == g.first else f"; word {g.first} was cut, so it starts on the next spoken word") + "; " + note})
+    sounds += [{"kind": "pop", "at": row["start"], "reason": f'Graphic {row["component"]["kind"]} at {row["start"]:.2f}s'}
+               for row in graphics if row["component"]["kind"] != "waves"]
+    spaced = []
+    for row in sorted(sounds, key=lambda row: row["at"]):  # cues closer than 0.35 s would smear together
+        if not spaced or row["at"] - spaced[-1]["at"] >= .35:
+            spaced.append(row)
+    sounds = spaced[:MAX_SOUNDS] if m.sfx else []
     return {"zooms": zooms, "cards": cards, "heading": heading, "sounds": sounds, "broll": broll, "total": total,
             "graphics": graphics, "graphic_warnings": warnings}
 

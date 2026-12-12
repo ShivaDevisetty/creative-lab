@@ -290,6 +290,19 @@ type Schema = { type?: string; enum?: string[]; const?: string; default?: unknow
   maxLength?: number; title?: string; items?: { type?: string } };
 type Components = Record<string, { schema: { properties: Record<string, Schema>; required?: string[] }; box: number[] }>;
 type Draft = { index: number | null; component: Record<string, unknown>; first: number; seconds: number; box: number[] | null };
+// Scene presets: a component with properties and timing filled in for a common talking-head moment; everything stays editable.
+const PRESETS: Record<string, { kind: string; seconds: number; props: Record<string, unknown> }> = {
+  'Stat callout': { kind: 'counter', seconds: 2.5, props: { end: 100, suffix: '%', label: 'What the number means', ease: 'snappy' } },
+  'Date callout': { kind: 'calendar', seconds: 3, props: { year: new Date().getFullYear(), month: new Date().getMonth() + 1, day: 1, label: 'Event' } },
+  'Viewer question': { kind: 'comment', seconds: 4, props: { author: 'viewer', text: 'The question you are answering', reply_author: 'you', reply: 'Your short answer' } },
+  'Headline hit': { kind: 'glitch', seconds: 1.6, props: { text: 'KEY POINT', intensity: 2 } },
+  'Key phrase build': { kind: 'kinetic', seconds: 2.5, props: { text: 'Your key phrase', split: 'word', blur: true, stagger: .08, ease: 'smooth' } },
+  'Feature switch': { kind: 'toggle', seconds: 2.5, props: { label: 'Feature name', on: true } },
+  'Progress meter': { kind: 'battery', seconds: 2.5, props: { start: 10, end: 90, label: 'Progress' } },
+  'Quick comparison': { kind: 'bar_chart', seconds: 3.5, props: { title: 'Before and after', labels: ['Before', 'After'], values: [1, 3] } },
+  'Topic orbit': { kind: 'orbit', seconds: 3, props: { center: 'Topic', items: ['Idea', 'Step', 'Result'] } },
+  'Background waves': { kind: 'waves', seconds: 4, props: { opacity: .35 } },
+};
 const label = (key: string, schema: Schema) => (schema.title ?? key).replace(/_/g, ' ');
 const freshDraft = (kind: string, components: Components): Draft => ({ index: null, first: 0, seconds: 2.5, box: null,
   component: Object.fromEntries(Object.entries(components[kind].schema.properties).filter(([, s]) => s.default !== undefined).map(([k, s]) => [k, s.default])) });
@@ -297,7 +310,7 @@ const freshDraft = (kind: string, components: Components): Draft => ({ index: nu
 /** Talking-head graphics: each is tied to a transcript word, with properties from the component's own schema. */
 export function Graphics({ edit, change, words, reasons }: { edit: Edit; change: (update: Partial<Edit>) => void;
   words?: { i: number; word: string }[]; reasons: string[] }) {
-  const components = useResource<Components>('/api/auto-editor/components');
+  const components = useResource<Components>('/auto-editor/components');
   const [draft, setDraft] = useState<Draft | null>(null);
   const graphics = edit.motion.graphics ?? [];
   if (components.error) return <ErrorState message={components.error} />;
@@ -335,8 +348,15 @@ export function Graphics({ edit, change, words, reasons }: { edit: Edit; change:
       <Button variant="ghost" onClick={() => change({ motion: { ...edit.motion, graphics: graphics.filter((_, k) => k !== index) } })}>Remove</Button></li>)}</ul>}
     {reasons.length > 0 && <details><summary>Where each graphic goes</summary><ul>{reasons.map((row, k) => <li key={k}>{row}</li>)}</ul></details>}
     {!draft && <div className="actions">
-      <Field label="New graphic"><select defaultValue="" onChange={event => { if (event.target.value) setDraft(freshDraft(event.target.value, components.data!)); event.target.value = ''; }}>
-        <option value="">Choose a type</option>{kinds.map(kind => <option key={kind} value={kind}>{kind.replace('_', ' ')}</option>)}</select></Field>
+      <Field label="New graphic"><select defaultValue="" onChange={event => {
+        const value = event.target.value, preset = PRESETS[value.slice(7)];
+        if (preset) { const base = freshDraft(preset.kind, components.data!); setDraft({ ...base, seconds: preset.seconds, component: { ...base.component, ...preset.props } }); }
+        else if (value) setDraft(freshDraft(value, components.data!));
+        event.target.value = '';
+      }}>
+        <option value="">Choose a type or preset</option>
+        <optgroup label="Start from a preset">{Object.keys(PRESETS).map(name => <option key={name} value={'preset:' + name}>{name}</option>)}</optgroup>
+        <optgroup label="Component">{kinds.map(kind => <option key={kind} value={kind}>{kind.replace('_', ' ')}</option>)}</optgroup></select></Field>
     </div>}
     {draft && props && <fieldset className="production-files"><legend>{draft.index === null ? 'New' : 'Edit'} {String(draft.component.kind).replace('_', ' ')}</legend>
       <div className="field-pair">

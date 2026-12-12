@@ -101,6 +101,9 @@ class GraphicTests(unittest.TestCase):
         self.assertEqual(first["start"], 1.0)  # word 1 was cut, so it starts on word 2
         self.assertIn("word 1 was cut", first["reason"])
         self.assertEqual(second["box"], [.1, .6, .5, .2])
+        cued = am.events(ae.Edit(motion=ae.Motion(graphics=[kinetic], zoom=False)), self.analysis,
+                         {"removed_words": [], "keeps": [(0, 10)], "output_seconds": 10})
+        self.assertEqual([(row["kind"], row["at"]) for row in cued["sounds"]], [("pop", .5)])
         self.assertIn("placed by you", second["reason"])
         # a face where the default box would be moves the graphic down, clear of the face and the captions
         face = (.5, .2)

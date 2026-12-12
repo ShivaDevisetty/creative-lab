@@ -80,13 +80,22 @@ test('Auto Video Editor analyzes footage, explains cuts and exports an approved 
   await page.getByRole('button', { name: 'take', exact: true }).click();
   await page.getByRole('button', { name: 'Use opening sentence' }).click();
   await expect(page.getByLabel('Opening heading')).toHaveValue('Most people edit their videos the slow way');
+  // A graphic from a scene preset, on word 12, with properties changed in the generated form.
+  await page.getByLabel('New graphic').selectOption('preset:Stat callout');
+  await page.getByLabel(/^Starts on word #/).fill('12');
+  await page.getByLabel('End', { exact: true }).fill('3');
+  await page.getByLabel('Suffix', { exact: true }).fill('x faster');
+  await page.getByRole('button', { name: 'Add graphic' }).click();
   await page.getByRole('button', { name: 'Save edit' }).click();
-  await expect(page.getByText(/\d zooms? · 2 cards · \d+ sound cues · opening heading · \d+ to render/)).toBeVisible();
+  await expect(page.getByText(/\d zooms? · 2 cards · \d+ sound cues · 1 graphic · opening heading · \d+ to render/)).toBeVisible();
   await page.getByRole('button', { name: 'Render motion graphics' }).click();
-  await expect(page.getByText(/\d zooms? · 2 cards · \d+ sound cues · opening heading$/)).toBeVisible({ timeout: 300_000 });
+  await expect(page.getByText(/\d zooms? · 2 cards · \d+ sound cues · 1 graphic · opening heading$/)).toBeVisible({ timeout: 300_000 });
   await page.getByRole('heading', { name: '4. Motion and sound' }).scrollIntoViewIfNeeded();
   await axe();
   await screenshot('auto-editor-motion');
+  await page.getByRole('heading', { name: 'Graphics', exact: true }).scrollIntoViewIfNeeded();
+  await expect(page.getByText(/on word 12 .* for 2.5s/)).toBeVisible();
+  await screenshot('auto-editor-graphics');
 
   // Slice 4: measured emphasis, face tracking readiness, B-roll on spoken words, requirement and timestamp proposals, snapshots.
   const renderMissing = async () => {

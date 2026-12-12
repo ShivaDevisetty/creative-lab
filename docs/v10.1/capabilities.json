@@ -908,14 +908,15 @@
     },
     {
       "id": "T04",
-      "status": "not implemented",
-      "implemented": "Existing motion style catalog remains available.",
+      "status": "partial",
+      "implemented": "Ten talking-head scene presets (stat callout, date callout, viewer question, headline hit, key phrase build, feature switch, progress meter, quick comparison, topic orbit, background waves) that fill a component's properties and timing; geometry (box), easing and every property stay editable, with entrance animations and a fade-out on leave.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
-        "EDIT"
+        "EDIT",
+        "COMPONENTS"
       ],
       "remaining": [
-        "Talking-head scene presets with editable geometry and transitions are open."
+        "Saving your own presets and choosing separate enter and exit transitions are open."
       ]
     },
     {
@@ -1017,7 +1018,7 @@
     {
       "id": "T13",
       "status": "partial",
-      "implemented": "Keyword cards, zooms, cues and the twelve graphic components are placed at measured, remapped word times and follow the speech through cuts (a cut start word moves to the next spoken word, with a note).",
+      "implemented": "Keyword cards, zooms, cues and the twelve graphic components are placed at measured, remapped word times and follow the speech through cuts (a cut start word moves to the next spoken word, with a note); each graphic's entrance gets a pop cue within the shared spacing and cap.",
       "source": "V10.1 brief and talking-head motion guide",
       "evidence": [
         "MOTION",
@@ -1025,7 +1026,7 @@
         "COMPONENTS"
       ],
       "remaining": [
-        "Graphics carry no automatic sound cue yet, and multi-component scenes are authored one graphic at a time."
+        "Multi-component scenes are authored one graphic at a time."
       ]
     },
     {
