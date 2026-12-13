@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive, ArchiveRestore, AudioLines, Clapperboard, Download, Film, Image as ImageIcon, MoreHorizontal, Paperclip, PenLine,
-  Pin, PinOff, RefreshCw, SquarePen, Scissors, Send, Sparkles, SquareDashedMousePointer, Trash2, Type, Wand2, X, Layers,
+  Pin, PinOff, RefreshCw, Shapes, ZoomIn, SquarePen, Scissors, Send, Sparkles, SquareDashedMousePointer, Trash2, Type, Wand2, X, Layers,
 } from 'lucide-react';
+import { KitPicker } from './brand-kits';
 import { api, fileUrl, notify, preferences, projectPath, useQueue, useResource, type Job } from './data';
 import type { ProviderOverview } from './ai-providers';
 import { Button, Loading, Modal } from './ui';
 
 export interface Conversation { id: string; title: string; project: string; provider: string; model: string; pinned: boolean; archived: boolean; updated: number; messages?: number }
 interface JobRef { id: string; output: string; status: string; kind: 'image' | 'video' | 'audio' | 'analysis' | 'file'; engine?: string; seed?: number; prompt?: string; series?: string;
-  qc?: { passed: boolean; failed: string[]; seconds: number } }
+  logo?: string; kit?: string; qc?: { passed: boolean; failed: string[]; seconds: number; requested?: number; claims?: string[]; scenes?: number[] } }
 interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; created: number;
-  data: { jobs?: JobRef[]; attachments?: string[]; provider?: string; model?: string; kind?: string; error?: string; unsupported?: string[];
+  data: { jobs?: JobRef[]; attachments?: string[]; provider?: string; model?: string; kind?: string; error?: string; unsupported?: string[]; kit?: string;
     revision_of?: string; open?: string } }
 type Mode = 'auto' | 'image' | 'video' | 'reel' | 'logo' | 'animation' | 'audio' | 'writing' | 'editing';
 interface Target { message: number; output: string; action: 'revise' | 'variations' | 'regenerate' | 'region'; region?: number[] }
@@ -27,6 +28,63 @@ const quick: [string, Mode, string, typeof ImageIcon][] = [
 ];
 
 const editors: Partial<Record<JobRef['kind'], string>> = { image: 'image-studio', video: 'video-editor', audio: 'audio-studio', analysis: 'auto-video-editor' };
+
+interface VectorReport { files: Record<string, string>; checks: Record<string, { paths: number; vector: boolean }>; fidelity_ssim: number | null; all_vector: boolean }
+const vectorLabels: Record<string, string> = { svg_original: 'SVG', svg_dark: 'One-colour SVG (dark)', svg_light: 'One-colour SVG (light)',
+  svg_brand: 'Brand-colour SVG', transparent_png: 'Transparent PNG', lockup_horizontal_svg: 'Lockup SVG (side by side)',
+  lockup_stacked_svg: 'Lockup SVG (stacked)', lockup_horizontal_png: 'Lockup PNG (side by side)', lockup_stacked_png: 'Lockup PNG (stacked)' };
+
+/** Trace a generated logo mark into real SVG paths, with variants and an editable lockup carrying the brand name as text. */
+function VectorExport({ slug, job }: { slug: string; job: JobRef }) {
+  const [name, setName] = useState(job.logo || '');
+  const [busy, setBusy] = useState(false);
+  const [report, setReport] = useState<VectorReport | null>(null);
+  async function run() {
+    setBusy(true);
+    try { setReport(await api<VectorReport>('/tools/vectorize_logo', 'POST', { project: slug, source: job.output, name: name.trim(), kit: job.kit || '' })); }
+    catch (error) { notify((error as Error).message, true); } finally { setBusy(false); }
+  }
+  if (report) {
+    const paths = report.checks.original?.paths ?? 0;
+    return <div className="vector-export"><p className="small muted" role="status">Vector export: {paths} paths, no embedded raster
+      {report.fidelity_ssim !== null ? `, tracing similarity ${report.fidelity_ssim.toFixed(3)}` : ''}. The name is live text you can edit.</p>
+      <ul>{Object.entries(report.files).map(([key, file]) => <li key={key}><a href={fileUrl(slug, 'exports', file)} download={file}>{vectorLabels[key] || file}</a></li>)}</ul></div>;
+  }
+  return <div className="vector-export row-actions">
+    <label className="field inline"><span>Name in lockup</span><input value={name} maxLength={60} onChange={event => setName(event.target.value)} /></label>
+    <Button variant="ghost" busy={busy} onClick={() => void run()}><Shapes size={15} aria-hidden /> Export SVG</Button></div>;
+}
+
+/** Optional finishing: Real-ESRGAN upscaling and, for video, doubled frame rate; shows a before/after comparison. */
+function Enhance({ slug, job }: { slug: string; job: JobRef }) {
+  const [open, setOpen] = useState(false);
+  const [upscale, setUpscale] = useState(2);
+  const [interpolate, setInterpolate] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<JobRef | null>(null);
+  const live = useQueue(state => state.jobs.find(item => item.id === result?.id));
+  async function run() {
+    setBusy(true);
+    try { setResult((await api<{ jobs: JobRef[] }>('/tools/enhance_media', 'POST', { project: slug, source: job.output, upscale, interpolate })).jobs[0]); }
+    catch (error) { notify((error as Error).message, true); } finally { setBusy(false); }
+  }
+  if (result) {
+    const status = live?.status || result.status;
+    if (status !== 'done') return <p className="small muted" role="status">{status === 'failed' ? `Enhancement failed: ${live?.error || 'see Render Queue'}` : live?.phase || 'Enhancing…'}</p>;
+    const compare = result.output.replace(/\.(png|mp4)$/, '-compare.$1');
+    return <div className="enhance-result"><p className="small muted">Before (left) and after (right):</p>
+      {result.kind === 'image' ? <img src={fileUrl(slug, 'exports', compare)} alt="Before and after enhancement" />
+        : <video src={fileUrl(slug, 'exports', compare)} controls preload="metadata" aria-label="Before and after enhancement" />}
+      <a className="button ghost" href={fileUrl(slug, 'exports', result.output)} download={result.output}><Download size={15} aria-hidden /> Download enhanced</a></div>;
+  }
+  if (!open) return <Button variant="ghost" onClick={() => setOpen(true)}><ZoomIn size={15} aria-hidden /> Enhance</Button>;
+  return <div className="vector-export row-actions">
+    <label className="field inline"><span>Upscale</span><select value={upscale} onChange={event => setUpscale(Number(event.target.value))}>
+      {job.kind === 'video' && <option value={1}>None</option>}<option value={2}>2×</option><option value={4}>4×</option></select></label>
+    {job.kind === 'video' && <label className="check-label"><input type="checkbox" checked={interpolate} onChange={event => setInterpolate(event.target.checked)} /> Smoother motion (2× frame rate)</label>}
+    <Button variant="primary" busy={busy} disabled={upscale === 1 && !interpolate} onClick={() => void run()}>Enhance</Button>
+    <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button></div>;
+}
 
 function chatHash(id?: string) { return '#ai-creative-chat' + (id ? '/' + id : ''); }
 
@@ -68,7 +126,11 @@ function Artifact({ slug, job, live, onAction }: { slug: string; job: JobRef; li
     <figcaption>
       <span className="muted small">{[job.engine, meta, job.seed !== undefined ? `seed ${job.seed}` : ''].filter(Boolean).join(' · ')}</span>
       {job.qc && <span className={'small ' + (job.qc.passed ? 'muted' : 'warn')} role="status">
-        {job.qc.passed ? 'Automated checks passed' : 'Automated checks flagged: ' + job.qc.failed.join(', ').replaceAll('_', ' ')} (measured only; please watch it)</span>}
+        {job.qc.passed ? 'Automated checks passed' : 'Automated checks flagged: ' + job.qc.failed.join(', ').replaceAll('_', ' ')}
+        {' · '}{job.qc.seconds.toFixed(1)} s{job.qc.requested ? ` of ${job.qc.requested} s requested` : ''} (automated only; please watch it)</span>}
+      {job.qc?.scenes?.length ? <p className="small warn">Check the pictures in scene {job.qc.scenes.join(', ')}.</p> : null}
+      {job.qc?.claims?.length ? <div className="small warn"><p>Check these claims before publishing:</p>
+        <ul>{job.qc.claims.map(claim => <li key={claim}>{claim}</li>)}</ul></div> : null}
       <div className="artifact-actions">
         {job.kind === 'image' && !selecting && <>
           <Button variant="ghost" onClick={() => onAction({ output: job.output, action: 'variations' })}><Layers size={15} aria-hidden /> Variations</Button>
@@ -84,6 +146,8 @@ function Artifact({ slug, job, live, onAction }: { slug: string; job: JobRef; li
         {editors[job.kind] && <Button variant="ghost" onClick={() => { preferences({ project: slug }); window.location.hash = '#' + editors[job.kind]; }}>
           <SquarePen size={15} aria-hidden /> Open in editor</Button>}
       </div>
+      {job.kind === 'image' && job.logo !== undefined && <VectorExport slug={slug} job={job} />}
+      {(job.kind === 'image' || job.kind === 'video') && <Enhance slug={slug} job={job} />}
     </figcaption>
   </figure>;
 }
@@ -94,6 +158,9 @@ export function ChatWorkspace({ conversationId, navigate }: { conversationId?: s
   const jobs = useQueue(state => state.jobs);
   const [text, setText] = useState('');
   const [mode, setMode] = useState<Mode>('auto');
+  const [kitChoice, setKit] = useState<string | null>(null);
+  // the conversation keeps using the brand kit its last request used, until another is picked
+  const kit = kitChoice ?? [...(thread.data?.messages || [])].reverse().find(item => item.data?.kit !== undefined)?.data?.kit ?? '';
   const [provider, setProvider] = useState('');
   const [model, setModel] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
@@ -148,7 +215,7 @@ export function ChatWorkspace({ conversationId, navigate }: { conversationId?: s
       const current = await ensureConversation();
       const sendTarget = body?.target || target;
       await api('/chat/conversations/' + current.id + '/messages', 'POST', {
-        text: message, mode, provider: chosen, model: model || (chosen === current.provider ? current.model : ''), attachments,
+        text: message, mode, provider: chosen, model: model || (chosen === current.provider ? current.model : ''), attachments, kit,
         ...(sendTarget ? { target: sendTarget } : {}),
       });
       setText(''); setAttachments([]); setTarget(null);
@@ -175,6 +242,7 @@ export function ChatWorkspace({ conversationId, navigate }: { conversationId?: s
         onChange={event => setModel(event.target.value)}>
         <option value="">{row?.settings.default_model ? `Default (${row.settings.default_model})` : 'Automatic'}</option>
         {row?.models.map(item => <option key={item}>{item}</option>)}</select></label>
+    <KitPicker value={kit} change={setKit} />
     {row?.kind === 'cloud' && !row.settings.cloud_allowed && <span className="warn small" role="status">Cloud processing is off for {row.name}. Allow it in AI Providers.</span>}
   </div>;
 

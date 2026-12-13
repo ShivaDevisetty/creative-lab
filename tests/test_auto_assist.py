@@ -621,7 +621,9 @@ class ApiTests(unittest.TestCase):
         ffmpeg("-f", "lavfi", "-i", "color=c=black:size=320x568:rate=30:duration=3", "-c:v", "libx264", "-pix_fmt", "yuv420p", source / "bg.mp4")
         ffmpeg("-f", "lavfi", "-i", "color=c=white:size=640x400", "-frames:v", "1", source / "shot.png")
         manifest = {"width": 320, "height": 568, "fps": 30, "clips": [{"file": "bg.mp4", "start": 0, "duration": 3}],
-                    "overlays": [{"file": "shot.png", "x": 0, "y": 0, "width": 320, "height": 568, "offset": 0, "duration": 3, "fit": "contain"}],
+                    "overlays": [{"file": "shot.png", "x": 0, "y": 0, "width": 320, "height": 568, "offset": 0, "duration": 3, "fit": "contain"},
+                                 # an odd-sized logo box (a brand watermark at 14 % of 1080) used to fail the contain pad
+                                 {"file": "shot.png", "x": 11, "y": 400, "width": 151, "height": 151, "offset": 0, "duration": 3, "fit": "contain"}],
                     "zoom": {"anchor_x": .5, "anchor_y": .5, "events": [{"start": 1, "end": 2, "scale": 1.2, "anchor_x": .9, "anchor_y": .2}]}}
         execution.timeline("talk", manifest, "contain.mp4")
         out = self.project / "exports" / "contain.mp4"

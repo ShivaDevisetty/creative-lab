@@ -512,11 +512,13 @@
       "name": "VTracer",
       "category": "graphic-design",
       "upstream": "https://github.com/visioncortex/vtracer",
-      "status": "candidate",
-      "license_status": "unverified",
-      "version": null,
+      "status": "verified",
+      "license_status": "reviewed: MIT OR Apache-2.0 (vtracer 1.0.0 wheel)",
+      "version": "vtracer==1.0.0 sha256 50b01893...08e7 (win_amd64), 4f7bef8c...a770 (manylinux x86_64)",
       "automatic_install": false,
-      "decision": "reference: not integrated"
+      "decision": "integrated; Potrace not adopted (GPL-2.0 and one colour only; VTracer traces colour)",
+      "mode": "local optional, Studio environment, CPU",
+      "note": "Logo vector export (logo_vector.py, tool vectorize_logo): path-only SVG, knockouts, brand colour, lockups with live text. Measured on an SDXL logo mark: 22 paths, no embedded raster, SSIM 0.978 to the source, 2.6 s. Install with setup_manager.py install-vtracer."
     },
     {
       "id": "scribus",
@@ -622,11 +624,13 @@
       "name": "Real-ESRGAN",
       "category": "enhancement",
       "upstream": "https://github.com/xinntao/Real-ESRGAN",
-      "status": "candidate",
-      "license_status": "unverified",
-      "version": null,
+      "status": "verified",
+      "license_status": "reviewed: BSD-3-Clause code and weights; trained on DF2K, whose DIV2K part is published for academic research",
+      "version": "RealESRGAN_x4plus.pth v0.1.0, 67,040,989 bytes, sha256 4fa0d389...82f1 (matches lllyasviel/Annotators@982e7ed in Git LFS)",
       "automatic_install": false,
-      "decision": "held: DIV2K training data is academic-use only"
+      "decision": "integrated (conditional approval in the V11 closure brief, after licence, checksum, size and hardware review)",
+      "mode": "local optional, ComfyUI core upscale nodes, GPU",
+      "note": "Optional upscaling of images and short videos (enhance.py, tool enhance_media) with a before/after comparison. Measured on an RTX 4050 6 GB: 1024 to 2048 px in 17 s (4.4 GB VRAM peak); a 49-frame 832x480 clip at 2x in 279 s. Check DIV2K's terms before commercial use. Install with setup_manager.py comfy-models esrgan --approve-as."
     },
     {
       "id": "gfpgan",
@@ -659,7 +663,7 @@
       "license_status": "unverified",
       "version": null,
       "automatic_install": false,
-      "decision": "held: weights published without checksums"
+      "decision": "held: Practical-RIFE weights are published on Google Drive without a pinned revision or checksum; frame interpolation uses FFmpeg motion-compensated interpolation instead"
     },
     {
       "id": "pphumanseg",

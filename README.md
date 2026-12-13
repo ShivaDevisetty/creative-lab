@@ -9,13 +9,16 @@ Creative Lab is a local-first creative studio. Describe what you want in the cha
 | In the chat | What happens |
 | --- | --- |
 | “Create an image of …” | The AI writes the prompt; SDXL renders it. Then Variations, Regenerate, Edit a region (drag a box) or Revise. |
-| “Create a 30-second Instagram reel about …” | Script and storyboard, Kokoro narration, one SDXL picture per scene, word captions, FFmpeg assembly and automated checks. Revise one scene in words; the rest is reused. |
+| “Create a 30-second Instagram reel about …” | Script and storyboard, a claim review, narration fitted to the length (within 0.5 s, no words cut), one SDXL picture per scene with an automated defect check, word captions, FFmpeg assembly and automated checks. Revise one scene in words; the rest is reused. |
 | “Generate a short video of …” | Wan 2.1 VACE 1.3B: up to 5 s at 832×480 on a 6 GB GPU; attach an image to animate it. |
-| “Design a logo for …”, “Narrate: "…"”, “Write a script …”, “Edit this video …” | Logo concepts, Kokoro narration, provider writing, or the Auto Video Editor's analysis. |
+| “Design a logo for …” | Text-free logo marks; **Export SVG** traces one into real vector paths with one-colour and brand-colour variants and lockups whose name is editable text. |
+| Pick a **brand kit** in the chat header | Its colours, fonts, image style, captions, voice, watermark and platform lengths are applied to images, logos, video and reels. |
+| **Enhance** under an image or video | Optional Real-ESRGAN upscaling and doubled frame rate, with a before/after comparison. |
+| “Narrate: "…"”, “Write a script …”, “Edit this video …” | Kokoro narration, provider writing, or the Auto Video Editor's analysis. |
 
 ![Image conversation with a region edit and variations](docs/v11/screenshots/v11-image-chat.png)
 
-[V11 guide: chat, providers and credentials, engines, hardware, consolidation and verification](docs/v11/workspace.md) · [AI Providers & Engines](docs/v11/screenshots/v11-providers.png) · [Reel with automated checks](docs/v11/screenshots/v11-reel-chat.png) · [Video & Reels hub](docs/v11/screenshots/v11-hub.png)
+[V11 guide: chat, providers and credentials, engines, hardware, consolidation and verification](docs/v11/workspace.md) · [Quality and acceptance closure](docs/v11/workspace.md#quality-and-acceptance-closure) · [Brand kit](docs/v11/screenshots/v11-brand-kit.png) · [Branded reel](docs/v11/screenshots/v11-brand-reel.png) · [Logo vector export](docs/v11/screenshots/v11-logo-vector.png) · [Vector variants and lockup](docs/v11/screenshots/v11-logo-vector-files.png) · [Enhance](docs/v11/screenshots/v11-enhance.png) · [AI Providers & Engines](docs/v11/screenshots/v11-providers.png) · [Reel with automated checks](docs/v11/screenshots/v11-reel-chat.png) · [Video & Reels hub](docs/v11/screenshots/v11-hub.png)
 
 API keys live in Windows Credential Manager and are never returned to the browser or written to project files. Each reply names the provider and engine that handled it, and Studio never switches to a paid provider on its own.
 
@@ -160,6 +163,7 @@ Studio can use the installed Ollama models for local creative work. **Qwen3 4B**
 - **Claude Code** can open the repository and follow [CLAUDE.md](CLAUDE.md) for the project and local production commands.
 - **ChatGPT and Codex** use [AGENTS.md](AGENTS.md) and the same project contract. A browser chat needs explicit sharing of any brief or export.
 - **Gemini CLI** can open the repository and follow [GEMINI.md](GEMINI.md). All three assistants share the [local production CLI](docs/v10/workspace.md#assistant-and-prompt-workflow).
+- **MCP:** `mcp_server.py` (standard library, stdio) offers the typed creative tools to any MCP client, for example `claude mcp add creative-lab -- python mcp_server.py`. Claude Code generated an SDXL image through it in a live test. [Tools for assistants](docs/v11/workspace.md#tools-for-assistants)
 
 ## Architecture and data
 

@@ -1,0 +1,5 @@
+# VTracer 1.0.0 (MIT OR Apache-2.0, visioncortex): colour raster-to-vector tracing for logo marks. No dependencies.
+# Binary wheels only, hash-checked, into the Studio environment: python setup_manager.py install-vtracer
+vtracer==1.0.0 \
+    --hash=sha256:50b018932505266d6e16dc1b547ace3eddb0aded11f63ae72bac2e210b4308e7 \
+    --hash=sha256:4f7bef8c056d55e1ea817d16f96172eb6b2e11829cede04ecdd9bbcb6081a770

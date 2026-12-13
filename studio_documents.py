@@ -198,6 +198,11 @@ def escape(value):
     return html.escape(re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", value), quote=True)
 
 
+# Named faces first: resvg ignores generic-family settings and would draw every generic name in one fallback face.
+FONTS = {"sans-serif": "Arial, Helvetica, Liberation Sans, sans-serif", "serif": "Georgia, Times New Roman, Liberation Serif, serif",
+         "monospace": "Consolas, Courier New, Liberation Mono, monospace"}
+
+
 def canvas_svg(project, doc):
     parts = [f'<rect width="100%" height="100%" fill="{doc.background}"/>']
     cache = {}
@@ -205,7 +210,7 @@ def canvas_svg(project, doc):
         x, y, w, h = layer.x, layer.y, layer.width, layer.height
         position = f'x="{x}" y="{y}" width="{w}" height="{h}"'
         if layer.kind == "text":
-            shape = f'<text x="{x}" y="{y + layer.font_size}" font-family="{layer.font}" font-size="{layer.font_size}" fill="{layer.fill}">{escape(layer.text)}</text>'
+            shape = f'<text x="{x}" y="{y + layer.font_size}" font-family="{FONTS[layer.font]}" font-size="{layer.font_size}" fill="{layer.fill}">{escape(layer.text)}</text>'
         elif layer.kind == "ellipse":
             shape = f'<ellipse cx="{x + w / 2}" cy="{y + h / 2}" rx="{w / 2}" ry="{h / 2}" fill="{layer.fill}"/>'
         elif layer.kind == "image":

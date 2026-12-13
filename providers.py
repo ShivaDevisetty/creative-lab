@@ -34,11 +34,11 @@ CATALOG = {
     "ollama": {"name": "Ollama", "kind": "local", "auth": "Local endpoint", "base": "http://127.0.0.1:11434", "chat": True,
                "link": "https://ollama.com/download", "capabilities": ["chat", "vision (approved models)", "embeddings"]},
     "anthropic": {"name": "Anthropic Claude", "kind": "cloud", "auth": "API key", "base": "https://api.anthropic.com/v1", "chat": True,
-                  "link": "https://console.anthropic.com/settings/keys", "capabilities": ["chat", "vision"]},
+                  "link": "https://console.anthropic.com/settings/keys", "capabilities": ["chat"]},
     "openai": {"name": "OpenAI", "kind": "cloud", "auth": "API key", "base": "https://api.openai.com/v1", "chat": True,
-               "link": "https://platform.openai.com/api-keys", "capabilities": ["chat", "vision"]},
+               "link": "https://platform.openai.com/api-keys", "capabilities": ["chat"]},
     "gemini": {"name": "Google Gemini", "kind": "cloud", "auth": "API key", "base": "https://generativelanguage.googleapis.com/v1beta",
-               "chat": True, "link": "https://aistudio.google.com/apikey", "capabilities": ["chat", "vision"]},
+               "chat": True, "link": "https://aistudio.google.com/apikey", "capabilities": ["chat"]},
     "openrouter": {"name": "OpenRouter", "kind": "cloud", "auth": "API key", "base": "https://openrouter.ai/api/v1", "chat": True,
                    "link": "https://openrouter.ai/keys", "capabilities": ["chat", "reported cost per request"]},
     "groq": {"name": "Groq", "kind": "cloud", "auth": "API key", "base": "https://api.groq.com/openai/v1", "chat": True,
@@ -394,6 +394,8 @@ def chat(provider, messages, *, model="", system="", purpose="chat", project=Non
         metrics = result.get("metrics") or {}
         record("ollama", model, purpose, {"input": metrics.get("prompt_tokens"), "output": metrics.get("tokens")})
         return {"text": result["text"], "provider": "ollama", "model": model, "usage": metrics, "cost_usd": 0.0}
+    if images:
+        raise ValueError("Pictures go to local models only: cloud vision is not wired in Creative Lab")
     if not model:
         raise ValueError(f"Test the {CATALOG[provider]['name']} connection or choose a model first")
     check_budget(provider, data)

@@ -21,6 +21,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, model_serializer
 
+import brand_kits
 import engine_manager
 import execution
 import local_providers
@@ -1006,6 +1007,7 @@ def create_app(database=None):
     auto_broll.register(app, queue, local_project)
     ai_providers.register(app, database or ROOT / ".local-runtime" / "studio-v8.sqlite3")
     creative_tools.register(app, queue)
+    brand_kits.register(app, database or ROOT / ".local-runtime" / "studio-v8.sqlite3")
     creative_chat.register(app, queue, database or ROOT / ".local-runtime" / "studio-v8.sqlite3")
     narration.register(app, queue, local_project, apply_auto_timeline)
     if (DIST / "assets").is_dir():

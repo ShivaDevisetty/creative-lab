@@ -62,6 +62,7 @@ class Message(BaseModel):
     target: Target | None = None
     seconds: int | None = Field(default=None, ge=1, le=120)
     aspect: Literal["1:1", "16:9", "9:16", "4:5"] | None = None
+    kit: str = Field(default="", pattern=r"^$|^[a-z0-9][a-z0-9-]{0,39}$")
 
 
 # ---- storage ----------------------------------------------------------------------------------------------------------
@@ -159,8 +160,8 @@ PATTERNS = [
 ]
 REVISION = re.compile(r"^(make|change|turn|remove|replace|add|put|use|move|swap|more|less|darker|brighter|warmer|cooler|again|"
                       r"another|try|now|instead|keep|increase|decrease|without|with)\b|\b(variation|version|instead|this one|that one)\b", re.I)
-UNSUPPORTED = [(r"\b(upscal|enhance resolution|super.?resolution)", "upscaling (Real-ESRGAN is held for your approval)"),
-               (r"\b(interpolat|slow.?motion|smoother frames|60 ?fps)", "frame interpolation (RIFE is held for your approval)"),
+UNSUPPORTED = [(r"\b(upscal|enhance resolution|super.?resolution)", "upscaling as part of a request (press Enhance under the finished image or video)"),
+               (r"\b(interpolat|slow.?motion|smoother frames|60 ?fps)", "frame interpolation as part of a request (press Enhance under the finished video; RIFE stays held, FFmpeg motion interpolation is used)"),
                (r"\b(clone|copy) (my|his|her|their) voice|voice clon", "voice cloning"),
                (r"\b(lip.?sync|talking avatar|deepfake|face swap)", "lip sync and identity animation"),
                (r"\b(post|publish|upload) (it |this )?(to|on) (instagram|tiktok|youtube|x|facebook)", "publishing to social platforms")]
@@ -258,7 +259,7 @@ def respond(store, queue, cid, body: Message):
         target_message, target_job = last_output(messages[:-1])
     kind = "revise" if body.target else classify(body.text, body.mode, body.attachments, target_job)
     missing = unsupported(body.text)
-    data = {"kind": kind, "provider": provider, "model": model, "unsupported": missing}
+    data = {"kind": kind, "provider": provider, "model": model, "unsupported": missing, "kit": body.kit}
     try:
         text, result = route(kind, body, provider, model, history, project, target_job, queue)
     except ValueError as error:
@@ -266,13 +267,34 @@ def respond(store, queue, cid, body: Message):
         text, result = f"I couldn't do that: {error}", {}
     data.update({k: v for k, v in result.items() if k != "text"})
     if missing:
-        text += "\n\nNot done, because no installed engine can do it: " + "; ".join(missing) + "."
+        text += "\n\nNot done here: " + "; ".join(missing) + "."
     mid = store.add(cid, "assistant", text, data)
     return {"conversation": store.get(cid), "message": store.message(cid, mid)}
 
 
+KIT_TOOLS = {"generate_image", "generate_logo", "generate_video", "create_reel"}
+PLATFORM_WORDS = [("instagram-reel", r"\b(instagram|insta)\b.*\breel|\breel\b.*\binstagram\b"), ("tiktok", r"\btik ?tok\b"),
+                  ("youtube-short", r"\byoutube shorts?\b|\bshorts\b"), ("youtube", r"\byoutube\b"), ("linkedin", r"\blinkedin\b"),
+                  ("instagram-post", r"\binstagram post\b")]
+
+
+def reel_format(body):
+    """Seconds and aspect for a reel: the message's own numbers first, then the platform template (the kit's, if one is
+    selected), then 30 seconds vertical."""
+    import brand_kits
+    platform = next((name for name, pattern in PLATFORM_WORDS if re.search(pattern, body.text, re.I)), None)
+    templates = brand_kits.load(body.kit).templates if body.kit else {}
+    template = templates.get(platform) or (brand_kits.Template(aspect=brand_kits.PLATFORMS[platform][0], seconds=brand_kits.PLATFORMS[platform][1])
+                                           if platform else None)
+    said = re.search(r"(\d{2,3})[- ]?(?:second|sec|s)\b", body.text)
+    seconds = body.seconds or (int(said[1]) if said else template.seconds if template else 30)
+    aspect = body.aspect or ("16:9" if re.search(r"\b(landscape|16:9)\b", body.text, re.I) else template.aspect if template else "9:16")
+    return max(10, min(120, seconds)), aspect
+
+
 def route(kind, body, provider, model, history, project, target_job, queue):
-    run = lambda name, args: creative_tools.run(name, args, queue)
+    # the selected brand kit applies to every kit-aware tool; a revision keeps the kit its original used
+    run = lambda name, args: creative_tools.run(name, {**({"kit": body.kit} if body.kit and name in KIT_TOOLS else {}), **args}, queue)
     who = lambda answer: {"provider": answer["provider"], "model": answer["model"]}
     if kind == "revise":
         if not target_job:
@@ -302,7 +324,7 @@ def route(kind, body, provider, model, history, project, target_job, queue):
                 list(range(len(previous.scenes) + 1, len(plan.scenes) + 1))
             args = {k: v for k, v in report["request"].items() if k in creative_tools.CreateReel.model_fields}
             result = run("create_reel", {**args, "project": project, "plan": plan.model_dump(), "series": target_job["series"],
-                                         "seed": target_job.get("seed")})
+                                         "seed": target_job.get("seed"), "editable": changed})
             note = f"Re-rendering with scene{'s' if len(changed) != 1 else ''} {', '.join(map(str, changed))} changed" if changed else \
                 "The plan did not change; re-rendering it as it was"
             return note + "; every other scene and narration line is reused.", {**result, **who(answer), "revision_of": target_job["output"]}
@@ -330,10 +352,10 @@ def route(kind, body, provider, model, history, project, target_job, queue):
                                         "seconds": min(5, body.seconds or 3), "reference": reference})
         return (plan.reply or "Generating a short clip.") + " Clips are up to 5 seconds at 480p on this GPU.", {**result, **who(answer)}
     if kind == "reel":
-        seconds = body.seconds or int((re.search(r"(\d{2,3})[- ]?(?:second|sec|s)\b", body.text) or [0, 30])[1])
-        aspect = body.aspect or ("16:9" if re.search(r"\b(landscape|youtube video|16:9)\b", body.text, re.I) else "9:16")
-        result = run("create_reel", {"project": project, "brief": body.text, "seconds": max(10, min(120, seconds)), "aspect": aspect,
-                                     "provider": provider, "model": model})
+        seconds, aspect = reel_format(body)
+        result = run("create_reel", {"project": project, "brief": body.text, "seconds": seconds, "aspect": aspect,
+                                     "provider": provider, "model": model,
+                                     "sources": re.findall(r"https?://[^\s<>\"')]+", body.text)[:20]})
         return (f"Producing a {seconds}-second {aspect} reel: {provider} writes the script and storyboard, Kokoro narrates, "
                 "SDXL makes the scenes and FFmpeg assembles it with captions."), result
     if kind == "audio":
@@ -397,7 +419,8 @@ def register(app, queue, database):
                     report = production.read(path, None) if path.is_file() else None
                     if report and report.get("qc"):
                         job["qc"] = {"passed": report["qc"]["passed"], "failed": [k for k, v in report["qc"]["checks"].items() if not v],
-                                     "seconds": report["qc"]["measured"]["seconds"]}
+                                     "seconds": report["qc"]["measured"]["seconds"], "requested": report["qc"]["measured"].get("requested_seconds"),
+                                     "claims": report["qc"].get("flagged_claims", []), "scenes": report["qc"].get("flagged_scenes", [])}
         return {"conversation": current, "messages": messages}
 
     @app.put("/api/chat/conversations/{cid}")

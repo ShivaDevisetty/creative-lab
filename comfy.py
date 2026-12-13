@@ -22,6 +22,9 @@ CODE = HOME / "ComfyUI"
 MODELS = ROOT / ".local-runtime" / "models" / "comfyui"
 WORK = ROOT / ".local-runtime" / "comfyui-work"
 HOST, PORT = "127.0.0.1", 8188
+# fp16 accumulation: 7-12 % faster SDXL and Wan on an RTX 4050 with equivalent output (SSIM 0.89-0.99 to the default
+# at the same seed; docs/v11/workspace.md, Performance). Takes effect when ComfyUI next starts.
+FLAGS = ["--fast", "fp16_accumulation"]
 PIN = {"repo": "https://github.com/comfyanonymous/ComfyUI", "tag": "v0.48.0", "commit": "96489a738aa2b10cf8505d63348543d5d9e0595a",
        "license": "GPL-3.0", "torch": ["torch==2.11.0", "torchvision==0.26.0", "torchaudio==2.11.0"],
        "torch_index": "https://download.pytorch.org/whl/cu128"}
@@ -41,6 +44,13 @@ PACKS = {
                            "c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68", 6740000000),
                            "vae/wan_2.1_vae.safetensors": ("split_files/vae/wan_2.1_vae.safetensors",
                            "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b", 254000000)}},
+    # Upstream GitHub release; it publishes no checksum, so the SHA-256 is pinned from the identical file (same size) that
+    # lllyasviel/Annotators@982e7ed keeps in Git LFS, and the download must match it.
+    "esrgan": {"source": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/", "revision": "v0.1.0",
+               "license": "BSD-3-Clause (weights trained on DF2K: DIV2K's terms say academic research; check before commercial use)",
+               "scope": "Optional local 4x image and video-frame upscaling after generation. Not needed for basic creation.",
+               "files": {"upscale_models/RealESRGAN_x4plus.pth": ("RealESRGAN_x4plus.pth",
+                         "4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1", 67040989)}},
 }
 UA = {"User-Agent": "creative-lab/11 (local model setup)"}
 
@@ -113,7 +123,7 @@ def download(name, reviewer=None):
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
         part = dest.with_name(dest.name + ".part")
-        url = f"https://huggingface.co/{pack['repo']}/resolve/{pack['revision']}/{path}"
+        url = pack["source"] + path if "source" in pack else f"https://huggingface.co/{pack['repo']}/resolve/{pack['revision']}/{path}"
         digest = hashlib.sha256()
         with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as response, part.open("wb") as out:
             while chunk := response.read(8 << 20):
@@ -124,7 +134,7 @@ def download(name, reviewer=None):
             raise ValueError(f"{target} does not match the pinned SHA-256")
         part.replace(dest)
     record = {"approved": bool(reviewer), "reviewer": reviewer or "", "pack": name, "license": pack["license"], "scope": pack["scope"],
-              "source": f"https://huggingface.co/{pack['repo']}", "revision": pack["revision"],
+              "source": pack.get("source") or f"https://huggingface.co/{pack['repo']}", "revision": pack["revision"],
               "files": {t: {"sha256": s, "bytes": (MODELS / t).stat().st_size} for t, (_, s, _) in pack["files"].items()},
               "approved_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()) if reviewer else ""}
     if reviewer:
@@ -148,8 +158,17 @@ def _get(path, timeout=10):
 
 def _post(path, body, timeout=60):
     data = json.dumps(body).encode("utf-8")
-    with urllib.request.urlopen(urllib.request.Request(_url(path), data=data, headers={"Content-Type": "application/json"}), timeout=timeout) as r:
-        raw = r.read()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(_url(path), data=data, headers={"Content-Type": "application/json"}), timeout=timeout) as r:
+            raw = r.read()
+    except urllib.error.HTTPError as error:  # a rejected workflow: say which input ComfyUI refused
+        try:
+            body = json.loads(error.read() or b"{}")
+        except ValueError:
+            body = {}
+        details = [e.get("details") or e.get("message", "") for node in (body.get("node_errors") or {}).values() for e in node.get("errors", [])]
+        raise ValueError("ComfyUI rejected the workflow: " + ("; ".join(filter(None, details)) or (body.get("error") or {}).get("message", "")
+                                                              or f"HTTP {error.code}")[:400]) from None
     return json.loads(raw) if raw else {}
 
 
@@ -171,13 +190,13 @@ def start():
         (WORK / folder).mkdir(parents=True, exist_ok=True)
     paths = WORK / "extra_model_paths.yaml"
     paths.write_text("creative_lab:\n  base_path: " + json.dumps(str(MODELS)) + "\n  is_default: true\n"
-                     "  checkpoints: checkpoints\n  diffusion_models: diffusion_models\n  text_encoders: text_encoders\n  vae: vae\n",
+                     "  checkpoints: checkpoints\n  diffusion_models: diffusion_models\n  text_encoders: text_encoders\n  vae: vae\n  upscale_models: upscale_models\n",
                      encoding="utf-8")
     log = (WORK / "comfyui.log").open("ab")
     _server = subprocess.Popen([str(python()), "-E", "-s", "main.py", "--listen", HOST, "--port", str(PORT), "--disable-auto-launch",
                                 "--disable-all-custom-nodes", "--disable-api-nodes", "--extra-model-paths-config", str(paths),
                                 "--output-directory", str(WORK / "output"), "--input-directory", str(WORK / "input"),
-                                "--temp-directory", str(WORK / "temp"), "--user-directory", str(WORK / "user")],
+                                "--temp-directory", str(WORK / "temp"), "--user-directory", str(WORK / "user"), *FLAGS],
                                cwd=CODE, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     for _ in range(240):
@@ -242,6 +261,13 @@ def run(workflow, *, timeout=1800, progress=None, cancelled=None):
         time.sleep(1)
 
 
+def choices(node, field):
+    """The values a running ComfyUI offers for a node's list input (for example the model files it can see)."""
+    info = json.loads(_get(f"/object_info/{node}", timeout=10)).get(node, {})
+    spec = info.get("input", {}).get("required", {}).get(field) or [[]]
+    return spec[1].get("options", []) if spec[0] == "COMBO" and len(spec) > 1 else spec[0] if isinstance(spec[0], list) else []
+
+
 def free():
     try:
         _post("/free", {"unload_models": True, "free_memory": True}, timeout=30)
@@ -253,6 +279,7 @@ def free():
 
 SIZES = {"1:1": (1024, 1024), "16:9": (1344, 768), "9:16": (768, 1344), "4:5": (896, 1152), "3:2": (1216, 832), "2:3": (832, 1216)}
 NEGATIVE = "blurry, low quality, distorted, deformed, watermark, signature, text artifacts"
+VIDEO_NEGATIVE = "static, blurry, low quality, distorted, watermark, text"
 
 
 def image_workflow(prompt, *, aspect="1:1", seed=None, steps=28, cfg=6.5, negative=NEGATIVE, source=None, mask=None,
@@ -290,8 +317,9 @@ VIDEO_SIZES = {"16:9": (832, 480), "9:16": (480, 832), "1:1": (624, 624)}
 
 
 def video_workflow(prompt, *, aspect="16:9", seconds=3.0, fps=16, seed=None, steps=20, reference=None,
-                   negative="static, blurry, low quality, distorted, watermark, text"):
+                   negative=None):
     """Wan 2.1 VACE 1.3B: text-to-video, or photo-to-video when a reference image is given (the photo is frame 0)."""
+    negative = negative or VIDEO_NEGATIVE
     width, height = VIDEO_SIZES[aspect]
     length = max(5, min(81, int(seconds * fps) // 4 * 4 + 1))
     seed = random.randrange(2**32) if seed is None else seed
@@ -334,8 +362,8 @@ def generate(kind, workflow, *, timeout, progress=None, cancelled=None):
 def generate_many(kind, workflows, *, timeout, progress=None, cancelled=None):
     """Several workflows under one lease, so the model loads once; returns each workflow's output files."""
     import ollama_inference
-    needed = "image_ready" if kind == "image" else "video_ready"
-    if not status()[needed]:
+    needed = {"image": "image_ready", "video": "video_ready"}.get(kind)  # other kinds check their own pack first
+    if needed and not status()[needed]:
         raise ValueError(f"Local {kind} generation needs ComfyUI and the approved {'SDXL' if kind == 'image' else 'Wan 2.1 VACE'} models")
     with ollama_inference.device() as db:
         try:

@@ -14,6 +14,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+import brand_kits
 import comfy
 import production
 import studio
@@ -35,6 +36,7 @@ class CreateProject(Args):
 
 
 class GenerateImage(Args):
+    kit: str = Field(default="", pattern=r"^$|^[a-z0-9][a-z0-9-]{0,39}$", description="Brand kit to follow (slug); empty for none")
     project: str = Field(pattern=SLUG)
     prompt: str = Field(min_length=3, max_length=1500)
     aspect: Literal["1:1", "16:9", "9:16", "4:5", "3:2", "2:3"] = "1:1"
@@ -55,6 +57,7 @@ class EditImage(Args):
 
 
 class GenerateLogo(Args):
+    kit: str = Field(default="", pattern=r"^$|^[a-z0-9][a-z0-9-]{0,39}$", description="Brand kit to follow (slug); empty for none")
     project: str = Field(pattern=SLUG)
     brand: str = Field(min_length=1, max_length=60)
     idea: str = Field(default="", max_length=400)
@@ -63,6 +66,7 @@ class GenerateLogo(Args):
 
 
 class GenerateVideo(Args):
+    kit: str = Field(default="", pattern=r"^$|^[a-z0-9][a-z0-9-]{0,39}$", description="Brand kit to follow (slug); empty for none")
     project: str = Field(pattern=SLUG)
     prompt: str = Field(min_length=3, max_length=1500)
     aspect: Literal["16:9", "9:16", "1:1"] = "16:9"
@@ -72,17 +76,20 @@ class GenerateVideo(Args):
 
 
 class CreateReel(Args):
+    kit: str = Field(default="", pattern=r"^$|^[a-z0-9][a-z0-9-]{0,39}$", description="Brand kit to follow (slug); empty for none")
     project: str = Field(pattern=SLUG)
     brief: str = Field(min_length=3, max_length=4000)
     seconds: int = Field(default=30, ge=10, le=120)
     aspect: Literal["9:16", "16:9", "1:1", "4:5"] = "9:16"
-    voice: str = Field(default="af_heart", pattern=r"^[ab][fm]_[a-z]{2,20}$")
+    voice: str | None = Field(default=None, pattern=r"^[ab][fm]_[a-z]{2,20}$", description="Kokoro voice; default: the kit's or af_heart")
     captions: bool = True
     visuals: Literal["generated", "cards"] = "generated"
     provider: str = Field(default="ollama", max_length=40)
     model: str = Field(default="", max_length=200)
     series: str = Field(default="", pattern=r"^[a-z0-9-]{0,40}$")
     plan: dict | None = None
+    editable: list[int] | None = Field(default=None, max_length=14, description="With a plan: scene numbers whose narration may be reworded to fit the length")
+    sources: list[str] = Field(default_factory=list, max_length=20, description="References for the facts in the brief; kept with the reel")
     seed: int | None = Field(default=None, ge=0, le=2**32 - 1)
 
 
@@ -184,38 +191,69 @@ def run(name, raw, queue):
         need("image")
         studio.existing(a.project)
         seed = a.seed if getattr(a, "seed", None) is not None else random.randrange(2**31)
+        kit = brand_kits.load(a.kit) if getattr(a, "kit", "") else None
         if name == "generate_logo":
             idea = re.sub(re.escape(a.brand), "the brand", a.idea, flags=re.I) if a.brand.strip() else a.idea
             # The name stays out of the prompt: SDXL turns any name into misspelt lettering.
-            prompt = f"Logo symbol. {idea}. {('Colours: ' + a.colors + '.') if a.colors else ''} {LOGO_STYLE}"
-            params = [{"prompt": prompt[:1500], "aspect": "1:1", "seed": seed + n, "negative": LOGO_NEGATIVE} for n in range(a.count)]
+            colors = a.colors or (brand_kits.color_words(kit) if kit else "")
+            prompt = f"Logo symbol. {idea}. {('Colours: ' + colors + '.') if colors else ''} {LOGO_STYLE}"
+            params = [{"prompt": prompt[:1500], "aspect": "1:1", "seed": seed + n, "negative": brand_kits.negative(kit, LOGO_NEGATIVE)}
+                      for n in range(a.count)]
         elif name == "edit_image":
             source = project_file(a.project, a.source)
             mask = mask_file(a.project, source, a.region) if a.region else None
             params = [{"prompt": a.prompt, "aspect": "1:1", "seed": seed + n, "source": source, "mask": mask,
                        "denoise": a.strength if not mask else max(a.strength, .75)} for n in range(a.count)]
         else:
-            params = [{"prompt": a.prompt, "aspect": a.aspect, "seed": seed + n, "steps": a.steps} for n in range(a.count)]
+            params = [{"prompt": brand_kits.prompt(kit, a.prompt)[:1500], "aspect": a.aspect, "seed": seed + n, "steps": a.steps,
+                       "negative": brand_kits.negative(kit, comfy.NEGATIVE)} for n in range(a.count)]
         rows = queue.submit_many(a.project, [{"operation": "generate-image", "output": output_name("image", ".png"), "params": p}
                                              for p in params])
-        return jobs_payload(rows, "image", {"engine": "SDXL base 1.0 via ComfyUI (local)", "seed": seed, "prompt": params[0]["prompt"]})
+        return jobs_payload(rows, "image", {"engine": "SDXL base 1.0 via ComfyUI (local)", "seed": seed, "prompt": params[0]["prompt"],
+                                            **({"logo": a.brand, "kit": a.kit} if name == "generate_logo" else {})})
+    if name == "vectorize_logo":
+        import logo_vector
+        source = production.local_file(studio.directory(studio.existing(a.project), "exports"), a.source)
+        if not source.is_file():
+            source = project_file(a.project, a.source)
+        kit = brand_kits.load(a.kit) if a.kit else None
+        report = logo_vector.export(source, studio.directory(studio.existing(a.project), "exports"), name=a.name, kit=kit, colors=a.colors)
+        record = production.state(a.project) / "logo-vectors"
+        record.mkdir(exist_ok=True)
+        production.save(record / f"{Path(a.source).stem}.json", report)
+        return report
     if name == "generate_video":
         need("video")
         studio.existing(a.project)
         seed = a.seed if a.seed is not None else random.randrange(2**31)
-        params = {"prompt": a.prompt, "aspect": a.aspect, "seconds": a.seconds, "seed": seed,
+        kit = brand_kits.load(a.kit) if a.kit else None
+        params = {"prompt": brand_kits.prompt(kit, a.prompt)[:1500], "aspect": a.aspect, "seconds": a.seconds, "seed": seed,
                   "reference": project_file(a.project, a.reference) if a.reference else None}
+        if kit and kit.avoid:
+            params["negative"] = brand_kits.negative(kit, comfy.VIDEO_NEGATIVE)
         rows = [queue.submit(a.project, {"operation": "generate-video", "output": output_name("video", ".mp4"), "params": params})]
         return jobs_payload(rows, "video", {"engine": "Wan 2.1 VACE 1.3B via ComfyUI (local)", "seed": seed, "prompt": a.prompt})
     if name == "create_reel":
         studio.existing(a.project)
         params = a.model_dump(exclude={"project"})
         params["seed"] = a.seed if a.seed is not None else random.randrange(2**31)
+        params["voice"] = a.voice or (brand_kits.load(a.kit).narration.voice if a.kit else "af_heart")
         params["series"] = a.series or f"reel-{random.randrange(16**6):06x}"
-        if params["plan"] is None:
-            params.pop("plan")
+        for optional in ("plan", "editable"):
+            if params[optional] is None:
+                params.pop(optional)
         rows = [queue.submit(a.project, {"operation": "reel", "output": output_name("reel", ".mp4"), "params": params})]
         return jobs_payload(rows, "video", {"engine": "reel pipeline", "series": params["series"], "seed": params["seed"]})
+    if name == "enhance_media":
+        import enhance
+        source = project_file(a.project, a.source)
+        facts = enhance.plan(production.local_file(studio.directory(studio.existing(a.project), "source"), source), a.upscale, a.interpolate)
+        suffix = ".png" if facts["still"] else ".mp4"
+        rows = [queue.submit(a.project, {"operation": "enhance", "output": output_name("enhanced", suffix),
+                                         "params": {"source": source, "upscale": a.upscale, "interpolate": a.interpolate}})]
+        return jobs_payload(rows, "image" if facts["still"] else "video",
+                            {"engine": " + ".join(filter(None, ["Real-ESRGAN x4plus via ComfyUI" if a.upscale > 1 else "",
+                                                                "FFmpeg motion interpolation" if a.interpolate else ""]))})
     if name == "generate_voice":
         import narration
         studio.existing(a.project)
@@ -254,13 +292,31 @@ def run(name, raw, queue):
     raise ValueError("Unknown tool")
 
 
+class VectorizeLogo(Args):
+    project: str = Field(pattern=SLUG)
+    source: str = Field(pattern=NAME, description="A generated logo image in the project")
+    name: str = Field(default="", max_length=60, description="Brand name for the editable lockup; empty for the mark only")
+    kit: str = Field(default="", pattern=r"^$|^[a-z0-9][a-z0-9-]{0,39}$", description="Brand kit for colours and typography")
+    colors: int = Field(default=8, ge=2, le=16, description="Most colours to trace")
+
+
+class EnhanceMedia(Args):
+    project: str = Field(pattern=SLUG)
+    source: str = Field(pattern=NAME, description="An image or video in the project")
+    upscale: Literal[1, 2, 4] = Field(default=2, description="Real-ESRGAN upscale factor; 1 for none")
+    interpolate: bool = Field(default=False, description="Video only: double the frame rate with motion-compensated interpolation")
+
+
 TOOLS = {
     "create_project": (CreateProject, "Create a project folder for new work."),
     "generate_image": (GenerateImage, "Generate images from a prompt with SDXL (local, ComfyUI)."),
     "edit_image": (EditImage, "Edit an image: image-to-image, or regenerate only a box region."),
     "generate_logo": (GenerateLogo, "Generate logo concepts with SDXL (local)."),
+    "vectorize_logo": (VectorizeLogo, "Trace a logo image into SVG paths (VTracer): transparent PNG, colour variants and an editable lockup."),
     "generate_video": (GenerateVideo, "Generate a short video clip with Wan 2.1 VACE 1.3B (local); optional photo to animate (used as the first frame)."),
     "create_reel": (CreateReel, "Create a narrated, captioned reel from a brief, or re-render one from a revised plan."),
+    "enhance_media": (EnhanceMedia, "Optional: upscale an image or short video with Real-ESRGAN and/or double a video's frame rate; "
+                                    "writes a before/after comparison."),
     "generate_voice": (GenerateVoice, "Narrate text with Kokoro (local)."),
     "write": (Write, "Write or revise text with the chosen AI provider."),
     "get_job_status": (JobRef, "Read a job's status and output."),

@@ -184,7 +184,7 @@ def comfyui():
     import comfy
     return comfy.install(kokoro_base_python(),execution.run)
 def comfy_models(pack,reviewer=None):
-    """Download a pinned ComfyUI model pack (sdxl: 6.9 GB; wan-vace: 11.3 GB), verify every file's SHA-256 and record a
+    """Download a pinned ComfyUI model pack (sdxl: 6.9 GB; wan-vace: 11.3 GB; esrgan: 67 MB), verify every file's SHA-256 and record a
     named reviewer's approval."""
     import comfy
     return comfy.download(pack,reviewer)
@@ -195,19 +195,25 @@ def siglip_model(reviewer=None):
     execution.run([local_engines.venv_python("kokoro"),"-m","pip","install","--disable-pip-version-check","--only-binary=:all:","--no-deps",
                    "--require-hashes","-r",ROOT/"engines"/"siglip-requirements.txt"],timeout=1800)  # SentencePiece tokenizer
     return siglip.download(reviewer)
+def install_vtracer():
+    """VTracer (MIT OR Apache-2.0, about 1 MB, no dependencies) for logo vector export, hash-checked, into this environment."""
+    execution.run([sys.executable,"-m","pip","install","--disable-pip-version-check","--only-binary=:all:","--no-deps",
+                   "--require-hashes","-r",ROOT/"engines"/"vtracer-requirements.txt"],timeout=600)
+    import importlib.metadata
+    return {"vtracer":importlib.metadata.version("vtracer")}
 def main():
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest="cmd",required=True)
     s.add_parser("doctor");s.add_parser("gpus")
     a=s.add_parser("verify-model");a.add_argument("path")
     a=s.add_parser("install-wheels");a.add_argument("project");a.add_argument("manifest")
     a=s.add_parser("install-faster-whisper");a.add_argument("--cuda",action="store_true",help="Add pinned NVIDIA cuBLAS/cuDNN wheels (about 1 GB)")
-    s.add_parser("install-yt-dlp");s.add_parser("install-hyperframes");s.add_parser("install-kokoro");s.add_parser("engines")
+    s.add_parser("install-yt-dlp");s.add_parser("install-vtracer");s.add_parser("install-hyperframes");s.add_parser("install-kokoro");s.add_parser("engines")
     a=s.add_parser("whisper-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the MIT-licensed weights")
     a=s.add_parser("face-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the MIT-licensed YuNet model")
     a=s.add_parser("segment-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the Apache-2.0 PP-HumanSeg model")
     a=s.add_parser("kokoro-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the Apache-2.0 Kokoro-82M weights")
     s.add_parser("install-comfyui")
-    a=s.add_parser("comfy-models");a.add_argument("pack",choices=["sdxl","wan-vace"]);a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the pack's licence and scope")
+    a=s.add_parser("comfy-models");a.add_argument("pack",choices=["sdxl","wan-vace","esrgan"]);a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the pack's licence and scope")
     a=s.add_parser("siglip-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the Apache-2.0 SigLIP base weights")
     a=s.add_parser("embedding-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the Apache-2.0 nomic-embed-text v1.5 model")
     a=p.parse_args()
@@ -216,6 +222,7 @@ def main():
         elif a.cmd=="gpus":r=gpus()
         elif a.cmd=="verify-model":r=execution.verify_model(Path(a.path).resolve())
         elif a.cmd=="install-faster-whisper":r=install_engine("faster-whisper",a.cuda)
+        elif a.cmd=="install-vtracer":r=install_vtracer()
         elif a.cmd in ("install-yt-dlp","install-hyperframes","install-kokoro"):r=install_engine(a.cmd.removeprefix("install-"))
         elif a.cmd=="whisper-model":r=whisper_model(a.approve_as)
         elif a.cmd=="face-model":r=face_model(a.approve_as)

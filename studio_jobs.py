@@ -46,9 +46,9 @@ SUFFIXES = {**production.EXT, "timeline": {".mp4"}, "motion": {".mp4"}, "master"
             "auto-analyze": {".json"}, "acquire-reference": {".mp4"}, "style-measure": {".json"}, "auto-motion": {".json"},
             "auto-track": {".json"}, "auto-snapshots": {".json"}, "capture-screenshot": {".json"},
             "narration": {".wav"}, "narration-takes": {".json"}, "matte-v101": {".webm"}, "behind-v101": {".mp4"}, "crops-v101": {".mp4"}, "auto-matte": {".json"},
-            "rig-v101": {".webm", ".mp4"}, "generate-image": {".png"}, "generate-video": {".mp4"}, "reel": {".mp4"}}
+            "rig-v101": {".webm", ".mp4"}, "generate-image": {".png"}, "generate-video": {".mp4"}, "reel": {".mp4"}, "enhance": {".png", ".mp4"}}
 TOOLS.update({name: ("ffmpeg", "ffprobe") for name in ("range-preview", "reference-analysis", "audio-trim", "local-image",
-                                                        "generate-image", "generate-video", "reel")})
+                                                        "generate-image", "generate-video", "reel", "enhance")})
 TOOLS.update({"transcribe": ("whisper-cli", "ffmpeg"), "auto-analyze": ("ffmpeg", "ffprobe"), "acquire-reference": ("ffmpeg", "ffprobe"), "style-measure": ("ffmpeg", "ffprobe"), "auto-motion": ("ffmpeg", "ffprobe"),
               "auto-track": ("ffmpeg", "ffprobe"), "auto-snapshots": ("ffmpeg", "ffprobe"), "capture-screenshot": ("ffmpeg", "ffprobe"),
               "narration": ("ffmpeg", "ffprobe"), "narration-takes": ("ffmpeg", "ffprobe"),
@@ -153,6 +153,10 @@ def run_render(project, spec, stage):
         with out.open("xb") as handle:
             handle.write(raw)
         execution.probe(out)
+    elif operation == "enhance":
+        import enhance
+        enhance.run(file_path(project, "source", params["source"]), out, spec["output"], upscale=params["upscale"],
+                    interpolate=params["interpolate"], progress=lambda f, phase: progress(f, 1, phase))
     elif operation == "reel":
         import reel
         reel.render(project, params, out, progress)
@@ -168,7 +172,8 @@ def run_render(project, spec, stage):
             files = comfy.generate("image", workflow, timeout=1200, progress=report)
         else:
             workflow, _, _ = comfy.video_workflow(params["prompt"], aspect=params["aspect"], seconds=params["seconds"], seed=params["seed"],
-                                                  reference=asset(params.get("reference")), steps=params.get("steps", 20))
+                                                  reference=asset(params.get("reference")), steps=params.get("steps", 20),
+                                                  negative=params.get("negative"))
             files = comfy.generate("video", workflow, timeout=3600, progress=report)
         if not files:
             raise ValueError("ComfyUI finished without an output file")
@@ -426,7 +431,7 @@ class Queue:
                         return
                     stage = self.stage(job)
                     process = subprocess.Popen(
-                        [sys.executable, "-B", str(Path(__file__).resolve()), job["project"], stage.name],
+                        [sys.executable, "-B", str(Path(__file__).resolve()), job["project"], stage.name, str(self.database)],
                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
                         text=True, encoding="utf-8", start_new_session=os.name != "nt", cwd=studio.ROOT,
                         env={**os.environ, "TMP": scratch, "TEMP": scratch, "TMPDIR": scratch},
@@ -475,6 +480,9 @@ class Queue:
 
 if __name__ == "__main__":
     try:
+        if len(sys.argv) > 3:  # brand kits live beside the queue's database
+            import brand_kits
+            brand_kits.use_database(sys.argv[3])
         run_render(sys.argv[1], json.load(sys.stdin), sys.argv[2])
     except subprocess.CalledProcessError as error:
         print(error.stderr or str(error), file=sys.stderr)

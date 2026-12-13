@@ -567,6 +567,29 @@
         "tests/acceptance_broll_retrieval.py"
       ],
       "result": "Live on the RTX 4050 (6 GB): SDXL 1344x768 in about 40 s, region edit in 40 s, four variations in 146 s; Wan 2.1 VACE 3 s 832x480 clip in 416 s (5.05 GB peak); 9-scene reel in 407 s with automated checks; one-scene reel revision in 85 s."
+    },
+    "V11-CLOSURE": {
+      "implementation": [
+        "reel.py",
+        "fact_check.py",
+        "media_qc.py",
+        "brand_kits.py",
+        "logo_vector.py",
+        "enhance.py",
+        "comfy.py",
+        "providers.py",
+        "mcp_server.py",
+        "auto_broll.py",
+        "studio-web/src/brand-kits.tsx",
+        "studio-web/src/chat.tsx"
+      ],
+      "tests": [
+        "tests/test_v11.py",
+        "tests/test_auto_assist.py",
+        "studio-web/e2e/brand-kits.spec.ts",
+        "tests/acceptance_broll_retrieval.py"
+      ],
+      "result": "V11 quality and acceptance closure, 12 December 2026, RTX 4050 Laptop (6 GB), synthetic briefs and generated or licensed media; see docs/v11/workspace.md#quality-and-acceptance-closure."
     }
   },
   "items": [
@@ -2706,13 +2729,15 @@
     {
       "id": "V11-03",
       "status": "partial",
-      "implemented": "Providers: Ollama, Anthropic, OpenAI, Gemini, OpenRouter, Groq, Hugging Face, Replicate and custom OpenAI-compatible with masked keys in Windows Credential Manager, test, model discovery, default model, permissions, budgets, usage, reported cost and rate-limit headers; Claude Code, Codex and Gemini CLIs detected.",
+      "implemented": "Providers: Ollama, Anthropic, OpenAI, Gemini, OpenRouter, Groq, Hugging Face, Replicate and custom OpenAI-compatible with masked keys in Windows Credential Manager, test, model discovery, default model, permissions, budgets, usage, reported cost and rate-limit headers; Claude Code, Codex and Gemini CLIs detected. Routing, model discovery, key headers, no key in replies, attachment permission and explicit-only fallback are tested end to end against local fake OpenAI, Anthropic and Gemini servers.",
       "source": "V11 brief",
       "evidence": [
-        "V11"
+        "V11",
+        "V11-CLOSURE"
       ],
       "remaining": [
-        "No live call to a cloud provider was made: no keys were provided. Replicate has a connection test only (no chat).",
+        "No live call to a cloud provider was made: no keys or spending authorization were provided. Replicate has a connection test only (no chat).",
+        "Cloud vision and cloud image or video generation are not wired; pictures go to local models only and every picture and clip is rendered locally.",
         "Keyring storage outside Windows is not implemented; saving a key there fails closed."
       ]
     },
@@ -2728,14 +2753,15 @@
     },
     {
       "id": "V11-05",
-      "status": "partial",
-      "implemented": "Typed tools shared by the chat, CLI (creative_tools.py call) and MCP (creative_tool, list_creative_tools); strict schemas, no shell.",
+      "status": "verified",
+      "implemented": "Typed tools shared by the chat, CLI (creative_tools.py call) and MCP; mcp_server.py is a standard-library stdio server exposing every creative tool by name. Claude Code 2.1 connected live with only these tools allowed and, through tool calls alone, created a project and generated an SDXL image; strict schemas, no shell.",
       "source": "V11 brief",
       "evidence": [
-        "V11"
+        "V11",
+        "V11-CLOSURE"
       ],
       "remaining": [
-        "MCP was not exercised with a live MCP client in this release.",
+        "Gemini CLI 0.60 is installed but not signed in (HTTP 401) and Codex CLI is not installed, so neither was tested live.",
         "analyze_reference, compare_outputs and preview_output are not separate tools; the chat and Preview Gallery cover them."
       ]
     },
@@ -2752,14 +2778,13 @@
     {
       "id": "V11-07",
       "status": "verified",
-      "implemented": "Logos: four SDXL logo marks from a chat brief, rendered live (1024x1024, about 2 minutes for four). Marks are drawn without lettering because SDXL misspells names; the name is added as real type in Logo Studio.",
+      "implemented": "Logos: four SDXL logo marks from a chat brief, rendered live (1024x1024, about 2 minutes for four). Marks are drawn without lettering because SDXL misspells names; the name is added as real type in Logo Studio. Export SVG traces a chosen mark (see V11-25).",
       "source": "V11 brief",
       "evidence": [
-        "V11"
+        "V11",
+        "V11-CLOSURE"
       ],
-      "remaining": [
-        "Vector tracing of a chosen mark is not offered."
-      ]
+      "remaining": []
     },
     {
       "id": "V11-08",
@@ -2777,10 +2802,11 @@
     {
       "id": "V11-09",
       "status": "verified",
-      "implemented": "Reels from one prompt: plan, Kokoro narration, SDXL scene pictures, title card, word captions, FFmpeg assembly and automated checks including length against the request; QC shown in the chat.",
+      "implemented": "Reels from one prompt: plan, Kokoro narration, SDXL scene pictures, title card, word captions, FFmpeg assembly and automated checks including length against the request; QC shown in the chat. The narration is fitted to the requested length before rendering (V11-22), claims are checked (V11-23) and scene pictures reviewed (V11-24); a brand kit styles the cards, captions, voice and watermark.",
       "source": "V11 brief",
       "evidence": [
-        "V11"
+        "V11",
+        "V11-CLOSURE"
       ],
       "remaining": []
     },
@@ -2809,10 +2835,11 @@
     {
       "id": "V11-12",
       "status": "partial",
-      "implemented": "B-roll with SigLIP picture matching and description+picture fusion, thresholds from development and validation only; held-out-3 precision 0.71 recall 0.50 (SigLIP).",
+      "implemented": "B-roll with SigLIP picture matching and description+picture fusion, thresholds from development and validation only; held-out-3 precision 0.71 recall 0.50 (SigLIP). In the closure a Gemma 3 4B check of SigLIP's candidates by looking was tried and removed: on development and validation it lowered placed precision (0.75 to 0.38, 1.0 to 0.50) with recall with review unchanged.",
       "source": "V11 brief",
       "evidence": [
-        "V11"
+        "V11",
+        "V11-CLOSURE"
       ],
       "remaining": [
         "Targets of 0.90 precision and 0.80 recall are not met; B-roll stays review-first."
@@ -2820,14 +2847,15 @@
     },
     {
       "id": "V11-13",
-      "status": "deferred",
-      "implemented": "Brand kits with creative memory saved only after approval.",
+      "status": "partial",
+      "implemented": "Brand Kits & Styles keeps several kits (colours, fonts, card lettering, heading case, image style and avoid list, captions, watermark, voice, logos, reference media checked by FFprobe, platform lengths and shapes). A kit picked in the chat styles images, logos, video, photo animation and reels; a branded 30-second reel was rendered live with the kit's palette, captions, voice and watermark.",
       "source": "V11 brief",
       "evidence": [
-        "V11"
+        "V11",
+        "V11-CLOSURE"
       ],
       "remaining": [
-        "Brand Kits & Styles uses the existing per-project style manager; multiple kits and approved memory are not built."
+        "Creative memory learned from conversations is not built: a kit changes only when you save it."
       ]
     },
     {
@@ -2894,14 +2922,17 @@
     },
     {
       "id": "V11-20",
-      "status": "deferred",
-      "implemented": "Upscaling (Real-ESRGAN) and frame interpolation (RIFE).",
+      "status": "partial",
+      "implemented": "Enhance: Real-ESRGAN x4plus (conditionally approved after licence, checksum, size and hardware review; SHA-256 pinned) upscales images and videos 2x or 4x through ComfyUI's upscale nodes, with input, output and frame limits and the shared GPU lease; video frame rate doubled with FFmpeg motion-compensated interpolation; a before/after comparison is written. Measured: 1024 px image to 2048 px in 17 s (4.4 GB VRAM); 49-frame 832x480 clip to 1664x960 at 32 fps in 279 s.",
       "source": "V11 brief",
       "evidence": [
-        "V11"
+        "V11",
+        "V11-CLOSURE"
       ],
       "remaining": [
-        "Held: Real-ESRGAN's training data is academic-use only; RIFE weights have no published checksums. Named as unavailable in the chat."
+        "RIFE stays held (no pinned weights or checksums); interpolation uses FFmpeg instead.",
+        "Real-ESRGAN weights were trained on DIV2K, whose terms are academic-research-only: check before commercial use.",
+        "A ComfyUI started before the model was installed must be restarted; Studio says so."
       ]
     },
     {
@@ -2915,6 +2946,82 @@
       "remaining": [
         "Not offered without authorization and approved models (SadTalker, MuseTalk, LivePortrait, LatentSync and Chatterbox are held)."
       ]
+    },
+    {
+      "id": "V11-22",
+      "status": "verified",
+      "implemented": "Reel length: the script gets a word budget, then Studio adjusts title, pauses and ending, then speaking speed (0.92-1.12), then asks the provider to reword only editable scenes; words are never cut. Live: 30-second request delivered 30.000 s (21-word script reworded to 58 words, speed 0.949).",
+      "source": "V11 quality and acceptance closure",
+      "evidence": [
+        "V11",
+        "V11-CLOSURE"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "V11-23",
+      "status": "verified",
+      "implemented": "Claims check before narration: factual statements, advice and instructions get a verdict; flagged lines in editable scenes are rewritten once and re-checked; the rest are shown under the reel. The brief and pasted links count as sources; fiction cannot hide claims in a factual script. qwen3:4b flagged 6 of 6 wrong lines and 0 of 6 correct ones, twice.",
+      "source": "V11 quality and acceptance closure",
+      "evidence": [
+        "V11",
+        "V11-CLOSURE"
+      ],
+      "remaining": [
+        "The model has no web access: an unflagged claim is not proven."
+      ]
+    },
+    {
+      "id": "V11-24",
+      "status": "partial",
+      "implemented": "Picture review: Gemma 3 4B checklist and SigLIP description match per scene; a flagged scene is regenerated once with a new seed and the better kept; the rest are listed under the reel.",
+      "source": "V11 quality and acceptance closure",
+      "evidence": [
+        "V11",
+        "V11-CLOSURE"
+      ],
+      "remaining": [
+        "On 12 labelled SDXL frames Gemma caught 2 of 6 defective frames (no false alarms on 4 clean ones): a person must still watch the reel."
+      ]
+    },
+    {
+      "id": "V11-25",
+      "status": "verified",
+      "implemented": "Logo vectors: VTracer (MIT, installed by setup_manager.py) traces a mark into colour paths; SVG, transparent PNG, dark and light knockouts, brand-colour version and side-by-side and stacked lockups with live <text>; every SVG checked for paths and no embedded raster. Live from the browser: 83 paths, similarity 0.975.",
+      "source": "V11 quality and acceptance closure",
+      "evidence": [
+        "V11",
+        "V11-CLOSURE"
+      ],
+      "remaining": [
+        "Potrace not adopted (GPL-2.0, one colour)."
+      ]
+    },
+    {
+      "id": "V11-26",
+      "status": "verified",
+      "implemented": "Performance: ComfyUI is started with --fast fp16_accumulation. Same seeds: SDXL single image 35.0-37.3 s to 31.8 s, two images 61.2-62.4 s to 57.6 s, Wan 2.1 3 s clip 419 s to 383.5 s, same VRAM peak (5.1-5.7 GB), visually equivalent output.",
+      "source": "V11 quality and acceptance closure",
+      "evidence": [
+        "V11",
+        "V11-CLOSURE"
+      ],
+      "remaining": [
+        "Keeping models in RAM between jobs is not possible with 15.7 GB RAM (peaks at 15.4 GB)."
+      ]
+    },
+    {
+      "id": "V11-27",
+      "status": "verified",
+      "implemented": "Preservation: every existing skill, CLI and production process kept; the full unit, regression and browser suites were run after the closure changes.",
+      "source": "V11 quality and acceptance closure",
+      "evidence": [
+        "V11",
+        "V11-CLOSURE"
+      ],
+      "remaining": [
+        "The separate preservation specification referred to in the closure brief was not received; preservation was checked against the existing skills, CLIs and test suites."
+      ]
     }
   ],
   "v11": {
@@ -2924,10 +3031,10 @@
       "blocked": 9
     },
     "after": {
-      "verified": 50,
-      "partial": 125,
+      "verified": 56,
+      "partial": 127,
       "blocked": 9,
-      "deferred": 4,
+      "deferred": 2,
       "consolidated": 1,
       "removed": 2
     },

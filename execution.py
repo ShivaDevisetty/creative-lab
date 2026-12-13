@@ -236,8 +236,9 @@ def timeline(project,manifest,output,*,progress=None,frame_range=None,generated=
             index = inputs[0]
             inputs[0] += 1
             path = asset(overlay["file"])
-            width = int(number(overlay["width"], 16, w))
-            height = int(number(overlay["height"], 16, h))
+            # even sizes: 4:2:0 layers cannot be odd, and an odd box made the contain pad fail
+            width = int(number(overlay["width"], 16, w)) // 2 * 2
+            height = int(number(overlay["height"], 16, h)) // 2 * 2
             x = int(number(overlay["x"], 0, w-width))
             y = int(number(overlay["y"], 0, h-height))
             begin = number(overlay["offset"], 0, duration)

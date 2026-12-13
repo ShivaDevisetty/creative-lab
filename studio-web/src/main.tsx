@@ -15,6 +15,7 @@ import { applyTheme, compactLogo, useResolvedTheme } from './themes';
 import { api, defaults, entryName, fileUrl, notify, preferences, projectPath, titleCase, useQueue, useResource, useStudio, type Catalog, type Engines, type Entry, type Job, type Media, type Operations, type Preferences, type Project } from './data';
 import { Button, Empty, ErrorState, Field, Loading, Modal, Skeleton } from './ui';
 
+const BrandKits = lazy(() => import('./brand-kits').then(module => ({ default: module.BrandKits })));
 const MediaLibrary = lazy(() => import('./media').then(module => ({ default: module.MediaLibrary })));
 const RenderForm = lazy(() => import('./editors').then(module => ({ default: module.RenderForm })));
 const TimelineEditor = lazy(() => import('./editors').then(module => ({ default: module.TimelineEditor })));
@@ -256,7 +257,7 @@ function App() {
       {page !== 'Templates' && page !== 'Advanced Tools' && <div className="hub-start"><p>Fastest route: describe it in AI Creative Chat and the right engine runs for you.</p>
         <Button variant="primary" onClick={() => navigate('New Creation')}>Start in chat</Button></div>}
       <Hub hub={page} navigate={navigate} /></div>; break;
-    case 'Brand Kits & Styles': content = <div className="stack">{requiresProject(<StyleManager key={slug} slug={slug} />)}
+    case 'Brand Kits & Styles': content = <div className="stack"><BrandKits />{requiresProject(<StyleManager key={slug} slug={slug} />)}
       <Hub hub="Templates" navigate={navigate} /></div>; break;
     case 'AI Providers & Engines': content = <div className="stack"><AIProviders />
       <GenerationEngines openManager={() => navigate('Settings', 'engines')} /></div>; break;
