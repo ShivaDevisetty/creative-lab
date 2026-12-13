@@ -1,12 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
+import { openTool } from './helpers';
 import AxeBuilder from '@axe-core/playwright';
 
 test('redesigned studio persists appearance and navigation and keeps every studio reachable', async ({ page }, info) => {
   const slug = 'redesign-proof-' + Date.now();
   const headers = { 'X-Studio-Request': '1' };
   await page.setViewportSize({ width: 1440, height: 960 });
-  await page.goto('/');
+  await page.goto('/#overview');
   await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
 
   async function put(path: string, data: object) {
@@ -44,10 +45,10 @@ test('redesigned studio persists appearance and navigation and keeps every studi
   expect(manifest.name).toBe('Creative Lab');
   await take('redesign-overview-light');
 
-  const studios = nav.getByRole('button', { name: 'Creative Studios' });
+  const studios = nav.getByRole('button', { name: 'Create', exact: true });
   await studios.click();
   await expect(studios).toHaveAttribute('aria-expanded', 'false');
-  await expect(nav.getByRole('button', { name: 'Video Editor' })).toBeHidden();
+  await expect(nav.getByRole('button', { name: 'Video & Reels' })).toBeHidden();
   await page.reload();
   await expect(studios).toHaveAttribute('aria-expanded', 'false');
   await page.keyboard.press('/');
@@ -98,10 +99,10 @@ test('redesigned studio persists appearance and navigation and keeps every studi
   }
   await page.getByRole('radio', { name: 'Telegram Blue', exact: true }).check();
   await take('redesign-appearance-dark');
-  await nav.getByRole('button', { name: 'Overview', exact: true }).click();
+  await openTool(page, 'Overview');
   await expect(page.getByRole('heading', { name: 'Continue working' })).toBeVisible();
   await take('redesign-overview-dark');
-  await nav.getByRole('button', { name: 'Settings', exact: true }).click();
+  await openTool(page, 'Settings');
   await page.getByRole('combobox', { name: 'Appearance', exact: true }).selectOption('system');
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
@@ -124,7 +125,7 @@ test('redesigned studio persists appearance and navigation and keeps every studi
 
   const search = page.getByRole('searchbox', { name: 'Search settings' });
   await search.fill('whisper');
-  await expect(settings.getByRole('button', { name: 'Creative Engines' })).toBeVisible();
+  await expect(settings.getByRole('button', { name: 'Generation Engines' })).toBeVisible();
   await search.press('Enter');
   await expect(page.getByRole('heading', { name: 'Installed dependencies' })).toBeVisible();
   await page.goto('/#engine-manager');
@@ -132,13 +133,13 @@ test('redesigned studio persists appearance and navigation and keeps every studi
   await settings.getByRole('button', { name: 'AI Models', exact: true }).click();
   await page.getByRole('button', { name: 'Check connection' }).click();
   await expect(page.getByRole('region', { name: 'Local providers' }).getByRole('status')).toBeVisible();
-  await settings.getByRole('button', { name: 'Diagnostics and Performance' }).click();
+  await settings.getByRole('button', { name: 'Hardware & Performance' }).click();
   await expect(page.getByRole('heading', { name: 'Creative Lab Doctor' })).toBeVisible();
   const report = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download report' }).click();
   expect((await report).suggestedFilename()).toBe('creative-lab-doctor.json');
   await settings.getByRole('button', { name: 'About', exact: true }).click();
-  await expect(page.getByText('Version 10.1.0-preview.1')).toBeVisible();
+  await expect(page.getByText('Version 11.0.0')).toBeVisible();
   await expect(page.locator('.about-lockup img')).toHaveJSProperty('naturalWidth', 512);
 
   const failures: string[] = [];
@@ -146,13 +147,13 @@ test('redesigned studio persists appearance and navigation and keeps every studi
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     failures.push(...result.violations.map(issue => name + ': ' + issue.id + ' ' + issue.nodes.map(node => node.target.join(' ')).join(', ')));
   };
-  for (const title of ['General', 'Appearance', 'Workspace and Projects', 'AI Providers and Assistants', 'AI Models', 'Creative Engines',
-    'Rendering and Export', 'Assets and Storage', 'Privacy and Security', 'Notifications', 'Keyboard Shortcuts', 'Diagnostics and Performance', 'About']) {
+  for (const title of ['General', 'Appearance', 'Creative Preferences', 'AI Providers', 'AI Models', 'Generation Engines', 'Usage & Costs',
+    'Rendering and Export', 'Storage', 'Security & Privacy', 'Notifications', 'Keyboard Shortcuts', 'Hardware & Performance', 'Backup & Recovery', 'About']) {
     await settings.getByRole('button', { name: title, exact: true }).click();
     await expect(page.getByRole('status', { name: 'Loading content' })).toHaveCount(0);
     await audit(title);
   }
-  await nav.getByRole('button', { name: 'Image Studio', exact: true }).click();
+  await openTool(page, 'Image Studio');
   await page.getByRole('button', { name: 'Hide inspector' }).click();
   await expect(page.getByRole('heading', { name: 'Properties' })).toBeHidden();
   await page.getByRole('button', { name: 'Show inspector' }).click();
@@ -166,7 +167,7 @@ test('redesigned studio persists appearance and navigation and keeps every studi
   await expect(nav).toBeVisible();
   for (const title of ['Image Studio', 'Logo and Graphic Design', 'Video Editor', 'Motion Graphics', 'Audio Studio', 'Storyboard Studio',
     '3D Studio', 'Data Visualization', 'Social Media Studio', 'AI Workflow Studio', 'Production History', 'Help and Documentation']) {
-    await nav.getByRole('button', { name: title, exact: true }).click();
+    await openTool(page, title);
     await expect(page.getByRole('status', { name: 'Loading content' })).toHaveCount(0);
     if (title === 'Data Visualization') {
       await page.getByRole('button', { name: 'Preview chart' }).click();
@@ -174,7 +175,7 @@ test('redesigned studio persists appearance and navigation and keeps every studi
     }
     await take('redesign-' + title.toLowerCase().replaceAll(' ', '-'));
   }
-  await nav.getByRole('button', { name: 'Overview', exact: true }).click();
+  await openTool(page, 'Overview');
   await page.getByRole('button', { name: 'Commands' }).click();
   await take('redesign-command-palette');
   await page.keyboard.press('Escape');

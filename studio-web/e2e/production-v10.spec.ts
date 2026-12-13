@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openTool } from './helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -12,7 +13,7 @@ test('V10 plans, renders, combines and approves real local previews', async ({ p
   const headers = { 'X-Studio-Request': '1' };
   const exact = 'Create four vertical reel previews from approved project footage, 2 seconds at 540x960. Keep dialogue and add the supplied caption.';
   await page.setViewportSize({ width: 1440, height: 960 });
-  await page.goto('/');
+  await page.goto('/#overview');
   await page.getByRole('button', { name: 'New project', exact: true }).click();
   await page.getByLabel('Project name').fill('Local production verification');
   await page.getByLabel('Project folder').fill(slug);
@@ -31,9 +32,8 @@ test('V10 plans, renders, combines and approves real local previews', async ({ p
   const markUpload = await page.request.post(root + '/assets', { headers, multipart: { file: createReadStream(mark) } });
   expect(markUpload.status(), await markUpload.text()).toBe(201);
 
-  const nav = page.getByRole('navigation', { name: 'Studio navigation' });
   async function go(name: string) {
-    await nav.getByRole('button', { name, exact: true }).click();
+    await openTool(page, name);
     await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
   }
   async function results(): Promise<Result[]> {

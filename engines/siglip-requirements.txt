@@ -1,0 +1,5 @@
+# SigLIP's text tokenizer (SentencePiece, Apache-2.0), installed into the Kokoro environment with the approved SigLIP model.
+# Binary wheels only, hash-checked: python setup_manager.py siglip-model --approve-as NAME
+sentencepiece==0.2.3 \
+    --hash=sha256:84e9def430ca8cc848b84adb304ffb77bff151cfc7dc66eb881f0385258f536b \
+    --hash=sha256:4d82f2a0f704f5d0cf027bc8cc5ad49e23c11a9cc0b5bd08ca51985917963bf5

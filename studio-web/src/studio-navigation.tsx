@@ -1,7 +1,7 @@
-import { useState, type RefObject } from 'react';
+import { Fragment, useState, type RefObject } from 'react';
 import { ArrowRight, ChevronDown, Clock3, Plus, Search, Star } from 'lucide-react';
 import { preferences, useStudio } from './data';
-import { allPages, groups, matchesTool, pageId, toolNames, type Page } from './navigation';
+import { allPages, groups, hubOf, hubs, matchesTool, pageId, toolNames, type Hub, type Page } from './navigation';
 import { Button, Modal } from './ui';
 
 export function StudioNavigation({ page, navigate, collapsed, searchRef, openPalette, activeCount }: {
@@ -39,7 +39,8 @@ export function StudioNavigation({ page, navigate, collapsed, searchRef, openPal
     <div className="sidebar-scroll">
       {!filter && <div className="quick-navigation">{quickLinks('Favorites', favorite, Star)}{quickLinks('Recent tools', recent, Clock3)}</div>}
       <nav aria-label="Studio navigation">{groups.map(group => {
-        const tools = group.tools.filter(([tool]) => matches(tool));
+        const nested = (tool: Page) => tool in hubs ? hubs[tool as Hub].filter(([item]) => !filter || matches(item)) : [];
+        const tools = group.tools.filter(([tool]) => matches(tool) || (filter && nested(tool).length));
         const open = Boolean(filter || collapsed || !hidden_groups.includes(group.id));
         if (!tools.length) return null;
         return <div className="nav-group" key={group.id}>
@@ -47,11 +48,17 @@ export function StudioNavigation({ page, navigate, collapsed, searchRef, openPal
             <span>{group.label}</span><ChevronDown size={13} aria-hidden />
           </button>
           <div id={'nav-' + group.id} hidden={!open}>
-            {tools.map(([item, Icon]) => <button key={item} type="button" className={'nav-item' + (item === page ? ' active' : '')}
-              onClick={() => { navigate(item); setQuery(''); }} title={toolNames[item] || item} aria-label={toolNames[item] || item}
-              aria-current={item === page ? 'page' : undefined}><Icon size={17} aria-hidden /><span>{toolNames[item] || item}</span>
-                {item === 'Render Queue' && activeCount > 0 && <b aria-hidden="true">{activeCount}</b>}
-            </button>)}
+            {tools.map(([item, Icon]) => <Fragment key={item}>
+              <button type="button" className={'nav-item' + (item === page ? ' active' : '')}
+                onClick={() => { navigate(item); setQuery(''); }} title={toolNames[item] || item} aria-label={toolNames[item] || item}
+                aria-current={item === page ? 'page' : undefined}><Icon size={17} aria-hidden /><span>{toolNames[item] || item}</span>
+                  {item === 'Render Queue' && activeCount > 0 && <b aria-hidden="true">{activeCount}</b>}
+              </button>
+              {!collapsed && (filter || (hubOf(page) === item && page !== item)) && nested(item).map(([tool, ToolIcon]) =>
+                <button key={tool} type="button" className={'nav-item nested' + (tool === page ? ' active' : '')}
+                  onClick={() => { navigate(tool); setQuery(''); }} title={toolNames[tool] || tool} aria-label={toolNames[tool] || tool}
+                  aria-current={tool === page ? 'page' : undefined}><ToolIcon size={15} aria-hidden /><span>{toolNames[tool] || tool}</span></button>)}
+            </Fragment>)}
           </div>
         </div>;
       })}</nav>
@@ -66,7 +73,8 @@ export function CommandPalette({ open, change, navigate, create }: {
   const [query, setQuery] = useState('');
   const [selected, select] = useState(0);
   const showCreate = 'new project create'.includes(query.toLowerCase().trim());
-  const rows = allPages.filter(([page]) => matchesTool(page, query)).map(([page, Icon]) => ({
+  const exact = (page: Page) => [page, toolNames[page]].some(name => name?.toLowerCase() === query.toLowerCase().trim());
+  const rows = allPages.filter(([page]) => matchesTool(page, query)).sort(([a], [b]) => Number(exact(b)) - Number(exact(a))).map(([page, Icon]) => ({
     title: toolNames[page] || page, Icon, action: () => navigate(page),
   }));
   if (showCreate) rows.unshift({ title: 'New project', Icon: Plus, action: create });

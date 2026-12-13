@@ -1,5 +1,5 @@
 {
-  "release": "10.1.0-preview.1",
+  "release": "11.0.0",
   "status": "partial",
   "baseline": "8e9e84b9ee78fc870b3b1aa394c4fa6ec1037309",
   "evidence": {
@@ -544,6 +544,29 @@
         "tests/test_auto_assist.py"
       ],
       "result": "Eight licensed clips, 32 licensed stills under neutral names. Held-out-3: two new public-domain clips (NIOSH engineer, flu-season radio interview) with 5 new stills, 10 expected matches; labels written before any matcher ran (labels SHA-256 2750424b...). Thresholds re-chosen on development and validation only (place 0.64, margin 0). Held-out-3 first run: hybrid precision 0.50 (2/4), recall 0.20 (2/10), 9 of 10 placed or offered for review; embedding-only precision 0.67 (4/6), recall 0.40; keyword-only 1/1, recall 0.10. Held-out-2 (Angel Tree, Tara) is no longer independent. Development + validation: precision 0.78 (7/9), recall 0.39. A per-sentence picture written by qwen3:4b was tried and removed: it did not raise precision or review recall on development and validation. The 90% precision / 80% recall target is not met."
+    },
+    "V11": {
+      "implementation": [
+        "creative_chat.py",
+        "creative_tools.py",
+        "providers.py",
+        "comfy.py",
+        "reel.py",
+        "siglip.py",
+        "auto_broll.py",
+        "studio-web/src/chat.tsx",
+        "studio-web/src/ai-providers.tsx",
+        "studio-web/src/navigation.ts",
+        "mcp_server.py"
+      ],
+      "tests": [
+        "tests/test_v11.py",
+        "studio-web/e2e/chat.spec.ts",
+        "studio-web/e2e/providers.spec.ts",
+        "studio-web/e2e/redesign.spec.ts",
+        "tests/acceptance_broll_retrieval.py"
+      ],
+      "result": "Live on the RTX 4050 (6 GB): SDXL 1344x768 in about 40 s, region edit in 40 s, four variations in 146 s; Wan 2.1 VACE 3 s 832x480 clip in 416 s (5.05 GB peak); 9-scene reel in 407 s with automated checks; one-scene reel revision in 85 s."
     }
   },
   "items": [
@@ -2606,7 +2629,7 @@
     {
       "id": "AE08",
       "status": "partial",
-      "implemented": "Described project images, videos and authorized page screenshots are matched to transcript phrases by hybrid retrieval: local nomic-embed-text v1.5 similarity between each phrase (with its neighbouring phrases as context) and the asset's description, tags, talk topics inferred once per description by the local writing model, and meaningful file name; its lift over the asset's typical similarity in the video; its margin over the next-best asset; shared distinctive words; and a mutual-best rule (only an asset's best phrase, where no other asset is closer, is placed). Embeddings and topics are cached per project. Each placement shows its confidence, evidence and up to three alternatives you can swap in; uncertain matches are listed for review, never inserted; video assets must outlast the words they cover. Keyword-only matching stays available. Benchmarked on development, validation and a new held-out set.",
+      "implemented": "Described project images, videos and authorized page screenshots are matched to transcript phrases by hybrid retrieval: local nomic-embed-text v1.5 similarity between each phrase (with its neighbouring phrases as context) and the asset's description, tags, talk topics inferred once per description by the local writing model, and meaningful file name; its lift over the asset's typical similarity in the video; its margin over the next-best asset; shared distinctive words; and a mutual-best rule (only an asset's best phrase, where no other asset is closer, is placed). Embeddings and topics are cached per project. Each placement shows its confidence, evidence and up to three alternatives you can swap in; uncertain matches are listed for review, never inserted; video assets must outlast the words they cover. Keyword-only matching stays available. Benchmarked on development, validation and a new held-out set. V11 adds SigLIP picture matching and description+picture fusion (auto_broll methods siglip and fusion).",
       "source": "Auto Video Editor consolidated plan (auto-editor-plan.md)",
       "evidence": [
         "ASSIST",
@@ -2659,6 +2682,255 @@
       "remaining": [
         "The guard checks vocabulary, not meaning; you still review the heading."
       ]
+    },
+    {
+      "id": "V11-01",
+      "status": "verified",
+      "implemented": "Chat workspace: New Creation home, composer with attachments, modes, quick actions, messages with images, video and audio, live job progress and cancel; conversations stored per Studio database.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "V11-02",
+      "status": "verified",
+      "implemented": "Recent conversations: search, rename, pin, archive and restore, delete with confirmation; each conversation keeps its own project.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "V11-03",
+      "status": "partial",
+      "implemented": "Providers: Ollama, Anthropic, OpenAI, Gemini, OpenRouter, Groq, Hugging Face, Replicate and custom OpenAI-compatible with masked keys in Windows Credential Manager, test, model discovery, default model, permissions, budgets, usage, reported cost and rate-limit headers; Claude Code, Codex and Gemini CLIs detected.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": [
+        "No live call to a cloud provider was made: no keys were provided. Replicate has a connection test only (no chat).",
+        "Keyring storage outside Windows is not implemented; saving a key there fails closed."
+      ]
+    },
+    {
+      "id": "V11-04",
+      "status": "verified",
+      "implemented": "Routing: provider and model per conversation, global default, explicit fallback only, local-only mode, separate permission for attachments; each reply names the provider and engine.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "V11-05",
+      "status": "partial",
+      "implemented": "Typed tools shared by the chat, CLI (creative_tools.py call) and MCP (creative_tool, list_creative_tools); strict schemas, no shell.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": [
+        "MCP was not exercised with a live MCP client in this release.",
+        "analyze_reference, compare_outputs and preview_output are not separate tools; the chat and Preview Gallery cover them."
+      ]
+    },
+    {
+      "id": "V11-06",
+      "status": "verified",
+      "implemented": "Images: SDXL base 1.0 through ComfyUI v0.48.0: text to image, image to image, region edits by mask, variations and regenerate, verified live.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "V11-07",
+      "status": "verified",
+      "implemented": "Logos: four SDXL logo marks from a chat brief, rendered live (1024x1024, about 2 minutes for four). Marks are drawn without lettering because SDXL misspells names; the name is added as real type in Logo Studio.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": [
+        "Vector tracing of a chosen mark is not offered."
+      ]
+    },
+    {
+      "id": "V11-08",
+      "status": "verified",
+      "implemented": "Video: Wan 2.1 VACE 1.3B text to video (3 s, 832x480, real motion, 416 s) and photo to video verified live. An attached photo is frame 0 of the clip (VACE first-frame control): SSIM to the photo 0.968 on the first frame and 0.940 on the last, 424 s.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": [
+        "Photo animation motion is gentle (mean frame difference 1.0); large movements are not offered.",
+        "Longer or higher-resolution video is not offered on 6 GB."
+      ]
+    },
+    {
+      "id": "V11-09",
+      "status": "verified",
+      "implemented": "Reels from one prompt: plan, Kokoro narration, SDXL scene pictures, title card, word captions, FFmpeg assembly and automated checks including length against the request; QC shown in the chat.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "V11-10",
+      "status": "verified",
+      "implemented": "Conversational revisions: image region edits and whole-image revisions; reel scene changes and removals that reuse every untouched scene.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "V11-11",
+      "status": "partial",
+      "implemented": "Auto Video Editor from chat: an attached clip queues analysis and links to the editor.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": [
+        "Cuts are reviewed in the Auto Video Editor, not in the chat."
+      ]
+    },
+    {
+      "id": "V11-12",
+      "status": "partial",
+      "implemented": "B-roll with SigLIP picture matching and description+picture fusion, thresholds from development and validation only; held-out-3 precision 0.71 recall 0.50 (SigLIP).",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": [
+        "Targets of 0.90 precision and 0.80 recall are not met; B-roll stays review-first."
+      ]
+    },
+    {
+      "id": "V11-13",
+      "status": "deferred",
+      "implemented": "Brand kits with creative memory saved only after approval.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": [
+        "Brand Kits & Styles uses the existing per-project style manager; multiple kits and approved memory are not built."
+      ]
+    },
+    {
+      "id": "V11-14",
+      "status": "verified",
+      "implemented": "Navigation: Workspace, Create, Production and System groups; Create hubs, Templates and Advanced Tools; command palette with exact matches first; Settings reorganised (AI Providers, AI Models, Generation Engines, Usage & Costs, Hardware & Performance, Storage, Creative Preferences, Security & Privacy, Appearance, Backup & Recovery).",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "V11-15",
+      "status": "verified",
+      "implemented": "Hardware: one GPU lease shared by Ollama and ComfyUI; ComfyUI frees memory after each job; SigLIP and Kokoro on CPU.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "V11-16",
+      "status": "consolidated",
+      "implemented": "Image and Logo studios under Images & Branding; Storyboards under Animation & Film; Data Visualization beside graphics; AI Workflows, 3D, Finishing and Overview under Advanced Tools; the duplicate local-provider settings screen merged into AI Providers.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "V11-17",
+      "status": "removed",
+      "implemented": "Piper speech operation removed after migration review (not installed, no model, no stored jobs); Kokoro narrates.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "V11-18",
+      "status": "removed",
+      "implemented": "InvokeAI and Motlab not adopted (ComfyUI and HyperFrames cover them); detector evasion never offered.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": []
+    },
+    {
+      "id": "V11-19",
+      "status": "deferred",
+      "implemented": "Advertisement and Social as templates and presets.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": [
+        "Social Media Studio remains a tool under Video & Reels."
+      ]
+    },
+    {
+      "id": "V11-20",
+      "status": "deferred",
+      "implemented": "Upscaling (Real-ESRGAN) and frame interpolation (RIFE).",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": [
+        "Held: Real-ESRGAN's training data is academic-use only; RIFE weights have no published checksums. Named as unavailable in the chat."
+      ]
+    },
+    {
+      "id": "V11-21",
+      "status": "deferred",
+      "implemented": "Lip sync, talking avatars and voice cloning.",
+      "source": "V11 brief",
+      "evidence": [
+        "V11"
+      ],
+      "remaining": [
+        "Not offered without authorization and approved models (SadTalker, MuseTalk, LivePortrait, LatentSync and Chatterbox are held)."
+      ]
     }
-  ]
+  ],
+  "v11": {
+    "before": {
+      "verified": 40,
+      "partial": 121,
+      "blocked": 9
+    },
+    "after": {
+      "verified": 50,
+      "partial": 125,
+      "blocked": 9,
+      "deferred": 4,
+      "consolidated": 1,
+      "removed": 2
+    },
+    "statuses": "verified, partial, blocked, consolidated, removed and deferred"
+  }
 }

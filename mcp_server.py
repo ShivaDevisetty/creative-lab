@@ -21,6 +21,20 @@ def studio_readiness() -> dict:
 def job_status(project: str) -> list:
     """Read local project job status."""
     return production.jobs(project)
+@mcp.tool()
+def list_creative_tools() -> list:
+    """List the typed creative tools (image, logo, video, reel, voice, writing, jobs, assets, export) and their JSON schemas."""
+    import creative_tools
+    return creative_tools.catalog()
+
+@mcp.tool()
+def creative_tool(name: str, arguments: dict) -> dict:
+    """Run one typed creative tool through the running local Studio. Arguments are validated against the tool's schema;
+    no tool runs shell commands. Generation is queued; poll get_job_status with the returned job id."""
+    import creative_tools
+    if name not in creative_tools.TOOLS:
+        raise ValueError("Unknown creative tool")
+    return creative_tools.call(name, arguments)
 import os
 if os.environ.get("CREATIVE_LAB_ENABLE_EXECUTION")=="1":
     import execution

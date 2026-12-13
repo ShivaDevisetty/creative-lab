@@ -178,6 +178,23 @@ def embedding_model(reviewer=None):
         path=ollama_inference.approval_file(name);path.parent.mkdir(parents=True,exist_ok=True)
         path.write_text(json.dumps(record,indent=2),encoding="utf-8")
     return record
+def comfyui():
+    """ComfyUI v0.48.0 (GPL-3.0, a separate loopback process) at its pinned commit, in its own Python 3.10-3.13 venv with CUDA
+    torch 2.11 and ComfyUI's requirements as binary wheels only (about 4 GB)."""
+    import comfy
+    return comfy.install(kokoro_base_python(),execution.run)
+def comfy_models(pack,reviewer=None):
+    """Download a pinned ComfyUI model pack (sdxl: 6.9 GB; wan-vace: 11.3 GB), verify every file's SHA-256 and record a
+    named reviewer's approval."""
+    import comfy
+    return comfy.download(pack,reviewer)
+def siglip_model(reviewer=None):
+    """Download the pinned SigLIP base revision (Apache-2.0, 0.8 GB) through the Kokoro environment, verify the weights'
+    SHA-256 and record a named reviewer's approval."""
+    import siglip
+    execution.run([local_engines.venv_python("kokoro"),"-m","pip","install","--disable-pip-version-check","--only-binary=:all:","--no-deps",
+                   "--require-hashes","-r",ROOT/"engines"/"siglip-requirements.txt"],timeout=1800)  # SentencePiece tokenizer
+    return siglip.download(reviewer)
 def main():
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest="cmd",required=True)
     s.add_parser("doctor");s.add_parser("gpus")
@@ -189,6 +206,9 @@ def main():
     a=s.add_parser("face-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the MIT-licensed YuNet model")
     a=s.add_parser("segment-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the Apache-2.0 PP-HumanSeg model")
     a=s.add_parser("kokoro-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the Apache-2.0 Kokoro-82M weights")
+    s.add_parser("install-comfyui")
+    a=s.add_parser("comfy-models");a.add_argument("pack",choices=["sdxl","wan-vace"]);a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the pack's licence and scope")
+    a=s.add_parser("siglip-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the Apache-2.0 SigLIP base weights")
     a=s.add_parser("embedding-model");a.add_argument("--approve-as",metavar="REVIEWER",help="Record your approval of the Apache-2.0 nomic-embed-text v1.5 model")
     a=p.parse_args()
     try:
@@ -202,6 +222,9 @@ def main():
         elif a.cmd=="segment-model":r=segment_model(a.approve_as)
         elif a.cmd=="kokoro-model":r=kokoro_model(a.approve_as)
         elif a.cmd=="embedding-model":r=embedding_model(a.approve_as)
+        elif a.cmd=="install-comfyui":r=comfyui()
+        elif a.cmd=="comfy-models":r=comfy_models(a.pack,a.approve_as)
+        elif a.cmd=="siglip-model":r=siglip_model(a.approve_as)
         elif a.cmd=="engines":r=local_engines.status()
         else:r=install_wheels(a.project,a.manifest)
         print(json.dumps(r,indent=2));return 0

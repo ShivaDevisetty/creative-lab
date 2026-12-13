@@ -1,11 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { openTool } from './helpers';
 
 test('A 2D rig walks with planted feet, is edited, saved and rendered with HyperFrames', async ({ page }, info) => {
   test.setTimeout(300_000);
   const slug = 'rig-proof-' + Date.now();
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto('/');
+  await page.goto('/#overview');
   const engines = await (await page.request.get('/api/auto-editor/engines')).json();
   test.skip(!engines.hyperframes.ready, 'HyperFrames is not installed on this machine');
   await page.getByRole('button', { name: 'New project', exact: true }).click();
@@ -13,7 +14,7 @@ test('A 2D rig walks with planted feet, is edited, saved and rendered with Hyper
   await page.getByLabel('Project folder').fill(slug);
   await page.getByRole('button', { name: 'Create project', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Creative Workspace', level: 1 })).toBeVisible();
-  await page.getByRole('navigation', { name: 'Studio navigation' }).getByRole('button', { name: 'Finishing Studio', exact: true }).click();
+  await openTool(page, 'Finishing Studio');
   await page.getByRole('button', { name: '2D rig', exact: true }).click();
   const panel = page.getByRole('region', { name: '2D rig' });
   await panel.getByRole('button', { name: 'Start from the walking figure' }).click();

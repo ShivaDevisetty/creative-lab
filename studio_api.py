@@ -43,6 +43,9 @@ import auto_styles
 import v9_media
 import production
 import studio
+import creative_chat
+import creative_tools
+import providers as ai_providers
 import studio_jobs as render
 
 ROOT = Path(__file__).resolve().parent
@@ -209,7 +212,7 @@ class Job(Model):
     operation: Literal["timeline", "motion", "logo", "social", "master", "grade", "contact",
                        "image-resize", "video-convert", "video-trim", "gif", "audio-extract",
                        "range-preview", "reference-analysis", "audio-trim", "subtitle", "sound-cues", "workflow",
-                       "graphic", "storyboard", "chart", "project-bundle", "speech", "transcribe", "local-image"]
+                       "graphic", "storyboard", "chart", "project-bundle", "transcribe", "local-image"]
     output: str
     source: str = ""
     title: str = Field(default="", max_length=120)
@@ -232,11 +235,11 @@ class Job(Model):
 
 
 class Preferences(Model):
-    theme: Literal["light", "dark", "system"] = "system"
+    theme: Literal["light", "dark", "system"] = "dark"
     collapsed: bool = False
     project: str = Field(default="", max_length=64)
-    palette: Literal["telegram-blue", "ocean", "graphite", "emerald", "midnight", "copper", "rose",
-                     "monochrome", "classic-purple"] = "telegram-blue"
+    palette: Literal["creative-lab", "telegram-blue", "ocean", "graphite", "emerald", "midnight", "copper", "rose",
+                     "monochrome", "classic-purple"] = "creative-lab"
     custom_accent: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
     density: Literal["comfortable", "compact"] = "comfortable"
     reduce_motion: bool = False
@@ -455,8 +458,7 @@ def create_app(database=None):
     @app.get("/api/operations")
     def operations():
         available = {tool: bool(shutil.which(tool)) for tool in ("ffmpeg", "ffprobe")}
-        for tool in ("whisper-cli", "piper"):
-            available[tool] = bool(shutil.which(tool))
+        available["whisper-cli"] = bool(shutil.which("whisper-cli"))
         result = {}
         for name in sorted(set(render.SUFFIXES) - {"svg-raster"}):
             deps = list(render.TOOLS.get(name, ()))
@@ -482,7 +484,7 @@ def create_app(database=None):
     @lru_cache(maxsize=1)
     def engine_snapshot(window):
         return {**engine_manager.doctor(), "operations": operations(),
-                "optional": {name: bool(shutil.which(name)) for name in ("piper", "whisper-cli", "blender", "inkscape")}}
+                "optional": {name: bool(shutil.which(name)) for name in ("whisper-cli", "blender", "inkscape")}}
 
     @app.get("/api/engines")
     def engines(refresh: bool = False):
@@ -872,10 +874,6 @@ def create_app(database=None):
             local_providers.image_model()
             if not 1 <= len(data.text.strip()) <= 4000:
                 raise ValueError("Enter a local image prompt of at most 4,000 characters")
-        elif operation == "speech":
-            render.configured_model(operation)
-            if not data.text.strip():
-                raise ValueError("Enter a narration script")
         elif operation == "transcribe":
             render.configured_model(operation)
 
@@ -1006,6 +1004,9 @@ def create_app(database=None):
     auto_editor.register(app, queue, local_project, apply_auto_timeline, submit_auto_timeline)
     auto_styles.register(app, queue, local_project)
     auto_broll.register(app, queue, local_project)
+    ai_providers.register(app, database or ROOT / ".local-runtime" / "studio-v8.sqlite3")
+    creative_tools.register(app, queue)
+    creative_chat.register(app, queue, database or ROOT / ".local-runtime" / "studio-v8.sqlite3")
     narration.register(app, queue, local_project, apply_auto_timeline)
     if (DIST / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="frontend")

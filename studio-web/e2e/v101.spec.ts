@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openTool } from './helpers';
 import { execFileSync } from 'node:child_process';
 import { createReadStream, mkdirSync, writeFileSync } from 'node:fs';
 import type { Job } from '../src/data';
@@ -11,7 +12,7 @@ test('V10.1 assembles an approved film, measures sound, keys footage and saves a
   const ffmpeg = (args: string[]) => execFileSync('ffmpeg', ['-v', 'error', '-nostdin', ...args]);
   mkdirSync(info.outputDir, { recursive: true });
   await page.setViewportSize({ width: 1440, height: 960 });
-  await page.goto('/');
+  await page.goto('/#overview');
   await page.getByRole('button', { name: 'New project', exact: true }).click();
   await page.getByLabel('Project name').fill('Lantern relay verification');
   await page.getByLabel('Project folder').fill(slug);
@@ -32,7 +33,7 @@ test('V10.1 assembles an approved film, measures sound, keys footage and saves a
   }
 
   async function go(name: string) {
-    await page.getByRole('navigation', { name: 'Studio navigation' }).getByRole('button', { name, exact: true }).click();
+    await openTool(page, name);
     await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
   }
   async function jobs() {

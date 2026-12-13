@@ -850,7 +850,7 @@ def register(app, queue, local_project, apply_timeline, submit_timeline):
         model_config = ConfigDict(extra="forbid")
         revision: int = Field(ge=1)
         model: bool = True
-        method: Literal["hybrid", "embedding", "keyword"] | None = None
+        method: Literal["hybrid", "embedding", "keyword", "siglip", "fusion"] | None = None
 
     class Revise(BaseModel):
         model_config = ConfigDict(extra="forbid")

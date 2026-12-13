@@ -6,10 +6,11 @@
       "name": "ComfyUI",
       "category": "image-generation",
       "upstream": "https://github.com/Comfy-Org/ComfyUI",
-      "status": "candidate",
-      "license_status": "unverified",
-      "version": null,
-      "automatic_install": false
+      "status": "verified",
+      "license_status": "reviewed: GPL-3.0 (ComfyUI, run as a separate local process with custom and API nodes disabled); models SDXL base 1.0 (CreativeML Open RAIL++-M) and Wan 2.1 VACE 1.3B (Apache-2.0), approved by name",
+      "version": "v0.48.0 at 96489a7 with torch 2.11.0+cu128",
+      "automatic_install": false,
+      "decision": "integrated"
     },
     {
       "id": "diffusers",
@@ -19,7 +20,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "flux",
@@ -29,7 +31,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "stable-diffusion-webui",
@@ -39,7 +42,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "consolidated into ComfyUI"
     },
     {
       "id": "invokeai",
@@ -49,7 +53,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "removed: ComfyUI is the image engine (V11 consolidation)"
     },
     {
       "id": "qwen-image",
@@ -59,7 +64,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "controlnet",
@@ -69,7 +75,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "ip-adapter",
@@ -79,7 +86,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "kohya-ss",
@@ -89,7 +97,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "wan-2-2",
@@ -99,7 +108,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "deferred: Wan 2.1 VACE 1.3B fits 6 GB; 2.2 does not without offloading"
     },
     {
       "id": "ltx-video",
@@ -109,7 +119,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "ltx-2",
@@ -119,7 +130,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "hunyuanvideo",
@@ -129,7 +141,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "cogvideox",
@@ -139,7 +152,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "mochi",
@@ -149,7 +163,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "animatediff",
@@ -159,7 +174,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "wan2gp",
@@ -169,7 +185,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "deferred: ComfyUI already runs Wan 2.1 VACE"
     },
     {
       "id": "motion-canvas",
@@ -179,7 +196,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "remotion",
@@ -189,7 +207,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "revideo",
@@ -199,7 +218,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "manim",
@@ -209,7 +229,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "moviepy",
@@ -219,7 +240,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "three-js",
@@ -229,7 +251,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "anime-js",
@@ -239,7 +262,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "theatre-js",
@@ -249,7 +273,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "lottie",
@@ -259,7 +284,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "givemotion",
@@ -269,7 +295,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "opencut",
@@ -279,7 +306,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "kdenlive",
@@ -289,7 +317,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "shotcut",
@@ -299,7 +328,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "openshot",
@@ -309,7 +339,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "losslesscut",
@@ -319,7 +350,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "auto-editor",
@@ -329,7 +361,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "pyscenedetect",
@@ -339,7 +372,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "opentimelineio",
@@ -349,17 +383,19 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "ffmpeg",
       "name": "FFmpeg",
       "category": "video-editing",
       "upstream": "https://github.com/FFmpeg/FFmpeg",
-      "status": "candidate",
-      "license_status": "unverified",
-      "version": null,
-      "automatic_install": false
+      "status": "verified",
+      "license_status": "reviewed: GPL-3.0 build, invoked as an external executable",
+      "version": "9.1 (gyan.dev full build)",
+      "automatic_install": false,
+      "decision": "integrated"
     },
     {
       "id": "inkscape",
@@ -369,7 +405,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "penpot",
@@ -379,7 +416,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "gimp",
@@ -389,7 +427,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "krita",
@@ -399,7 +438,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "svg-js",
@@ -409,7 +449,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "fabric-js",
@@ -419,7 +460,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "konva-js",
@@ -429,7 +471,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "sharp",
@@ -439,7 +482,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "imagemagick",
@@ -449,7 +493,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "pillow",
@@ -459,7 +504,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "vtracer",
@@ -469,7 +515,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "scribus",
@@ -479,7 +526,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "blender",
@@ -489,7 +537,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "opentoonz",
@@ -499,7 +548,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "synfig",
@@ -509,7 +559,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "pencil2d",
@@ -519,7 +570,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "godot",
@@ -529,7 +581,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "babylon-js",
@@ -539,7 +592,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "meshroom",
@@ -549,7 +603,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "triposr",
@@ -559,7 +614,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "real-esrgan",
@@ -569,7 +625,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "held: DIV2K training data is academic-use only"
     },
     {
       "id": "gfpgan",
@@ -579,7 +636,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "codeformer",
@@ -589,7 +647,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "rife",
@@ -599,7 +658,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "held: weights published without checksums"
     },
     {
       "id": "pphumanseg",
@@ -611,7 +671,8 @@
       "version": "human_segmentation_pphumanseg_2023mar.onnx sha256 552d8a98...ddf24",
       "automatic_install": false,
       "mode": "local optional, Faster Whisper environment, CPU",
-      "note": "Presenter segmentation for text behind the presenter, transparent presenter layers and measured crops. CPU, about 4 ms per frame, 6.2 MB. Matte is 192x192 scaled to the frame, so fine hair and fast hands stay soft (docs/v10.1/presenter.md). Install with setup_manager.py segment-model --approve-as."
+      "note": "Presenter segmentation for text behind the presenter, transparent presenter layers and measured crops. CPU, about 4 ms per frame, 6.2 MB. Matte is 192x192 scaled to the frame, so fine hair and fast hands stay soft (docs/v10.1/presenter.md). Install with setup_manager.py segment-model --approve-as.",
+      "decision": "integrated"
     },
     {
       "id": "rembg",
@@ -621,7 +682,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "sam-2",
@@ -631,7 +693,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "propainter",
@@ -641,7 +704,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "lama",
@@ -651,7 +715,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "basicsr",
@@ -661,7 +726,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "opencv",
@@ -671,7 +737,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "whisper",
@@ -681,7 +748,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "consolidated into faster-whisper"
     },
     {
       "id": "faster-whisper",
@@ -693,7 +761,8 @@
       "version": "1.2.1 with CTranslate2 4.9.2; model Systran/faster-whisper-small@536b066",
       "automatic_install": false,
       "mode": "local optional, isolated environment",
-      "note": "Word timestamps for the Auto Video Editor. Install with setup_manager.py install-faster-whisper; verified on RTX 4050 Laptop GPU and CPU (docs/auto-editor.md)."
+      "note": "Word timestamps for the Auto Video Editor. Install with setup_manager.py install-faster-whisper; verified on RTX 4050 Laptop GPU and CPU (docs/auto-editor.md).",
+      "decision": "integrated"
     },
     {
       "id": "whisperx",
@@ -703,7 +772,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference"
     },
     {
       "id": "kokoro",
@@ -715,7 +785,8 @@
       "version": "kokoro 0.9.4, torch 2.6.0+cpu; model hexgrad/Kokoro-82M@f3ff357",
       "automatic_install": false,
       "mode": "local optional, isolated environment, CPU",
-      "note": "English (US/UK) narration. Install with setup_manager.py install-kokoro and kokoro-model --approve-as; measured RTF 0.29-0.35 on CPU, 1.3-1.9 GB peak memory (docs/v10.1/narration.md)."
+      "note": "English (US/UK) narration. Install with setup_manager.py install-kokoro and kokoro-model --approve-as; measured RTF 0.29-0.35 on CPU, 1.3-1.9 GB peak memory (docs/v10.1/narration.md).",
+      "decision": "integrated"
     },
     {
       "id": "piper",
@@ -725,7 +796,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "removed: Kokoro covers narration (V11 consolidation)"
     },
     {
       "id": "audacity",
@@ -735,7 +807,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "ace-step",
@@ -745,7 +818,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "audiocraft",
@@ -755,7 +829,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "demucs",
@@ -765,7 +840,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "deepfilternet",
@@ -775,7 +851,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "subtitle-edit",
@@ -785,7 +862,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "liveportrait",
@@ -795,7 +873,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "musetalk",
@@ -805,7 +884,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "sadtalker",
@@ -815,7 +895,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "latentsync",
@@ -825,7 +906,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "gpt-sovits",
@@ -835,7 +917,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "openvoice",
@@ -845,7 +928,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "playwright",
@@ -855,7 +939,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "gsap",
@@ -865,7 +950,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "lottie-flutter",
@@ -875,7 +961,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "natron",
@@ -885,7 +972,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "opencolorio",
@@ -895,7 +983,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "openimageio",
@@ -905,7 +994,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "openusd",
@@ -915,7 +1005,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "materialx",
@@ -925,7 +1016,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "libvips",
@@ -935,7 +1027,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "resvg",
@@ -945,7 +1038,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "skia",
@@ -955,7 +1049,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "gltf-transform",
@@ -965,7 +1060,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "colmap",
@@ -975,7 +1071,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "nerfstudio",
@@ -985,7 +1082,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "obs-studio",
@@ -995,7 +1093,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "mlt-framework",
@@ -1005,7 +1104,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "gstreamer",
@@ -1015,7 +1115,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "openfx",
@@ -1025,7 +1126,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "fontforge",
@@ -1035,7 +1137,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "fonttools",
@@ -1045,7 +1148,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "tesseract",
@@ -1055,7 +1159,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "musicgen",
@@ -1065,7 +1170,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "rive",
@@ -1075,7 +1181,8 @@
       "status": "candidate",
       "license_status": "unverified",
       "version": null,
-      "automatic_install": false
+      "automatic_install": false,
+      "decision": "reference: not integrated"
     },
     {
       "id": "hyperframes",
@@ -1087,7 +1194,8 @@
       "version": "0.10.35",
       "automatic_install": false,
       "mode": "local optional",
-      "note": "Render path verified locally with system Chrome, local FFmpeg, CSS animation and alpha WebM. GSAP and remote fonts are not used. Install with setup_manager.py install-hyperframes."
+      "note": "Render path verified locally with system Chrome, local FFmpeg, CSS animation and alpha WebM. GSAP and remote fonts are not used. Install with setup_manager.py install-hyperframes.",
+      "decision": "integrated"
     },
     {
       "id": "lemo-opuscar",
@@ -1099,7 +1207,8 @@
       "version": null,
       "automatic_install": false,
       "mode": "local optional",
-      "note": "Mixed license materials require separate review; no copying style pack."
+      "note": "Mixed license materials require separate review; no copying style pack.",
+      "decision": "reference: not integrated"
     },
     {
       "id": "claude-video-effects",
@@ -1111,7 +1220,8 @@
       "version": null,
       "automatic_install": false,
       "mode": "local optional",
-      "note": "Review code, license and installation scripts before use."
+      "note": "Review code, license and installation scripts before use.",
+      "decision": "reference: not integrated"
     },
     {
       "id": "reelfactory",
@@ -1123,7 +1233,8 @@
       "version": null,
       "automatic_install": false,
       "mode": "external optional",
-      "note": "Account and terms required; no automated installer."
+      "note": "Account and terms required; no automated installer.",
+      "decision": "reference: not integrated"
     },
     {
       "id": "higgsfield",
@@ -1135,7 +1246,8 @@
       "version": null,
       "automatic_install": false,
       "mode": "external paid optional",
-      "note": "Requires explicit connection, current credit quote and spending approval."
+      "note": "Requires explicit connection, current credit quote and spending approval.",
+      "decision": "reference: not integrated"
     },
     {
       "id": "yt-dlp",
@@ -1147,7 +1259,19 @@
       "version": "2026.12.6",
       "automatic_install": false,
       "mode": "local optional, isolated environment, explicit user action",
-      "note": "Downloads one authorized reference per request: rights basis and site-terms confirmation required, no cookies, logins or playlists. Install with setup_manager.py install-yt-dlp."
+      "note": "Downloads one authorized reference per request: rights basis and site-terms confirmation required, no cookies, logins or playlists. Install with setup_manager.py install-yt-dlp.",
+      "decision": "integrated"
+    },
+    {
+      "id": "siglip",
+      "name": "SigLIP base (patch16-224)",
+      "category": "retrieval",
+      "upstream": "https://huggingface.co/google/siglip-base-patch16-224",
+      "status": "verified",
+      "license_status": "reviewed: Apache-2.0 (weights at 7fd15f0, approved by name); sentencepiece 0.2.3 Apache-2.0",
+      "version": "7fd15f0 on transformers 4.48.3, torch 2.6.0+cpu",
+      "automatic_install": false,
+      "decision": "integrated"
     }
   ]
 }

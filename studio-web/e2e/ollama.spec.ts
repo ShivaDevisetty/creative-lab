@@ -1,18 +1,19 @@
 import { expect, test } from '@playwright/test';
+import { openTool } from './helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { createReadStream, writeFileSync } from 'node:fs';
 
 test('Ollama advanced configuration validates and persists local preferences', async ({ page }) => {
   await page.goto('/#settings/providers');
-  await page.getByText('Advanced Configuration', { exact: true }).click();
+  await page.getByText('Ollama advanced configuration', { exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Inference profiles' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Configuration mode' }).selectOption('manual');
   await page.getByRole('spinbutton', { name: 'Maximum generated tokens' }).fill('992');
   await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
   await expect(page.getByText('Ollama preferences saved')).toBeVisible();
   await page.reload();
-  await page.getByText('Advanced Configuration', { exact: true }).click();
+  await page.getByText('Ollama advanced configuration', { exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Configuration mode' })).toHaveValue('manual');
   await expect(page.getByRole('spinbutton', { name: 'Maximum generated tokens' })).toHaveValue('992');
   const report = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -28,7 +29,7 @@ test('installed Qwen and Gemma complete Studio planning and real visual inferenc
   await page.setViewportSize({ width: 1440, height: 1024 });
   const screenshot = (name: string) => page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
   await page.goto('/#settings/providers');
-  await page.getByText('Advanced Configuration', { exact: true }).click();
+  await page.getByText('Ollama advanced configuration', { exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Default planning model' })).toHaveValue('qwen3:4b');
   await expect(page.getByRole('combobox', { name: 'Default vision model' })).toHaveValue('gemma3:4b');
   await expect(page.getByText('Local inference ready', { exact: true })).toBeVisible();
@@ -39,7 +40,7 @@ test('installed Qwen and Gemma complete Studio planning and real visual inferenc
   await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
   await expect(page.getByText('Ollama preferences saved')).toBeVisible();
   await page.reload();
-  await page.getByText('Advanced Configuration', { exact: true }).click();
+  await page.getByText('Ollama advanced configuration', { exact: true }).click();
   await expect(planner).toHaveValue('gemma3:4b');
   await planner.selectOption('qwen3:4b');
   await page.getByRole('button', { name: 'Save preferences', exact: true }).click();
@@ -55,8 +56,7 @@ test('installed Qwen and Gemma complete Studio planning and real visual inferenc
   await page.getByRole('heading', { name: 'Model tests' }).scrollIntoViewIfNeeded();
   await screenshot('ollama-inference-tests');
 
-  const nav = page.getByRole('navigation', { name: 'Studio navigation' });
-  await nav.getByRole('button', { name: 'Overview', exact: true }).click();
+  await openTool(page, 'Overview');
   await page.getByRole('button', { name: 'New project', exact: true }).click();
   const slug = 'ollama-proof-' + Date.now();
   await page.getByLabel('Project name').fill('Local model verification');
@@ -70,7 +70,7 @@ test('installed Qwen and Gemma complete Studio planning and real visual inferenc
   const upload = await page.request.post(root + '/assets', { headers: { 'X-Studio-Request': '1' }, multipart: { file: createReadStream(still) } });
   expect(upload.status(), await upload.text()).toBe(201);
 
-  await nav.getByRole('button', { name: 'Production Planner', exact: true }).click();
+  await openTool(page, 'Production Planner');
   await page.getByRole('textbox', { name: 'Master creative requirement' }).fill('Create an editable geometric logo for a local design studio. Export as SVG.');
   await page.getByText('Media and reference inputs', { exact: true }).click();
   await page.getByRole('group', { name: 'Reference media' }).getByRole('checkbox', { name: 'reference.png' }).check();
@@ -90,7 +90,7 @@ test('installed Qwen and Gemma complete Studio planning and real visual inferenc
   await page.getByRole('heading', { name: 'Model observations' }).scrollIntoViewIfNeeded();
   await screenshot('ollama-visual-reference');
 
-  await nav.getByRole('button', { name: 'Writing Studio', exact: true }).click();
+  await openTool(page, 'Writing Studio');
   await page.getByRole('combobox', { name: 'Writing task' }).selectOption('refinement');
   await page.getByRole('textbox', { name: 'Writing input' }).fill('Refine this line into one sentence of at most 15 words: Draw the rough scenes first, then polish the details.');
   await page.getByRole('button', { name: 'Generate local draft' }).click();
@@ -98,7 +98,7 @@ test('installed Qwen and Gemma complete Studio planning and real visual inferenc
   await expect(page.getByRole('textbox', { name: 'Draft from qwen3:4b' })).not.toHaveValue(/^\s*\{/);
   await expect(page.getByText(/Completion: stop/)).toBeVisible();
 
-  await nav.getByRole('button', { name: 'Animated Short Film', exact: true }).click();
+  await openTool(page, 'Animated Short Film');
   await page.getByLabel('Film idea').fill('A courier brings a lantern across a dark workshop to light a workbench.');
   await page.getByLabel('Film duration in seconds').fill('10');
   await page.getByLabel('Filming mode').selectOption('continuous');
@@ -108,7 +108,7 @@ test('installed Qwen and Gemma complete Studio planning and real visual inferenc
   await expect(page.getByLabel('Shot action')).not.toHaveValue('');
   await screenshot('ollama-film-outline');
 
-  await nav.getByRole('button', { name: 'Production History', exact: true }).click();
+  await openTool(page, 'Production History');
   await expect(page.getByRole('heading', { name: 'Local inference history' })).toBeVisible();
   await expect(page.getByText(/^Engine recommendations · qwen3:4b · complete ·/)).toBeVisible();
   await expect(page.getByText(/^Reference analysis · gemma3:4b · complete ·/)).toBeVisible();

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openTool } from './helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -16,11 +17,10 @@ test('V9 studios round-trip editable project media and render delivery', async (
   execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=550:sample_rate=48000',
     '-t', '2', audio]);
   execFileSync(python, ['-c', 'import json,sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"x"); z.writestr("manifest.json",json.dumps({"name":"check","title":"Verification style","version":"1","license":"CC0","provenance":"Synthetic fixture"})); z.writestr("STYLE.md","Maintain clear title contrast."); z.close()', style]);
-  await page.goto('/');
-  const nav = page.getByRole('navigation', { name: 'Studio navigation' });
+  await page.goto('/#overview');
   async function go(name: string) {
     const label = name === 'Storyboards' ? 'Storyboard Studio' : name === 'AI Workflows' ? 'AI Workflow Studio' : name;
-    await nav.getByRole('button', { name: label, exact: true }).click();
+    await openTool(page, label);
     await expect(page.getByRole('heading', { name, level: 1, exact: true })).toBeVisible();
     await expect(page.getByRole('status', { name: 'Loading content' })).toHaveCount(0);
   }

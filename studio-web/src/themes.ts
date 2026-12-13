@@ -1,6 +1,7 @@
 import { useSyncExternalStore, type CSSProperties } from 'react';
 
 export const palettes = {
+  'creative-lab': { name: 'Creative Lab', primary: '#8B5CF6', secondary: '#3B82F6', light: '#F6F5FD', dark: '#0D0F1A' },
   'telegram-blue': { name: 'Telegram Blue', primary: '#3390EC', secondary: '#64748B', light: '#F4F7FA', dark: '#17212B' },
   ocean: { name: 'Ocean', primary: '#0077B6', secondary: '#00B4D8', light: '#F0F7FA', dark: '#101E2B' },
   graphite: { name: 'Graphite', primary: '#475569', secondary: '#94A3B8', light: '#F5F6F8', dark: '#181A1F' },

@@ -459,23 +459,6 @@ def write_word_captions(path, captions, options, width, height):
     path.write_text("".join(rows), encoding="utf-8")
 
 
-def speech(project,textfile,model,output):
-    """Local Piper CLI; explicitly approved local model only."""
-    text=src(project,textfile).read_text(encoding="utf-8")
-    return narrate(project, text, model, output)
-
-
-def narrate(project, text, model, output):
-    out = dest(project, output)
-    if out.suffix != ".wav": raise ValueError("WAV required")
-    model_path = Path(model).resolve()
-    verify_model(model_path)
-    if not text.strip() or len(text)>20000: raise ValueError("Invalid script length")
-    with tempfile.TemporaryDirectory() as td:
-        tmp=Path(td)/"voice.wav"
-        run(["piper","--model",model_path,"--output_file",tmp],input=text,timeout=600)
-        probe(tmp);publish(tmp,out)
-    return str(out)
 def verify_model(path):
     # Local sidecar is a human approval record; not a legal determination.
     side=Path(str(path)+".approval.json")
@@ -510,16 +493,14 @@ def blender(project,output):
     return str(out)
 def main():
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest="cmd",required=True)
-    for name in ("timeline","speech","transcribe","blender"):
+    for name in ("timeline","transcribe","blender"):
         a=s.add_parser(name);a.add_argument("project")
         if name=="timeline":a.add_argument("manifest")
-        if name=="speech":a.add_argument("textfile");a.add_argument("model")
         if name=="transcribe":a.add_argument("audio");a.add_argument("model")
         a.add_argument("output")
     a=p.parse_args()
     try:
         if a.cmd=="timeline":result=timeline(a.project,json.loads(Path(a.manifest).read_text(encoding="utf-8")),a.output)
-        elif a.cmd=="speech":result=speech(a.project,a.textfile,a.model,a.output)
         elif a.cmd=="transcribe":result=transcribe(a.project,a.audio,a.model,a.output)
         else:result=blender(a.project,a.output)
         print(json.dumps(result,indent=2));return 0

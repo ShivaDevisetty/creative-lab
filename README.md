@@ -1,8 +1,25 @@
 <img src="studio-web/public/brand/logo-128.png" width="76" height="76" alt="Creative Lab">
 
-# Creative Lab V10.1 Preview 1
+# Creative Lab V11
 
-Creative Lab is a local-first studio for assembling creative briefs, graphics, storyboards, audio, motion and video. The browser workspace and Python CLI share project files and render engines. Create an editable project, bring in media, and check the finished output from the same workspace.
+Creative Lab is a local-first creative studio. Describe what you want in the chat, choose the AI that should plan it, and review, revise and export what the local engines make: SDXL images and region edits, Wan 2.1 video clips, narrated reels with captions, logos, narration and writing. Ollama and the generation engines run on this computer; cloud AI providers are optional, use your own keys and stay off until you allow them. The specialised studios, the Python CLI and MCP share the same project files and typed tools.
+
+![Creative Lab V11: describe what to create, pick the AI, and start](docs/v11/screenshots/v11-home.png)
+
+| In the chat | What happens |
+| --- | --- |
+| “Create an image of …” | The AI writes the prompt; SDXL renders it. Then Variations, Regenerate, Edit a region (drag a box) or Revise. |
+| “Create a 30-second Instagram reel about …” | Script and storyboard, Kokoro narration, one SDXL picture per scene, word captions, FFmpeg assembly and automated checks. Revise one scene in words; the rest is reused. |
+| “Generate a short video of …” | Wan 2.1 VACE 1.3B: up to 5 s at 832×480 on a 6 GB GPU; attach an image to animate it. |
+| “Design a logo for …”, “Narrate: "…"”, “Write a script …”, “Edit this video …” | Logo concepts, Kokoro narration, provider writing, or the Auto Video Editor's analysis. |
+
+![Image conversation with a region edit and variations](docs/v11/screenshots/v11-image-chat.png)
+
+[V11 guide: chat, providers and credentials, engines, hardware, consolidation and verification](docs/v11/workspace.md) · [AI Providers & Engines](docs/v11/screenshots/v11-providers.png) · [Reel with automated checks](docs/v11/screenshots/v11-reel-chat.png) · [Video & Reels hub](docs/v11/screenshots/v11-hub.png)
+
+API keys live in Windows Credential Manager and are never returned to the browser or written to project files. Each reply names the provider and engine that handled it, and Studio never switches to a paid provider on its own.
+
+## Earlier releases
 
 ![Creative Lab Production Planner with the original requirement and engine recommendations](docs/v10/screenshots/production-planner.png)
 
@@ -121,13 +138,13 @@ A modern desktop browser, working storage for source and temporary media, and a 
 
 ## First project
 
-1. Choose **New project** in Overview. Save the brief in **Creative Workspace**.
-2. Open **Asset Library**, import local media, and inspect its metadata. Choose styles, fonts, or templates under **Resources**.
+1. Describe what you want in **New Creation**; the chat creates a project for it. Or choose **New project** in **Projects** and save the brief in **Creative Workspace** (Advanced Tools).
+2. Open **Asset Library**, import local media, and inspect its metadata. Choose styles, fonts, or templates under **Templates**.
 3. Enter the exact requirement in **Production Planner** and choose your authorized sources. Measure references, review the suggested engines, validate, then generate real previews. You can also edit clips, captions and audio directly in **Video Editor**.
 4. Follow actual progress in **Render Queue**. Use **Production History** to review finished, cancelled, or failed jobs.
 5. Use **Preview Gallery** to compare or revise a version and explicitly approve the final render. Open **Exports** to validate the file, inspect the media, download or package the project.
 
-Use **Settings → Appearance** for light, dark or system mode, nine palettes, a custom accent and comfortable or compact density. Search the sidebar with **/**, open the command palette with **Ctrl/Cmd+K**, and use **Alt+Shift+F** to focus an editor. [Workspace, navigation, and settings guide](docs/v9/workspace.md)
+Use **Settings → Appearance** for light, dark or system mode, ten palettes (Creative Lab purple and blue is the default for new installs), a custom accent and comfortable or compact density. Search the sidebar with **/**, open the command palette with **Ctrl/Cmd+K**, and use **Alt+Shift+F** to focus an editor. [Workspace, navigation, and settings guide](docs/v9/workspace.md)
 
 ## Local AI and assistants
 

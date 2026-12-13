@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { openTool } from './helpers';
 import { execFileSync } from 'node:child_process';
 import { createReadStream, existsSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -16,7 +17,7 @@ test('Presenter segmentation puts text behind the presenter and renders measured
   execFileSync('ffmpeg', ['-v', 'error', '-nostdin', '-y', '-ss', '13', '-t', '6', '-i', fixture, '-vf', 'scale=960:540',
     '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', clip]);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto('/');
+  await page.goto('/#overview');
   await page.getByRole('button', { name: 'New project', exact: true }).click();
   await page.getByLabel('Project name').fill('Presenter verification');
   await page.getByLabel('Project folder').fill(slug);
@@ -25,7 +26,7 @@ test('Presenter segmentation puts text behind the presenter and renders measured
   const upload = await page.request.post('/api/projects/' + slug + '/assets', { headers: { 'X-Studio-Request': '1' },
     multipart: { file: createReadStream(clip) } });
   expect(upload.status(), await upload.text()).toBe(201);
-  await page.getByRole('navigation', { name: 'Studio navigation' }).getByRole('button', { name: 'Finishing Studio', exact: true }).click();
+  await openTool(page, 'Finishing Studio');
   await page.getByRole('button', { name: 'Presenter', exact: true }).click();
   const panel = page.getByRole('region', { name: 'Presenter segmentation' });
   await expect(panel.getByRole('heading', { name: 'Presenter segmentation' })).toBeVisible();

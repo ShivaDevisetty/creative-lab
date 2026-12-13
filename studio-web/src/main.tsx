@@ -6,9 +6,10 @@ import './style.css';
 import './workspace.css';
 import './production.css';
 import './v101.css';
+import './v11.css';
 import { version } from '../package.json';
 import { Overview } from './dashboard';
-import { creativePages, groups, pageId, primaryPage, settingsFromHash, toolNames, type Page, type SettingsSection } from './navigation';
+import { creativePages, groups, hubs, pageId, primaryPage, settingsFromHash, toolNames, type Hub, type Page, type SettingsSection } from './navigation';
 import { CommandPalette, StudioNavigation } from './studio-navigation';
 import { applyTheme, compactLogo, useResolvedTheme } from './themes';
 import { api, defaults, entryName, fileUrl, notify, preferences, projectPath, titleCase, useQueue, useResource, useStudio, type Catalog, type Engines, type Entry, type Job, type Media, type Operations, type Preferences, type Project } from './data';
@@ -36,9 +37,24 @@ const InferenceHistory = lazy(() => import('./ollama-settings').then(module => (
 const AnimatedFilm = lazy(() => import('./v101-film').then(module => ({ default: module.AnimatedFilm })));
 const FinishingStudio = lazy(() => import('./v101-tools').then(module => ({ default: module.FinishingStudio })));
 const AutoEditor = lazy(() => import('./auto-editor').then(module => ({ default: module.AutoEditor })));
+const ChatWorkspace = lazy(() => import('./chat').then(module => ({ default: module.ChatWorkspace })));
+const ConversationList = lazy(() => import('./chat').then(module => ({ default: module.ConversationList })));
+const AIProviders = lazy(() => import('./ai-providers').then(module => ({ default: module.AIProviders })));
+const GenerationEngines = lazy(() => import('./ai-providers').then(module => ({ default: module.GenerationEngines })));
 const StoryAudit = lazy(() => import('./v101-tools').then(module => ({ default: module.StoryAudit })));
 
 const descriptions: Record<Page, string> = {
+  'New Creation': 'Describe what you want to make and pick the AI that should handle it.',
+  'AI Creative Chat': 'Describe, generate, review and revise images, video, reels, narration and writing in one conversation.',
+  Templates: 'Reusable styles, briefs, fonts, icons and guides.',
+  'Images & Branding': 'Generate and edit images, design logos and build graphics and charts.',
+  'Video & Reels': 'Generate video and reels, edit footage and add motion graphics.',
+  'Animation & Film': 'Animate photos, plan storyboards and assemble animated short films.',
+  'Audio & Voice': 'Generate narration, extract and master audio.',
+  'Writing & Intelligence': 'Write scripts and copy, audit stories against evidence and plan productions.',
+  'Brand Kits & Styles': 'Keep brand colours, fonts and style choices that every creation can follow.',
+  'AI Providers & Engines': 'Connect AI providers with your own keys and check the local generation engines.',
+  'Advanced Tools': 'Specialised and expert tools: workflows, finishing, 3D, project briefs and history.',
   Overview: 'Create projects, organize media and move work through production.',
   Projects: 'Create, open and archive local projects.',
   'Creative Workspace': 'Write the brief and review the creative choices for this project.',
@@ -70,6 +86,12 @@ const descriptions: Record<Page, string> = {
   Exports: 'Review, validate and download rendered media.',
   Settings: 'Manage your local Studio preferences.',
 };
+
+function Hub({ hub, navigate }: { hub: Hub; navigate: (page: Page) => void }) {
+  return <ul className="hub-grid">{hubs[hub].map(([tool, Icon]) => <li key={tool}>
+    <button type="button" className="hub-card" onClick={() => navigate(tool)}><Icon size={22} aria-hidden />
+      <strong>{toolNames[tool] || tool}</strong><span>{descriptions[tool]}</span></button></li>)}</ul>;
+}
 
 function App() {
   const [hash, setHash] = useState(window.location.hash);
@@ -224,7 +246,20 @@ function App() {
     <Loading {...catalog} retry={catalog.refresh}><CatalogView sections={sections} project={project} refresh={projects.refresh} /></Loading>;
   const workspaceProps = { slug, assets: files.data || [], onQueued };
   let content: React.ReactNode;
+  const chatGo = (to: string) => { window.location.hash = to; setHash(to); };
+  const conversation = page === 'AI Creative Chat' ? hash.split('/')[1] : undefined;
   switch (page) {
+    case 'New Creation': content = <ChatWorkspace navigate={chatGo} />; break;
+    case 'AI Creative Chat': content = <ChatWorkspace key={conversation || 'home'} conversationId={conversation} navigate={chatGo} />; break;
+    case 'Templates': case 'Images & Branding': case 'Video & Reels': case 'Animation & Film': case 'Audio & Voice': case 'Writing & Intelligence':
+    case 'Advanced Tools': content = <div className="stack">
+      {page !== 'Templates' && page !== 'Advanced Tools' && <div className="hub-start"><p>Fastest route: describe it in AI Creative Chat and the right engine runs for you.</p>
+        <Button variant="primary" onClick={() => navigate('New Creation')}>Start in chat</Button></div>}
+      <Hub hub={page} navigate={navigate} /></div>; break;
+    case 'Brand Kits & Styles': content = <div className="stack">{requiresProject(<StyleManager key={slug} slug={slug} />)}
+      <Hub hub="Templates" navigate={navigate} /></div>; break;
+    case 'AI Providers & Engines': content = <div className="stack"><AIProviders />
+      <GenerationEngines openManager={() => navigate('Settings', 'engines')} /></div>; break;
     case 'Overview': content = <Loading {...projects} retry={projects.refresh}><Overview projects={projects.data || []} project={project} create={() => setCreate(true)} open={openProject} navigate={navigate} showEngines={() => navigate('Settings', 'engines')} /></Loading>; break;
     case 'Projects': content = <Loading {...projects} retry={projects.refresh}><Projects items={projects.data || []} open={openProject} refresh={projects.refresh} /></Loading>; break;
     case 'Creative Workspace': content = requiresProject(project && <div className="stack"><Workspace project={project} refresh={projects.refresh} /><StyleManager key={slug} slug={slug} /></div>); break;
@@ -281,10 +316,12 @@ function App() {
       {mobile && <div className="mobile-overlay" aria-hidden="true" onClick={dismissDrawer} />}
       <aside className="sidebar" ref={drawer} id="studio-sidebar"
         role={mobile ? 'dialog' : undefined} aria-modal={mobile || undefined} aria-label="Studio menu">
-        <button className="brand" onClick={() => navigate('Overview')} aria-label="Creative Lab Studio home"><img className="brand-mark" src={compactLogo} alt="" width={36} height={36} />
+        <button className="brand" onClick={() => navigate('New Creation')} aria-label="Creative Lab Studio home"><img className="brand-mark" src={compactLogo} alt="" width={36} height={36} />
           <span className="brand-text">Creative Lab</span></button>
         {mobile && <Button className="drawer-close" aria-label="Close navigation" onClick={dismissDrawer}><X size={18} /></Button>}
         <StudioNavigation page={page} navigate={navigate} collapsed={prefs.collapsed && !mobile} searchRef={searchRef} openPalette={openPalette} activeCount={activeCount} />
+        {!(prefs.collapsed && !mobile) && <Suspense fallback={null}><ConversationList current={conversation}
+          open={id => { chatGo('#ai-creative-chat' + (id ? '/' + id : '')); setMobile(false); }} /></Suspense>}
         <div className="sidebar-footer"><span className="status-dot" /><span className="brand-text">Local workspace</span>
           <Button variant="ghost" className="sidebar-settings" title="Settings" aria-label="Open Settings" onClick={() => navigate('Settings')}>
             <Settings size={17} aria-hidden />
@@ -297,7 +334,7 @@ function App() {
             {prefs.collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</Button>
           <Button ref={mobileToggle} variant="ghost" className="mobile-menu" aria-label="Open navigation" aria-expanded={mobile} aria-controls="studio-sidebar" onClick={() => setMobile(true)}><Menu size={19} /></Button>
           <img className="header-mark" src={compactLogo} width={23} height={23} alt="" />
-          <nav aria-label="Breadcrumb" className="breadcrumb"><button onClick={() => navigate('Overview')}>Studio</button><ChevronRight size={14} /><span>{toolNames[page] || page}</span></nav>
+          <nav aria-label="Breadcrumb" className="breadcrumb"><button onClick={() => navigate('New Creation')}>Studio</button><ChevronRight size={14} /><span>{toolNames[page] || page}</span></nav>
           <div className="top-actions">
             <select aria-label="Active project" value={slug} onChange={event => preferences({ project: event.target.value })}>
               <option value="">Select project</option>{projects.data?.filter(item => !item.archived).map(item => <option key={item.slug} value={item.slug}>{item.title}</option>)}</select>
@@ -312,7 +349,7 @@ function App() {
         </header>
         <main id="workspace-content" tabIndex={-1}>
           <div className="page" key={page}>
-            <div className="page-heading"><div><h1>{page}</h1><p>{descriptions[page]}</p></div>
+            <div className={'page-heading' + (page === 'New Creation' || page === 'AI Creative Chat' ? ' visually-hidden' : '')}><div><h1>{page}</h1><p>{descriptions[page]}</p></div>
               {(page === 'Overview' || page === 'Projects') && <Button variant="primary" onClick={() => setCreate(true)}><Plus size={17} /> New project</Button>}</div>
             {settings.error && page !== 'Settings' && <ErrorState message={settings.error} retry={settings.refresh} />}
             {useTools && operations.error && <ErrorState message={operations.error} retry={operations.refresh} />}
@@ -508,7 +545,7 @@ function EnginePanel({ data, refresh }: { data?: Engines; refresh: () => void })
     <div className="stack compact">{Object.entries(data.executables).map(([name, path]) => <div className="selection" key={name}><strong>{name}</strong>
       <span className="muted break-all">{path || 'Not found on PATH'}</span></div>)}</div>
     <h2>Optional tools and models</h2>
-    <p className="muted">Piper and whisper.cpp need reviewed local models and matching hash approval records. Blender needs an installed executable. These optional workflows are available through the CLI when configured.</p>
+    <p className="muted">whisper.cpp needs a reviewed local model and matching hash approval records. Blender needs an installed executable. These optional workflows are available through the CLI when configured.</p>
     {Object.entries(data.optional).map(([name, available]) => <div className="selection" key={name}><strong>{name}</strong><span>{available ? 'Found on PATH' : 'Not found on PATH'}</span></div>)}
     <p className="muted">Generative image and video engines require a reviewed local setup. Catalog selection records a preference.</p>
   </section>;

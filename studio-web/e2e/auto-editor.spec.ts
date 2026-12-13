@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { openTool } from './helpers';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createReadStream, mkdirSync, writeFileSync } from 'node:fs';
 import type { Job } from '../src/data';
@@ -20,7 +21,7 @@ test('Auto Video Editor analyzes footage, explains cuts and exports an approved 
   const screenshot = (name: string) => page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
   mkdirSync(info.outputDir, { recursive: true });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto('/');
+  await page.goto('/#overview');
   await page.getByRole('button', { name: 'New project', exact: true }).click();
   await page.getByLabel('Project name').fill('Auto edit verification');
   await page.getByLabel('Project folder').fill(slug);
@@ -47,7 +48,7 @@ test('Auto Video Editor analyzes footage, explains cuts and exports an approved 
   ffmpeg(['-f', 'lavfi', '-i', 'color=c=0x2a6f97:size=1280x720', '-frames:v', '1', still]);
   expect((await page.request.post(root + '/assets', { headers, multipart: { file: createReadStream(still) } })).status()).toBe(201);
 
-  await page.getByRole('navigation', { name: 'Studio navigation' }).getByRole('button', { name: 'Auto Video Editor', exact: true }).click();
+  await openTool(page, 'Auto Video Editor');
   await expect(page.getByRole('heading', { name: 'Auto Video Editor', level: 1 })).toBeVisible();
   await page.getByLabel('Raw footage').selectOption('talking-head.mp4');
   const analyze = page.getByRole('button', { name: 'Analyze footage' });

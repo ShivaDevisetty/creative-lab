@@ -1,17 +1,18 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { openTool } from './helpers';
 
 test('Remove AI writing patterns shows a before and after fact check', async ({ page }, info) => {
   test.skip(process.env.STUDIO_OLLAMA_LIVE_TEST !== '1', 'Requires the reviewed local writing model');
   test.setTimeout(240_000);
   const slug = 'humanizer-proof-' + Date.now();
   await page.setViewportSize({ width: 1440, height: 1400 });
-  await page.goto('/');
+  await page.goto('/#overview');
   await page.getByRole('button', { name: 'New project', exact: true }).click();
   await page.getByLabel('Project name').fill('Humanizer verification');
   await page.getByLabel('Project folder').fill(slug);
   await page.getByRole('button', { name: 'Create project', exact: true }).click();
-  await page.getByRole('navigation', { name: 'Studio navigation' }).getByRole('button', { name: 'Writing Studio', exact: true }).click();
+  await openTool(page, 'Writing Studio');
   await page.getByRole('combobox', { name: 'Writing task' }).selectOption('humanize');
 
   await page.getByRole('textbox', { name: 'Writing input' }).fill('No patterns here. Run npm install vite@5.2.0 before 9 am.');

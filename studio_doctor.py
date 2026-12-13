@@ -37,7 +37,7 @@ def browser():
 
 def doctor(*, providers=False):
     root = Path(__file__).resolve().parent
-    paths = {name: shutil.which(name) for name in ("node", "ffmpeg", "ffprobe", "whisper-cli", "piper", "nvidia-smi", "blender")}
+    paths = {name: shutil.which(name) for name in ("node", "ffmpeg", "ffprobe", "whisper-cli", "nvidia-smi", "blender")}
     versions = {name: probe([paths[name], flag], lines=1) if paths[name] else None
                 for name, flag in (("node", "--version"), ("ffmpeg", "-version"), ("ffprobe", "-version"))}
     node_version = versions["node"]
@@ -68,7 +68,7 @@ def doctor(*, providers=False):
             "ffmpeg_license": probe([paths["ffmpeg"], "-L"], lines=28) if paths["ffmpeg"] else None,
             "h264_encoder": "libx264" in (probe([paths["ffmpeg"], "-hide_banner", "-encoders"], lines=500) or "") if paths["ffmpeg"] else False,
             "gpu": gpu, "browser": browser(),
-            "optional": {"whisper_cpp": bool(paths["whisper-cli"]), "piper": bool(paths["piper"]),
+            "optional": {"whisper_cpp": bool(paths["whisper-cli"]),
                          "blender": bool(paths["blender"]), "node_build_ready": node_ok},
             "local_engines": local_engines.status(),
             "providers": [local_providers.status(name) for name in local_providers.PROVIDERS] if providers else [],

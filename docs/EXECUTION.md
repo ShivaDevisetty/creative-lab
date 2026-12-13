@@ -2,7 +2,7 @@
 
 Local timeline: import real media with production.py asset, edit templates/execution-timeline.json or open preview-studio/timeline.html, then run python execution.py timeline PROJECT MANIFEST OUTPUT.mp4. Clips are ordered and trimmed, source audio is discarded; import separate audio tracks for narration/music/effects. Captions are burned in from supplied timestamps. FFmpeg needs libx264 and libass. This is a local manifest editor, not a full real-time NLE.
 
-Local speech: python execution.py speech PROJECT SCRIPT.txt MODEL.onnx OUTPUT.wav. Requires installed Piper and its model configuration file, plus MODEL.onnx.approval.json with reviewed license/version/reviewer and matching SHA-256. Model configuration must also be reviewed. Local transcription: python execution.py transcribe PROJECT AUDIO.wav MODEL.bin OUTPUT.srt requires whisper-cli and approved weights. Caption review, word-level timing and actual beat detection remain separate. Original or authorized music and SFX are supplied as audio assets; music generation is not implemented.
+Local speech: V11 removed the Piper CLI adapter after a migration review; narrate with Kokoro (Audio Studio, the chat, or `narration.py`).
 
 Blender: python execution.py blender PROJECT scene.png renders the trusted bundled synthetic scene with CPU Cycles. Custom scenes require separate reviewed scripts.
 

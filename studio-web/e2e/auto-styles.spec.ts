@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openTool } from './helpers';
 import { execFileSync } from 'node:child_process';
 import { createReadStream, mkdirSync } from 'node:fs';
 
@@ -23,7 +24,7 @@ test('personal editing style is measured, versioned, rolled back and reused in a
   const styleSlug = styleName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
   async function project(slug: string, title: string, files: string[]) {
-    await page.getByRole('navigation', { name: 'Studio navigation' }).getByRole('button', { name: 'Overview', exact: true }).click();
+    await openTool(page, 'Overview');
     await page.getByRole('button', { name: 'New project', exact: true }).click();
     await page.getByLabel('Project name').fill(title);
     await page.getByLabel('Project folder').fill(slug);
@@ -33,7 +34,7 @@ test('personal editing style is measured, versioned, rolled back and reused in a
       const upload = await page.request.post(`/api/projects/${slug}/assets`, { headers, multipart: { file: createReadStream(info.outputPath(file)) } });
       expect(upload.status(), await upload.text()).toBe(201);
     }
-    await page.getByRole('navigation', { name: 'Studio navigation' }).getByRole('button', { name: 'Auto Video Editor', exact: true }).click();
+    await openTool(page, 'Auto Video Editor');
     await expect(page.getByRole('heading', { name: 'Auto Video Editor', level: 1 })).toBeVisible();
     await page.getByLabel('Raw footage').selectOption('footage.mp4');
   }
@@ -43,7 +44,7 @@ test('personal editing style is measured, versioned, rolled back and reused in a
   }
 
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto('/');
+  await page.goto('/#overview');
   await project('style-source-' + stamp, 'Style source', ['reference-a.mp4', 'reference-b.mp4', 'footage.mp4']);
   const styles = page.getByRole('region', { name: '6. Personal editing styles' });
   await styles.getByLabel('reference-a.mp4').check();

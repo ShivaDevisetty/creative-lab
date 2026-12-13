@@ -42,17 +42,18 @@ SUFFIXES = {**production.EXT, "timeline": {".mp4"}, "motion": {".mp4"}, "master"
             "range-preview": {".mp4"}, "reference-analysis": {".json"}, "audio-trim": {".wav", ".mp3"},
             "subtitle": {".srt", ".vtt"}, "sound-cues": {".wav"}, "workflow": {".json"},
             "graphic": {".svg", ".png", ".jpg", ".jpeg", ".webp"}, "storyboard": {".svg"}, "chart": {".svg", ".png"},
-            "project-bundle": {".zip"}, "local-image": {".png"}, "speech": {".wav"}, "transcribe": {".srt", ".vtt"},
+            "project-bundle": {".zip"}, "local-image": {".png"}, "transcribe": {".srt", ".vtt"},
             "auto-analyze": {".json"}, "acquire-reference": {".mp4"}, "style-measure": {".json"}, "auto-motion": {".json"},
             "auto-track": {".json"}, "auto-snapshots": {".json"}, "capture-screenshot": {".json"},
             "narration": {".wav"}, "narration-takes": {".json"}, "matte-v101": {".webm"}, "behind-v101": {".mp4"}, "crops-v101": {".mp4"}, "auto-matte": {".json"},
-            "rig-v101": {".webm", ".mp4"}}
-TOOLS.update({name: ("ffmpeg", "ffprobe") for name in ("range-preview", "reference-analysis", "audio-trim", "local-image")})
-TOOLS.update({"speech": ("piper", "ffprobe"), "transcribe": ("whisper-cli", "ffmpeg"), "auto-analyze": ("ffmpeg", "ffprobe"), "acquire-reference": ("ffmpeg", "ffprobe"), "style-measure": ("ffmpeg", "ffprobe"), "auto-motion": ("ffmpeg", "ffprobe"),
+            "rig-v101": {".webm", ".mp4"}, "generate-image": {".png"}, "generate-video": {".mp4"}, "reel": {".mp4"}}
+TOOLS.update({name: ("ffmpeg", "ffprobe") for name in ("range-preview", "reference-analysis", "audio-trim", "local-image",
+                                                        "generate-image", "generate-video", "reel")})
+TOOLS.update({"transcribe": ("whisper-cli", "ffmpeg"), "auto-analyze": ("ffmpeg", "ffprobe"), "acquire-reference": ("ffmpeg", "ffprobe"), "style-measure": ("ffmpeg", "ffprobe"), "auto-motion": ("ffmpeg", "ffprobe"),
               "auto-track": ("ffmpeg", "ffprobe"), "auto-snapshots": ("ffmpeg", "ffprobe"), "capture-screenshot": ("ffmpeg", "ffprobe"),
               "narration": ("ffmpeg", "ffprobe"), "narration-takes": ("ffmpeg", "ffprobe"),
               **{name: ("ffmpeg", "ffprobe") for name in ("matte-v101", "behind-v101", "crops-v101", "auto-matte", "rig-v101")}})
-MODEL_ENV = {"speech": "STUDIO_PIPER_MODEL", "transcribe": "STUDIO_WHISPER_MODEL"}
+MODEL_ENV = {"transcribe": "STUDIO_WHISPER_MODEL"}
 
 
 def file_path(project, folder, name):
@@ -96,8 +97,6 @@ def run_render(project, spec, stage):
         workflow = studio_documents.Workflow.model_validate(params["document"])
         config = inference.Settings.model_validate(params["ollama"]) if params.get("ollama") else None
         v9_media.workflow(project, [node.model_dump() for node in workflow.ordered()], out, config=config)
-    elif operation == "speech":
-        execution.narrate(project, params["text"], configured_model(operation), stage)
     elif operation == "transcribe":
         execution.transcribe(project, params["source"], configured_model(operation), stage, language=params["language"])
     elif operation == "auto-analyze":
@@ -153,6 +152,28 @@ def run_render(project, spec, stage):
             raw = local_providers.generate_image(params["text"], params["aspect"])
         with out.open("xb") as handle:
             handle.write(raw)
+        execution.probe(out)
+    elif operation == "reel":
+        import reel
+        reel.render(project, params, out, progress)
+    elif operation in {"generate-image", "generate-video"}:
+        import comfy
+        def asset(name):
+            return comfy.upload(file_path(project, "source", name)) if name else None
+        report = lambda fraction: progress(fraction, 1, "Generating with ComfyUI")
+        if operation == "generate-image":
+            workflow, _ = comfy.image_workflow(params["prompt"], aspect=params["aspect"], seed=params["seed"], source=asset(params.get("source")),
+                                               mask=asset(params.get("mask")), denoise=params.get("denoise"), steps=params.get("steps", 28),
+                                               negative=params.get("negative", comfy.NEGATIVE))
+            files = comfy.generate("image", workflow, timeout=1200, progress=report)
+        else:
+            workflow, _, _ = comfy.video_workflow(params["prompt"], aspect=params["aspect"], seconds=params["seconds"], seed=params["seed"],
+                                                  reference=asset(params.get("reference")), steps=params.get("steps", 20))
+            files = comfy.generate("video", workflow, timeout=3600, progress=report)
+        if not files:
+            raise ValueError("ComfyUI finished without an output file")
+        with files[0].open("rb") as source, out.open("xb") as handle:
+            handle.write(source.read())
         execution.probe(out)
     elif operation == "motion":
         motion.render(project, params["style"], params["title"], params["values"],

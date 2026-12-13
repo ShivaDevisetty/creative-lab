@@ -10,7 +10,7 @@ Studio starts with providers offline. Set provider addresses through the Studio 
 | llama.cpp | `http://127.0.0.1:8080` | Model discovery and opt-in OpenAI-shaped local text generation |
 | ComfyUI | `http://127.0.0.1:8188` | Browser connectivity check. Existing approved workflow CLI remains separate |
 | Open-Higgsfield | `http://127.0.0.1:8787` | Connectivity and opt-in PNG generation with a separately reviewed text-to-image model |
-| Piper and whisper.cpp | Executables on PATH | Optional speech narration and segment-timed transcription through existing local adapters |
+| whisper.cpp | Executable on PATH | Optional segment-timed transcription through the existing local adapter (V11 removed the Piper narration adapter; Kokoro narrates) |
 
 Optional environment variables follow `STUDIO_OLLAMA_URL`, `STUDIO_LLAMA_URL`, `STUDIO_COMFYUI_URL` and `STUDIO_OPEN_HIGGSFIELD_URL`. Enable inference with `STUDIO_LOCAL_INFERENCE=1` only after configuring the chosen service for offline operation. For Ollama, enable its own local-only control `OLLAMA_NO_CLOUD=1` on the provider process and review the model before use. Studio checks discovered local models and rejects remote model aliases. The producer must control egress of the independently running service.
 

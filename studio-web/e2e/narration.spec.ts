@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { openTool } from './helpers';
 import { mkdirSync } from 'node:fs';
 
 test('Narration renders a Kokoro script, previews takes and reports alignment', async ({ page }, info) => {
@@ -7,12 +8,13 @@ test('Narration renders a Kokoro script, previews takes and reports alignment', 
   const slug = 'narration-proof-' + Date.now();
   mkdirSync(info.outputDir, { recursive: true });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto('/');
+  await page.goto('/#overview');
   await page.getByRole('button', { name: 'New project', exact: true }).click();
   await page.getByLabel('Project name').fill('Narration verification');
   await page.getByLabel('Project folder').fill(slug);
   await page.getByRole('button', { name: 'Create project', exact: true }).click();
-  await page.getByRole('navigation', { name: 'Studio navigation' }).getByRole('button', { name: 'Audio Studio', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Creative Workspace', level: 1 })).toBeVisible();
+  await openTool(page, 'Audio Studio');
   const panel = page.getByRole('region', { name: 'Narration', exact: true });
   await expect(panel.getByRole('heading', { name: 'Narration with Kokoro' })).toBeVisible();
   const status = await (await page.request.get('/api/narration/status')).json();

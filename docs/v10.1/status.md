@@ -234,3 +234,7 @@ New IDs from the [consolidated plan](auto-editor-plan.md). See the [Auto Video E
 | E10 | partial | Existing unit and browser coverage regressed; old manifests and output behavior retained. | New advanced editors and interchange coverage remain open. |
 | E11 | partial | Actual desktop Chrome workflow tests and existing appearance/keyboard/axe regression. | Manual assistive-technology, full resizing/undo and large-load measurements are open. |
 | E12 | partial | Regression checks for project boundaries, local engines, typed paths and initial scan workflow. | Authored-content sandbox, all upstream dependencies and optional weight licenses are open. |
+
+## V11 additions
+
+The same [ledger](capabilities.json) now carries items V11-01 to V11-21 for conversational creation (chat, providers and credentials, typed tools, SDXL images, Wan 2.1 video, reels, revisions, B-roll picture matching, navigation and hardware) and three more statuses: **consolidated**, **removed** and **deferred**. Before V11 the ledger held 40 verified, 121 partial and 9 blocked items; after V11 it holds 50 verified, 125 partial, 9 blocked, 4 deferred, 1 consolidated and 2 removed. See the [V11 guide](../v11/workspace.md).

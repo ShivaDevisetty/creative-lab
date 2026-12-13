@@ -23,7 +23,7 @@ export interface Catalog { styles: Entry[]; logos: Entry[]; fonts: { families: E
 export type Operations = Record<string, { available: boolean; requires: string[] }>;
 export interface Engines { executables: Record<string, string | null>; operations: Operations; optional: Record<string, boolean>; platform: string; nvidia_gpu: string | null }
 export const defaults: Preferences = {
-  theme: 'system', collapsed: false, project: '', palette: 'telegram-blue', custom_accent: null,
+  theme: 'dark', collapsed: false, project: '', palette: 'creative-lab', custom_accent: null,
   density: 'comfortable', reduce_motion: false, render_notifications: true, editor_autosave: false,
   inspector_width: 280, hidden_groups: [], favorite_tools: [], recent_tools: [], favorite_prompts: [],
 };

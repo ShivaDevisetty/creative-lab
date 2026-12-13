@@ -4,6 +4,8 @@ import { defaults, preferences, projectPath, readableBytes, useResource, useStud
 import { Button, Empty, Field, Loading } from './ui';
 import { logo, palettes, themePreview, useResolvedTheme, type Palette } from './themes';
 import { DoctorPanel, ProviderPanel, useProvider } from './v9';
+const AIProviders = lazy(() => import('./ai-providers').then(module => ({ default: module.AIProviders })));
+const UsageCosts = lazy(() => import('./ai-providers').then(module => ({ default: module.UsageCosts })));
 import { OpenSourceIntegrations } from './production-resources';
 import { settingSections, type Page, type SettingsSection } from './navigation';
 import packageInfo from '../package.json';
@@ -75,22 +77,13 @@ function Appearance() {
   </SettingsPanel>;
 }
 
-function LocalProviders({ models }: { models: boolean }) {
+function LocalModels() {
   const connection = useProvider();
-  const [advanced, showAdvanced] = useState(false);
   return <div className="stack">
-    <ProviderPanel connection={connection} title={models ? 'Installed models' : 'Local provider connections'} />
-    {models && <Suspense fallback={<p role="status">Loading model registry…</p>}><OllamaModelRegistry /></Suspense>}
-    {!models && connection.provider === 'ollama' && <details className="panel" onToggle={event => showAdvanced(event.currentTarget.open)}>
-      <summary>Advanced Configuration</summary>
-      {advanced && <div className="stack production-details"><Suspense fallback={<p role="status">Loading Ollama configuration…</p>}>
-        <OllamaSettings />
-      </Suspense></div>}
-    </details>}
-    <SettingsPanel title={models ? 'Model requirements' : 'Assistant handoff'}>
-      {models ? <p>Connect a local provider to see reported models, sizes, and license information. Model storage and downloads are managed by the provider. Review the exact checkpoint terms before enabling generation.</p>
-        : <><p>Claude Code, ChatGPT or Codex, and Gemini can work with Creative Lab project files and documented CLI commands. This compatibility is a file and tool workflow. The browser connects to the local providers shown above.</p>
-          <p>Optional inference is controlled by the Studio process configuration. Editing and rendering run locally with provider services offline.</p></>}
+    <ProviderPanel connection={connection} title="Installed models" />
+    <Suspense fallback={<p role="status">Loading model registry…</p>}><OllamaModelRegistry /></Suspense>
+    <SettingsPanel title="Model requirements">
+      <p>Connect a local provider to see reported models, sizes, and license information. Generation models (SDXL, Wan 2.1, SigLIP) are installed with <code>setup_manager.py</code> after you review and approve their exact licence and checksum.</p>
       <DocLink path="docs/v10/ollama.md">Provider setup and hardware requirements</DocLink>
     </SettingsPanel>
   </div>;
@@ -141,8 +134,17 @@ export function SettingsWorkspace({ section, changeSection, projects, project, n
       <p className="muted">{prefs.inspector_width} px on wide displays</p>
       <Button onClick={() => navigate('Projects')}>Manage projects</Button>
     </SettingsPanel>; break;
-    case 'providers': content = <LocalProviders key="providers" models={false} />; break;
-    case 'models': content = <LocalProviders key="models" models />; break;
+    case 'providers': content = <div className="stack"><Suspense fallback={<p role="status">Loading providers…</p>}><AIProviders /></Suspense>
+      <details className="panel"><summary>Ollama advanced configuration</summary><div className="stack production-details">
+        <Suspense fallback={<p role="status">Loading Ollama configuration…</p>}><OllamaSettings /></Suspense></div></details></div>; break;
+    case 'usage': content = <Suspense fallback={<p role="status">Loading usage…</p>}><UsageCosts /></Suspense>; break;
+    case 'backup': content = <SettingsPanel title="Backup and Recovery" detail="Everything Studio keeps is a local file you can copy.">
+      <p>Projects live in <code>projects/</code>. The job database, conversations and provider settings live in <code>.local-runtime/</code>
+        (<code>studio-v8.sqlite3</code>, <code>conversations.sqlite3</code>, <code>providers.json</code>). Stop Studio, then copy these to back up; copy them back to restore.</p>
+      <p>API keys are kept in Windows Credential Manager, not in these files, so a backup never contains them. Re-enter keys after restoring on another computer.</p>
+      <DocLink path="docs/v11/workspace.md#ai-providers-and-credentials">Providers and credential storage</DocLink>
+    </SettingsPanel>; break;
+    case 'models': content = <LocalModels />; break;
     case 'engines': content = engines; break;
     case 'rendering': content = <SettingsPanel title="Rendering and Export">
       <div className="setting-row"><span><strong>Render worker</strong><small>One local job at a time</small></span><Button onClick={() => navigate('Render Queue')}>Open render queue</Button></div>
@@ -152,7 +154,9 @@ export function SettingsWorkspace({ section, changeSection, projects, project, n
     case 'storage': content = <Storage project={project} navigate={navigate} />; break;
     case 'privacy': content = <SettingsPanel title="Privacy and Security">
       <p>Studio serves your workspace on loopback. File access is scoped to project directories and editing-style imports are validated as data.</p>
-      <p>Inference requires explicit local provider configuration. Review any configured provider’s network settings separately.</p>
+      <p>Cloud AI providers are off until you add a key and allow cloud processing for that provider. Sending images or other media needs a separate permission. Keys stay in Windows Credential Manager and are never returned to the browser.</p>
+      <p>AI requests run typed creative tools only; no provider can run shell commands.</p>
+      <Button onClick={() => changeSection('providers')}>Review AI provider permissions</Button>
       <DocLink path="docs/v9/security.md">Security model and verification</DocLink>
     </SettingsPanel>; break;
     case 'notifications': content = <SettingsPanel title="Notifications">

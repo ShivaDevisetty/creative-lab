@@ -180,27 +180,24 @@ function WaveformStudio({ slug, assets, onQueued }: EditorProps) {
 }
 
 function SpeechStudio({ slug, assets, operations, onQueued }: EditorProps & { operations?: Operations }) {
-  const [operation, setOperation] = useState<'speech' | 'transcribe'>('transcribe');
   const [name, setName] = useState('captions.vtt');
   const [source, choose] = useState('');
-  const [text, setText] = useState('');
   const [language, setLanguage] = useState('auto');
   const [busy, setBusy] = useState(false);
-  const capability = operations?.[operation];
+  const capability = operations?.transcribe;
   async function submit() {
     setBusy(true);
-    try { await api(projectPath(slug) + '/jobs', 'POST', { operation, output: name, source, text, language }); notify('Speech job queued'); onQueued(); }
+    try { await api(projectPath(slug) + '/jobs', 'POST', { operation: 'transcribe', output: name, source, language }); notify('Transcription queued'); onQueued(); }
     catch (error) { notify((error as Error).message, true); }
     finally { setBusy(false); }
   }
-  return <section className="panel stack compact"><h2>Local speech and subtitles</h2>
-    <Field label="Speech operation"><select value={operation} onChange={event => { const value = event.target.value as typeof operation; setOperation(value); setName(value === 'speech' ? 'narration.wav' : 'captions.vtt'); }}>
-      <option value="transcribe">Transcribe with whisper.cpp</option><option value="speech">Narrate with Piper (if configured)</option></select></Field>
-    {operation === 'speech' ? <Field label="Narration script"><textarea rows={5} maxLength={20000} value={text} onChange={event => setText(event.target.value)} /></Field>
-      : <><Asset label="Transcription source" assets={assets} value={source} change={choose} /><Field label="Transcription language code"><input value={language} maxLength={4} onChange={event => setLanguage(event.target.value)} /></Field></>}
-    <Field label="Speech output filename"><input value={name} onChange={event => setName(event.target.value)} /></Field>
+  return <section className="panel stack compact"><h2>Subtitles with whisper.cpp</h2>
+    <p className="muted">Narration uses Kokoro in the Narration panel above.</p>
+    <Asset label="Transcription source" assets={assets} value={source} change={choose} />
+    <Field label="Transcription language code"><input value={language} maxLength={4} onChange={event => setLanguage(event.target.value)} /></Field>
+    <Field label="Subtitle output filename"><input value={name} onChange={event => setName(event.target.value)} /></Field>
     {capability && !capability.available && <p className="muted">Configure {capability.requires.join(', ')} to enable this operation.</p>}
-    <div><Button busy={busy} disabled={!capability?.available || !name || (operation === 'speech' ? !text.trim() : !source)} onClick={submit}>Queue speech job</Button></div>
+    <div><Button busy={busy} disabled={!capability?.available || !name || !source} onClick={submit}>Queue transcription</Button></div>
   </section>;
 }
 

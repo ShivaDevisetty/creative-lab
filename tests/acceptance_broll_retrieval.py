@@ -15,6 +15,7 @@ are scored separately: a correct match that is only offered for review is not co
     python tests/acceptance_broll_retrieval.py            # score every method on development and validation
     python tests/acceptance_broll_retrieval.py --held-out # also the held-out clips (held-out-2 and held-out-3)
     python tests/acceptance_broll_retrieval.py --sweep    # choose thresholds on the development and validation clips only
+    python tests/acceptance_broll_retrieval.py --sweep-siglip  # the same for SigLIP picture matching (siglip.py, approved)
 """
 import hashlib
 import itertools
@@ -43,7 +44,7 @@ SOURCE = {"angel": ("real-heldout-angel", "auto-analysis-angel-tree-radio-c7f377
 # held-out-3 (Deborah, flu season) is the new independent set.
 SPLIT = {"navy": "development", "niosh": "development", "afn": "validation", "wikimania": "validation", "angel": "held-out-2",
          "tara": "held-out-2", "deborah": "held-out-3", "flu": "held-out-3"}
-METHODS = ("keyword", "embedding", "hybrid")
+METHODS = ("keyword", "embedding", "hybrid", "siglip", "fusion")
 # image -> transcript phrase numbers (auto_editor.phrases over the whole transcript) where placing it is correct.
 LABELS = {
     "navy": {"wrestling.jpg": [5, 6], "baseball.jpg": [7, 8], "spring-festival.jpg": [12, 16], "festival-food.jpg": [14],
@@ -157,17 +158,48 @@ def sweep(neutral):
         print("F0.5 %.3f precision %.2f recall %.2f | place %.2f margin %.2f lift %.2f keyword %.2f mutual %s" % row)
 
 
+def sweep_siglip(neutral):
+    """Grid-search the SigLIP thresholds on development and validation only."""
+    best = []
+    for place, gap, lift, mutual in itertools.product([.02, .03, .04, .05, .06, .07, .08, .09, .10], [.02, .03], [.0, .01, .02, .03], [False, True]):
+        auto_broll.SIGLIP.update(place=place, review=place - gap, lift=lift, mutual=mutual)
+        t = totals([score(c, "siglip", neutral) for c in CLIPS if SPLIT[c] in ("development", "validation")])
+        p, r = t["precision"] or 0, t["recall"]
+        f = 1.25 * p * r / (.25 * p + r) if p + r else 0
+        best.append((round(f, 3), p, r, place, gap, lift, mutual))
+    for row in sorted(best, reverse=True)[:12]:
+        print("F0.5 %.3f precision %.2f recall %.2f | place %.2f review gap %.2f lift %.2f mutual %s" % row)
+
+
+def sweep_fusion(neutral):
+    """Grid-search the fusion weight and thresholds on development and validation only."""
+    best = []
+    for weight, place, lift, mutual in itertools.product([.5, 1.0, 1.5, 2.0, 3.0], [.60, .62, .64, .66, .68, .70, .72, .74, .76, .78, .80],
+                                                         [.0, .04, .08], [False, True]):
+        auto_broll.FUSION.update(weight=weight, place=place, review=place - .06, lift=lift, mutual=mutual)
+        t = totals([score(c, "fusion", neutral) for c in CLIPS if SPLIT[c] in ("development", "validation")])
+        p, r = t["precision"] or 0, t["recall"]
+        f = 1.25 * p * r / (.25 * p + r) if p + r else 0
+        best.append((round(f, 3), p, r, weight, place, lift, mutual))
+    for row in sorted(best, reverse=True)[:12]:
+        print("F0.5 %.3f precision %.2f recall %.2f | weight %.1f place %.2f lift %.2f mutual %s" % row)
+
+
 def main():
     auto_broll.EXPAND = "--no-topics" not in sys.argv
     neutral, notes = prepare()
     if "--sweep" in sys.argv:
         return sweep(neutral)
+    if "--sweep-siglip" in sys.argv:
+        return sweep_siglip(neutral)
+    if "--sweep-fusion" in sys.argv:
+        return sweep_fusion(neutral)
     splits = ("development", "validation") + (("held-out-2", "held-out-3") if "--held-out" in sys.argv else ())
     methods = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--methods=")), METHODS)
     results = [score(clip, method, neutral) for method in methods for clip in CLIPS if SPLIT[clip] in splits]
     summary = {f"{method} / {split}": totals([r for r in results if r["method"] == method and r["split"] == split])
                for method in methods for split in splits}
-    evidence = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "labels_sha256": LABELS_SHA, "thresholds": dict(auto_broll.HYBRID),
+    evidence = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "labels_sha256": LABELS_SHA, "thresholds": dict(auto_broll.HYBRID), "siglip_thresholds": dict(auto_broll.SIGLIP), "fusion_thresholds": dict(auto_broll.FUSION),
                 "topics": auto_broll.EXPAND,
                 "library": {alias: {"original": original, "description": notes[alias]["description"], "label": notes[alias]["label"]}
                             for original, alias in neutral.items()},

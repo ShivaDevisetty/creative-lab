@@ -169,6 +169,12 @@ HYBRID = {"place": .64, "review": .58, "margin": .0, "lift": .08, "keyword": .03
 
 
 TOPICS = "auto-broll-topics.json"
+# SigLIP: the spoken phrase is compared with the picture itself (a still, or a video's middle frame), so it needs no
+# description. Its cosine scale is unlike the text embedder's, so it has its own thresholds, chosen on development and
+# validation only (tests/acceptance_broll_retrieval.py --sweep-siglip).
+SIGLIP = {"place": .06, "review": .03, "lift": .0, "margin": .0, "context": .25, "prefer_margin": 1.0, "mutual": False}
+# Fusion: the description similarity plus weight x SigLIP's picture similarity, ranked like hybrid (same keyword bonus).
+FUSION = {"weight": .5, "place": .66, "review": .60, "lift": .08, "margin": .0, "prefer_margin": 1.0, "mutual": True}
 
 
 def expand(project, items):
@@ -247,6 +253,32 @@ def scores(project, phrases, items):
     return [[(1 - w) * cosine(q[i], d[a]) + w * cosine(c[i], d[a]) for a in range(len(items))] for i in range(len(phrases))], report
 
 
+def keyframe(project, item):
+    """The picture SigLIP sees: the still itself, or the middle frame of a video, cached by the video's digest."""
+    path = execution.src(project, item["file"])
+    if item["kind"] == "image":
+        return path
+    out = production.state(project) / "broll-keyframes" / (production.digest(path)[:20] + ".jpg")
+    if not out.exists():
+        out.parent.mkdir(parents=True, exist_ok=True)
+        middle = float(execution.probe(path)["format"]["duration"]) / 2
+        execution.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{middle:.2f}", *execution.media_input(path), "-frames:v", "1",
+                       "-vf", "scale=448:-2", str(out)], timeout=120)
+    return out
+
+
+def picture_scores(project, phrases, items):
+    """SigLIP similarity of every phrase (and its spoken context) to every asset's picture."""
+    import siglip
+    n = len(phrases)
+    context = [" ".join(phrases[j]["text"] for j in range(max(0, i - 1), min(n, i + 2))) for i in range(n)]
+    start = time.monotonic()
+    pictures, texts, _, _ = siglip.embed(project, [keyframe(project, item) for item in items], [p["text"] for p in phrases] + context)
+    w = SIGLIP["context"]
+    matrix = [[(1 - w) * cosine(texts[i], pictures[a]) + w * cosine(texts[n + i], pictures[a]) for a in range(len(items))] for i in range(n)]
+    return matrix, {"model": "SigLIP base (pictures)", "embedded": None, "cached": None, "seconds": round(time.monotonic() - start, 2)}
+
+
 def rank(matrix, phrases, items, method="hybrid"):
     """Score each (phrase, asset). method: "embedding" (similarity only) or "hybrid" (similarity, lift over the asset's
     typical similarity in this video, a bonus for shared distinctive words, and a margin over the next-best asset)."""
@@ -263,7 +295,7 @@ def rank(matrix, phrases, items, method="hybrid"):
             lift = sim - typical[a]
             others = sorted((matrix[i][b] for b in range(n_assets) if b != a), reverse=True)
             margin = sim - (others[0] if others else 0)
-            value = sim + (HYBRID["keyword"] * min(len(shared), 2) if method == "hybrid" else 0)
+            value = sim + (HYBRID["keyword"] * min(len(shared), 2) if method in ("hybrid", "fusion") else 0)
             rows.append({"phrase": i, "asset": a, "value": round(value, 4), "similarity": round(sim, 4), "lift": round(lift, 4),
                          "margin": round(margin, 4), "shared": shared})
     top = {}
@@ -275,14 +307,18 @@ def rank(matrix, phrases, items, method="hybrid"):
     return rows
 
 
+def thresholds(method):
+    return {"siglip": SIGLIP, "fusion": FUSION}.get(method, HYBRID)
+
+
 def decide(row, method="hybrid"):
     """place, review or skip. Embedding-only uses the similarity threshold alone."""
+    t = thresholds(method)
     if method == "embedding":
-        return "place" if row["value"] >= HYBRID["place"] else "review" if row["value"] >= HYBRID["review"] else "skip"
-    if row["value"] >= HYBRID["place"] and row["lift"] >= HYBRID["lift"] and row["margin"] >= HYBRID["margin"] \
-            and (row["mutual"] or not HYBRID["mutual"]):
+        return "place" if row["value"] >= t["place"] else "review" if row["value"] >= t["review"] else "skip"
+    if row["value"] >= t["place"] and row["lift"] >= t["lift"] and row["margin"] >= t["margin"] and (row["mutual"] or not t["mutual"]):
         return "place"
-    return "review" if row["value"] >= HYBRID["review"] and row["lift"] > 0 else "skip"
+    return "review" if row["value"] >= t["review"] and row["lift"] > 0 else "skip"
 
 
 def semantic_pairs(project, phrases, items, method="hybrid"):
@@ -290,21 +326,30 @@ def semantic_pairs(project, phrases, items, method="hybrid"):
     usable = [p for p in phrases if p["end"] - p["start"] >= .8]
     if not usable:
         return [], [], {}, {"model": None}
-    matrix, report = scores(project, usable, items)
+    if method == "siglip":
+        matrix, report = picture_scores(project, usable, items)
+    else:
+        matrix, report = scores(project, usable, items)
+        if method == "fusion":
+            pictures, more = picture_scores(project, usable, items)
+            matrix = [[m + FUSION["weight"] * p for m, p in zip(row, prow)] for row, prow in zip(matrix, pictures)]
+            report = {**report, "model": report["model"] + " + " + more["model"]}
     rows = rank(matrix, usable, items, method)
-    lo, hi = HYBRID["review"], HYBRID["place"]
+    t = thresholds(method)
+    lo, hi = t["review"], t["place"]
     conf = lambda v: round(max(0, min(1, .35 + (v - lo) / (hi - lo) * .25)), 3)
     place, review, alternatives = [], [], {}
     # Each asset is placed once; when it fits several phrases, prefer the one where it most clearly beats the other assets.
-    order = (lambda r: -r["value"]) if method == "embedding" else (lambda r: -(r["value"] + HYBRID["prefer_margin"] * r["margin"]))
+    order = (lambda r: -r["value"]) if method == "embedding" else (lambda r: -(r["value"] + t["prefer_margin"] * r["margin"]))
     for row in sorted(rows, key=order):
         verdict = decide(row, method)
         if verdict == "skip":
             continue
         p, item = usable[row["phrase"]], items[row["asset"]]
-        why = (f"Confidence {conf(row['value']):.2f}: similarity {row['similarity']:.2f} to the description by {report['model']}, "
+        target = {"siglip": "the picture", "fusion": "the description and the picture"}.get(method, "the description")
+        why = (f"Confidence {conf(row['value']):.2f}: similarity {row['similarity']:.2f} to {target} by {report['model']}, "
                f"{row['lift']:+.2f} above this asset's typical similarity in the video, {row['margin']:+.2f} ahead of the next asset"
-               + (f"; shared words: {', '.join(row['shared'])}" if row["shared"] else "") + f"; description: {item['label']}"
+               + (f"; shared words: {', '.join(row['shared'])}" if row["shared"] else "") + (f"; description: {item['label']}" if item["description"] else "")
                + ("; talk topics inferred by the local writing model" if item.get("topics") else ""))
         (place if verdict == "place" else review).append((p["n"], row["asset"], why))
     by_phrase = {}
@@ -317,14 +362,14 @@ def semantic_pairs(project, phrases, items, method="hybrid"):
 
 
 def match(project, edit, analysis, result, model, method=None):
-    items = [row for row in library(project, edit) if row["description"]]
+    method = method or ("hybrid" if model else "keyword")
+    items = [row for row in library(project, edit) if row["description"] or method == "siglip"]  # SigLIP reads the pictures
     if not items:
         raise ValueError("Describe at least one B-roll image or video first")
     phrases = phrase_rows(analysis, set(result["removed_words"]))
-    method = method or ("hybrid" if model else "keyword")
     alternatives, embedding = {}, None
-    if method in ("hybrid", "embedding"):
-        if EXPAND:
+    if method in ("hybrid", "embedding", "siglip", "fusion"):
+        if EXPAND and method != "siglip":
             expand(project, items)
         pairs, review, alternatives, embedding = semantic_pairs(project, phrases, items, method)
         source = f"{method} retrieval with {embedding['model']}"

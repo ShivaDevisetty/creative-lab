@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openTool } from './helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 
@@ -12,15 +13,14 @@ test('create a project, import media, render, validate and download', async ({ p
     '-c:v', 'libx264', '-threads', '2', video]);
   execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000', '-t', '1', audio]);
   execFileSync('ffmpeg', ['-loglevel', 'error', '-i', video, '-frames:v', '1', '-threads', '1', image]);
-  await page.goto('/');
-  const nav = page.getByRole('navigation', { name: 'Studio navigation' });
+  await page.goto('/#overview');
   const go = async (name: string) => {
     if (name === 'Engine Manager') {
       await page.goto('/#engine-manager');
       await expect(page.getByRole('heading', { name: 'Installed dependencies', exact: true })).toBeVisible();
       return;
     }
-    await nav.getByRole('button', { name: name === 'Logo Studio' ? 'Logo and Graphic Design' : name, exact: true }).click();
+    await openTool(page, name === 'Logo Studio' ? 'Logo and Graphic Design' : name);
     await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
   };
   await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
