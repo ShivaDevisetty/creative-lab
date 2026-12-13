@@ -488,6 +488,7 @@ class EnhanceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Choose"):
                 enhance.plan(clip, 1, False)
             report = enhance.run(clip, folder / "stage.mp4", "enhanced-1.mp4", upscale=1, interpolate=True)
+            self.assertEqual(report["output"], "enhanced-1.mp4")  # the delivered name, not the job's staging file
             self.assertEqual(report["after"]["fps"], 24)
             self.assertEqual((report["after"]["width"], report["after"]["height"]), (320, 240))
             side = next(s for s in execution.probe(folder / "enhanced-1-compare.mp4")["streams"] if s["codec_type"] == "video")

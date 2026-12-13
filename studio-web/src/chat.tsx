@@ -180,11 +180,13 @@ export function ChatWorkspace({ conversationId, navigate }: { conversationId?: s
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [messages.length]);
   useEffect(() => { if (!pending) refreshThread(); }, [pending, refreshThread]);
 
+  // Created here but opened only once the first message is saved: opening it earlier mounts a new view that loads the
+  // thread before the message exists and is never told to reload it.
+  const created = useRef<Conversation | null>(null);
   async function ensureConversation() {
     if (conversation) return conversation;
-    const made = await api<Conversation>('/chat/conversations', 'POST', { provider: chosen, model });
-    navigate(chatHash(made.id));
-    return made;
+    created.current ??= await api<Conversation>('/chat/conversations', 'POST', { provider: chosen, model });
+    return created.current;
   }
 
   async function attach(files: FileList | null) {
@@ -192,8 +194,8 @@ export function ChatWorkspace({ conversationId, navigate }: { conversationId?: s
     try {
       let current = await ensureConversation();
       if (!current.project) {
-        const created = await api<{ project: string }>('/tools/create_project', 'POST', { title: current.title === 'New creation' ? 'Creative chat' : current.title });
-        current = await api<Conversation>('/chat/conversations/' + current.id, 'PUT', { project: created.project });
+        const made = await api<{ project: string }>('/tools/create_project', 'POST', { title: current.title === 'New creation' ? 'Creative chat' : current.title });
+        current = created.current = await api<Conversation>('/chat/conversations/' + current.id, 'PUT', { project: made.project });
       }
       const names: string[] = [];
       for (const item of Array.from(files).slice(0, 10)) {

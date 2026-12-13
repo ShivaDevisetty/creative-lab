@@ -126,7 +126,7 @@ def run(source, out, name, *, upscale=2, interpolate=False, progress=lambda f, p
     after_fps = round(float(num) / float(den), 3) if float(den) else 0
     comparison = out.with_name(Path(name).stem + "-compare" + (".png" if facts["still"] else ".mp4"))
     compare(source, out, comparison, (result["width"], result["height"]), None if facts["still"] else after_fps)
-    report = {"source": source.name, "output": out.name, "comparison": comparison.name,
+    report = {"source": source.name, "output": Path(name).name, "comparison": comparison.name,
               "before": {k: facts[k] for k in ("width", "height", "fps", "frames")},
               "after": {"width": result["width"], "height": result["height"], "fps": after_fps},
               "upscale": {"scale": upscale, "model": "Real-ESRGAN x4plus (BSD-3-Clause), ComfyUI"} if upscale > 1 else None,

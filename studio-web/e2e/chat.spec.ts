@@ -66,3 +66,17 @@ test('a cloud provider is never used without permission', async ({ page }) => {
   expect(reply.message.data.jobs || []).toEqual([]);
   await page.request.delete('/api/chat/conversations/' + id, { headers });
 });
+
+test('the first message sent from the home page shows in its conversation without a reload', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('combobox', { name: 'AI provider' }).selectOption('openai');  // answers at once: no cloud permission
+  const text = 'E2E first message ' + Date.now();
+  await page.getByRole('textbox', { name: 'Describe what you want to create' }).fill(text);
+  await page.locator('#workspace-content').getByRole('button', { name: 'Create', exact: true }).click();
+  const thread = page.getByRole('list', { name: 'Conversation' });
+  await expect(thread.getByText(text)).toBeVisible();
+  await expect(thread.getByRole('alert')).toHaveText(/Allow cloud processing for OpenAI|Add an API key/i);
+  const id = page.url().split('#ai-creative-chat/')[1];
+  expect(id).toMatch(/^[0-9a-f]+$/);
+  await page.request.delete('/api/chat/conversations/' + id, { headers });
+});
