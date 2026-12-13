@@ -69,6 +69,7 @@ class Message(BaseModel):
 class Store:
     def __init__(self, path):
         self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, title TEXT, project TEXT, provider TEXT, model TEXT,
